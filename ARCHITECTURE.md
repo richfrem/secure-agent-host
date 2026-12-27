@@ -34,7 +34,7 @@ Read this before suggesting a change. Zones say how much something is trusted an
 
 **The computer** → a separate account that isn't an administrator → **OpenShell** → a small Linux VM → **Hermes**, the agent.
 
-The local model runs on the computer, outside the VM. A model is only a large file, so it needs a **model server**: a program that loads it and answers requests. Ollama is a well-known one. This design uses Splash, because it can require a key ([0013](architecture/decisions/0013-model-server-and-its-key.md)). It can't be reached from the network. Podman only builds the package that OpenShell loads into the VM. It never runs the agent. [How the agent gets into its VM](architecture/technology_architecture.md#how-the-agent-gets-into-its-vm) shows each step.
+The local model runs on the computer, outside the VM. A model is only a large file, so it needs a **model server**: a program that loads it and answers requests. Ollama is a well-known one. This design uses Splash, because it can require a key ([0013](architecture/decisions/0013-model-server-and-its-key.md)). It can't be reached from the network. For the **production MicroVM target** (Linux with KVM via `ai-openshell/packages`), Podman only builds the package that OpenShell loads into the VM and never runs the agent. For **controlled Apple Silicon integration trials** only, `openshelld` uses the Podman driver ([0014](architecture/decisions/0014-upstream-openshelld-podman-trial.md)). [How the agent gets into its VM](architecture/technology_architecture.md#how-the-agent-gets-into-its-vm) shows each step.
 
 ## In and out
 

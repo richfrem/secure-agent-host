@@ -22,7 +22,7 @@ All the VMs:
 
 **The chat VM** is for using the model without the agent. It holds only a chat page, and can reach only the request checker ([0011](decisions/0011-two-ways-to-the-model.md)). Whether the gateway can show me a page from inside a VM must be proven first *(spike)*.
 
-**There is no container host.** The outer boundary is the Mac. With the MicroVM driver, each sandbox is its own Linux VM with its own kernel, so a kernel escape in one doesn't land beside the others. Container images are still used to package what runs in each VM, so Podman builds them. It is for building only and never runs the agent. With the Docker or Podman driver on a Mac, all sandboxes would share one Linux VM, which is why we don't use it.
+**There is no container host in the production target.** The outer boundary is the host OS running `openshelld` (from `ai-openshell/desktop` / `ai-openshell/packages`). With the **MicroVM driver on Linux with KVM** (production reference architecture), each sandbox is its own Linux VM with its own kernel, so a kernel escape in one doesn't land beside the others. Container images are still used to package what runs in each VM, so Podman builds them. On **Apple Silicon macOS**, upstream CI builds `openshelld` with Docker and Podman drivers only, not the `libkrun` VM driver; rootless Podman is approved **for controlled integration trials only** ([0014](decisions/0014-upstream-openshelld-podman-trial.md)), because all containers share one Linux VM kernel.
 
 The trusted controls run on macOS, outside every VM. They are several controls but **not several independent layers**: policy, keys, filtering and logs all depend on OpenShell and one macOS account, so one escape or one OpenShell flaw can defeat them together. If the Mac itself is compromised, the envelope fails, so it has its own [hardening baseline](host_hardening.md), which also covers everyday threats such as malware, phishing and theft.
 
@@ -58,10 +58,14 @@ See the [technology matrix](technology_matrix.md). Why OpenShell: [decision 0001
 
 Most of these apply on any platform. The macOS user is the Mac version of a separate, unprivileged account.
 
-- OpenShell 0.1.13 or later, version pinned.
-- `compute_driver = "vm"`. It is never selected automatically.
-- No host folder mounts. Copy files in and out.
-- Gateway runs as a dedicated, non-admin macOS user.
+- Upstream `openshelld` (`ai-openshell/desktop`) matched to `ai-openshell/openshell` `v0.1.14` or later, built unmodified with recorded provenance.
+- Schema v2 configuration (`[openshell] version = 2`), validated by `openshelld config preflight` and `scripts/openshelld_profile.py check`.
+- Explicit driver selection: `compute_driver = "vm"` on Linux with KVM for production MicroVM isolation, or `compute_driver = "podman"` on Apple Silicon for controlled integration trials only ([0014](decisions/0014-upstream-openshelld-podman-trial.md)). Never auto-selected.
+- No host folder mounts (`enable_bind_mounts = false` for Podman). Copy files in and out.
+- Loopback-only gateway listener (`127.0.0.1:17670`), never `0.0.0.0`.
+- `allow_driver_config = false` by default.
+- Set `sandbox_pids_limit` on Podman trials, and `vcpus`, `mem_mib`, and `overlay_disk_mib` in `[openshell.drivers.vm]` on Linux KVM MicroVMs.
+- Gateway runs as a dedicated, non-admin host user (`agenthost`).
 - The gateway requires sign-in, even from the same computer. Without it, any account on the Mac can control the VMs.
 - Policy in `enforce` mode, not `audit`. Filesystem policy set to `hard_requirement`.
 - Exact hostnames only, with request-level rules on every API endpoint.
@@ -122,7 +126,7 @@ How the checker works:
 
 - It allows only the request fields the agent needs and refuses anything it doesn't recognise. A list of known bad fields would miss the next feature the provider adds.
 - It also limits the model name and the request size.
-- **A key the agent brings itself never gets through.** OpenShell 0.1.12 passes such a key on, so the VM has no rule to reach the provider directly. It reaches only the relay, which wants its own pass and drops every header the agent sent.
+- **A key the agent brings itself never gets through.** The sandbox has no rule to reach the model server directly. It reaches only the request checker, which wants its own pass and drops every header the agent sent.
 - **OpenShell never holds the provider's key.** Its store holds only the relay's pass, which is useless anywhere else. The relay runs in an account the agent's VM doesn't use.
 - If it stops, requests stop, because there is no other way to the model. Tested.
 - It isn't a second way out: it sends to one fixed address, and never follows a redirect.
@@ -178,7 +182,7 @@ The roles, data zones, flows, threats and tests stay the same. These parts chang
 
 | Part | Mac (worked example) | Linux | Windows |
 | :--- | :--- | :--- | :--- |
-| VM per sandbox | OpenShell VM driver on Apple Hypervisor | The same driver, on KVM | Not the same driver. OpenShell has a separate native Windows runtime (MXC) on its own branch, and lists WSL 2 with Docker as experimental |
+| Sandbox runtime | `openshelld` Podman driver (integration trials only, [0014](decisions/0014-upstream-openshelld-podman-trial.md)); waits for upstream macOS MicroVM driver | `openshelld` VM driver (`openshell-driver-vm`) on KVM via `ai-openshell/packages` (production target) | Not the same driver. OpenShell has a separate native Windows runtime (MXC) on its own branch, and lists WSL 2 with Docker as experimental |
 | Owner's keys | Keychain | The desktop's secret store or a password manager | Credential Manager, DPAPI or a password manager |
 | Disk encryption | FileVault | LUKS | BitLocker or device encryption |
 | Incoming firewall | Built-in firewall | nftables, through a tool such as ufw or firewalld | Windows Defender Firewall |

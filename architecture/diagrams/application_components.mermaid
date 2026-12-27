@@ -9,7 +9,7 @@ flowchart TB
         G <--> OP
       end
       subgraph OUT["OpenShell segment"]
-        W["VM manager<br/>(OpenShell gateway)<br/>starts VMs, passes on tasks"]
+        W["VM manager<br/>(OpenShell gateway / openshelld)<br/>schema v2, starts sandboxes"]
         I["Integrity check<br/>skills and memory"]
         E["Egress service<br/>filters and forwards"]
         P["Policy service<br/>what is allowed"]

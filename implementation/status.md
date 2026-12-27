@@ -1,6 +1,6 @@
 # Status
 
-**Updated**: 2026-12-26 · **Phase**: practice run. The real build hasn't started
+**Updated**: 2026-12-27 · **Phase**: upstream `openshelld` integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM build hasn't started
 
 One line for each piece of work. Move a line when its state changes, and add the date when it is done. Steps and gates are in the [plan](plan.md).
 
@@ -10,7 +10,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-Nothing. Joining the Guard to Tailscale and the gateway is next.
+- Aligning `secure-agent-host` with the upstream `openshelld` architecture (`ai-openshell/desktop` + `ai-openshell/openshell` `v0.1.14`+, schema v2). Building unmodified `openshelld` with the Podman driver on Apple Silicon for controlled integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)), while keeping Linux KVM MicroVM (`ai-openshell/packages`) as the production reference architecture.
 
 ## Waiting for the owner
 
@@ -32,12 +32,13 @@ Nothing. Joining the Guard to Tailscale and the gateway is next.
 
 ## Blocked
 
-- **The real envelope, on a Mac.** The design needs OpenShell 0.1.13 or later, because 0.1.12 has two critical flaws. But 0.1.12 is the last release with a ready-made Mac VM driver (checked 2026-12-24), so it is for the rehearsal only. Stage 1 waits for a driver in a fixed version: check the [releases](https://github.com/ai-openshell/openshell/releases). If it takes too long, use the [fallback](../architecture/design.md#if-stage-1-fails). **Hermes waits for this too**, apart from the rehearsal tests in a container and practice VM ([0008](../architecture/decisions/0008-hermes-compatibility-test.md)–[0010](../architecture/decisions/0010-hermes-in-openshell-practice-vm.md))
+- **The real envelope (MicroVM isolation), on a Mac.** OpenShell `v0.1.13`+ split compute drivers out of core releases into `ai-openshell/desktop` and `ai-openshell/packages`. On Apple Silicon, upstream CI builds `openshelld` with Docker and Podman drivers only—not the `libkrun` MicroVM driver. Controlled integration trials proceed on Apple Silicon with `openshelld` + Podman ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM isolation waits for either a Linux KVM host (`ai-openshell/packages`) or an upstream macOS MicroVM release. **Real credentials and sensitive workloads remain blocked** until the mandatory acceptance gates in [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md) pass.
 
 ## Done
 
 | Date | What |
 | :--- | :--- |
+| 2026-12-27 | Aligned architecture docs, diagrams, `implementation/plan.md`, `implementation/operations/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
 | 2026-12-26 | The [end-to-end guide](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
 | 2026-12-26 | Decided: four separate accounts on the real host ([0012](../architecture/decisions/0012-four-accounts.md)) |
 | 2026-12-26 | The Guard no longer refuses me after I type my password at Microsoft. All my tests repeated |
