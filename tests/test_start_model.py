@@ -70,6 +70,9 @@ port = int(sys.argv[sys.argv.index("--port") + 1])
 http.server.ThreadingHTTPServer(("0.0.0.0" if mode == "network" else "127.0.0.1", port), Answer).serve_forever()
 """
 
+# The address check runs lsof where macOS keeps it, so the tests that reach it are skipped elsewhere.
+NEEDS_LSOF = unittest.skipUnless(os.path.exists("/usr/sbin/lsof"), "needs macOS's /usr/sbin/lsof")
+
 
 def free_port() -> int:
     """Find a port that nothing uses.
@@ -144,6 +147,7 @@ class StartModel(unittest.TestCase):
         time.sleep(0.1)
         self.assertEqual([s.call(port, "/ready") for port in (s.MODEL_PORT, s.RELAY_PORT)], [0, 0])
 
+    @NEEDS_LSOF
     def test_both_start_and_every_check_works(self) -> None:
         """Proves a good start, and that no secret is printed or saved."""
         with mock.patch.object(s.secrets, "token_hex", side_effect=["k" * 64, "p" * 64]):
@@ -169,6 +173,7 @@ class StartModel(unittest.TestCase):
         self.assertIn("NOT WORKING the model refuses a request without its key", text)
         self.wait_gone()
 
+    @NEEDS_LSOF
     def test_a_model_open_to_the_network_is_stopped(self) -> None:
         """Proves a server that listens beyond this Mac is caught, and both programs stop."""
         code, text = self.start("network")
