@@ -1,6 +1,6 @@
 # Status
 
-**Updated**: 2026-12-27 · **Phase**: upstream `openshelld` integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM build hasn't started
+**Updated**: 2026-12-27 · **Phase**: recovery & authenticated inference profiles ([0015](../architecture/decisions/0015-authenticated-inference-profiles.md)); upstream `openshelld` Podman trial active ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
 
 One line for each piece of work. Move a line when its state changes, and add the date when it is done. Steps and gates are in the [plan](plan.md).
 
@@ -10,7 +10,18 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- Aligning `secure-agent-host` with the upstream `openshelld` architecture (`ai-openshell/desktop` + `ai-openshell/openshell` `v0.1.14`+, schema v2). Building unmodified `openshelld` with the Podman driver on Apple Silicon for controlled integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)), while keeping Linux KVM MicroVM (`ai-openshell/packages`) as the production reference architecture.
+- Implementing authenticated local inference profiles (`splash` for Apple M3+ hosts; `llama-server` for Apple Silicon dev and Linux hosts; plain Ollama explicitly rejected) with deterministic preflight (`architecture/baseline.json`, `scripts/preflight_check.py`) and truthful evidence reporting ([0015](../architecture/decisions/0015-authenticated-inference-profiles.md)).
+- Aligning `secure-agent-host` with the upstream `openshelld` architecture (`ai-openshell/desktop` + `ai-openshell/openshell` `v0.1.14`+, schema v2) for controlled Podman integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)), while keeping Linux KVM MicroVM (`ai-openshell/packages`) as the unresolved production target.
+
+## Corrected Verification Snapshot (2026-12-27)
+
+- **`OWNER_VERIFIED` (scoped, `mac-apple-silicon-dev` Podman trial, single-account):** non-root UID/GID `1000`, `/opt/hermes` read-only write denial, autonomous workspace file creation & recovery (`owner_test.txt`, `owner_recovery.txt`), `/Users` and container socket absence, Linux hardening (zero caps, `NoNewPrivs: 1`, `Seccomp: 2`), `lo`-only networking & empty IPv4 route table, direct backend (`18001`) and external HTTPS (`api.github.com:443`) denial, relay (`18085`) `401 wrong_pass` rejection, live `llama-server 1.2.0` executable/SHA-256 & mapped `Qwen3-0.6B-Q8_0.gguf` identity, and live inference activity. Full inventory: [OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md](../docs/testing/OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md).
+- **`AGENT_VERIFIED` (Podman trial, single-account):** upstream `openshelld` (`v0.1.14-pre.2`, `driver-podman`) admission controls, narrow `192.168.127.254/32` port-`18085`-only egress check, `request_checker.py` prohibited-tool (`400 bad_tool`) and unknown-field (`400 unknown_field`) rejections, and `verify_inference_runtime.py` live attestation + 11 fail-closed verifier unit tests.
+- **`REVIEW_REQUIRED`:** four sensitive sandbox directories (`/.openshell/channel`, `/.openshell/channel/control`, `/run/secrets`, `/run/openshell-supervisor-ca`) report readable/writable under DAC checks while `ls` enumeration fails with `Permission denied`; requires upstream Landlock/mount review.
+- **`PARTIALLY_VERIFIED`:** authentication denial audit correlation (UTC timestamps match `live-model-relay.log`, but `model_relay.py` does not log unique request IDs); Guard + Entra MFA rehearsals (real Entra, simulated backend gateway).
+- **`MOCK_ONLY` / `SIMULATED`:** `tests/test_start_model.py` (Python pretend server); `tests/test_stop_agent.py` & `tests/live_test_stop_agent.py` (mocks/stubs); `tests/test_verify_inference_runtime.py` (synthetic verifier fixtures).
+- **`UNAUTHORIZED_SUBSTITUTE` (preserved historical record, invalidated):** Dec 27 `model_relay.py` → plain Ollama `11435` live test; Dec 25–26 Ollama rehearsal runs (`model`, `hermesmodel`, `hermesvm`) do **not** verify Splash.
+- **`NOT_TESTED` / `BLOCKED`:** Real Splash (`incoai/splash`, `mac-m3plus-splash`), 4-account isolation ([0012](../architecture/decisions/0012-four-accounts.md)), Guard wired to live `openshelld` + Hermes, full-stack emergency stop, and production MicroVM isolation ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option A).
 
 ## Waiting for the owner
 
@@ -33,11 +44,14 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 ## Blocked
 
 - **The real envelope (MicroVM isolation), on a Mac.** OpenShell `v0.1.13`+ split compute drivers out of core releases into `ai-openshell/desktop` and `ai-openshell/packages`. On Apple Silicon, upstream CI builds `openshelld` with Docker and Podman drivers only—not the `libkrun` MicroVM driver. Controlled integration trials proceed on Apple Silicon with `openshelld` + Podman ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM isolation waits for either a Linux KVM host (`ai-openshell/packages`) or an upstream macOS MicroVM release. **Real credentials and sensitive workloads remain blocked** until the mandatory acceptance gates in [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md) pass.
+- **Real `hermes-agent:v1.1.1` image under `openshelld` strict admission:** Hardened non-root, volume-free image (`localhost/hermes-agent:v1.1.1-hardened`) built and admitted (`PHASE: Ready`); `/opt/hermes/bin/hermes` awaits a narrow read-only Landlock policy rule, and live authenticated local inference awaits owner approval to install `llama-server` (`mac-apple-silicon-dev`, [0015](../architecture/decisions/0015-authenticated-inference-profiles.md)).
+- **Splash (`incoai/splash`) on earlier Apple Silicon:** Upstream Splash requires Apple M3+ on macOS 26.4+. Splash remains `NOT_TESTED` until compatible hardware is available.
 
 ## Done
 
 | Date | What |
 | :--- | :--- |
+| 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |
 | 2026-12-27 | Aligned architecture docs, diagrams, `implementation/plan.md`, `implementation/operations/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
 | 2026-12-26 | The [end-to-end guide](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
 | 2026-12-26 | Decided: four separate accounts on the real host ([0012](../architecture/decisions/0012-four-accounts.md)) |

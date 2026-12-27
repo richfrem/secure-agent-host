@@ -29,7 +29,7 @@ flowchart TB
       CHK["<b>Request checker</b><br/>My own script<br/><i>The only way to the model:<br/>refuses anything unknown,<br/>adds the real key</i>"]
     end
     subgraph OWN["Zone 1: Restricted"]
-      LLM["<b>Local model</b><br/>Run by Splash<br/><i>Answers the agent and me,<br/>inside this computer</i>"]
+      LLM["<b>Local model</b><br/>Splash (M3+) or llama-server (M1+/Linux)<br/><i>Authenticated, answers the agent and me,<br/>inside this computer</i>"]
       FILES["<b>My files and passwords</b><br/><i>The agent never reaches these</i>"]
     end
   end

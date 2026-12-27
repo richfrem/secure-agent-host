@@ -20,7 +20,8 @@ Usage Examples:
 
 Key Input Dependencies:
     - The accounts agentmodel and agentrelay, made by agent_accounts.py
-    - The 'splash' command, and a folder with the model's files and their checksums in SHA256SUMS
+    - architecture/baseline.json and scripts/preflight_check.py (for profile validation, ADR 0015)
+    - The approved backend binary ('splash' or 'llama-server') and a checksum-verified model folder (SHA256SUMS)
     - scripts/model_relay.py and scripts/request_checker.py
     - sudo, ps and lsof. macOS asks for the owner's password
     - Python standard library only, because it runs as administrator with macOS's own Python
@@ -29,6 +30,9 @@ Key Functions:
     say() - Print one check's result, and return it.
     listed() - Read the model folder's checksums, and refuse a folder that isn't complete.
     folder_problem() - Say why the model's files can't be trusted, or "".
+    backend_binary() - Return the executable name for an approved backend.
+    find_gguf() - Locate the single GGUF weights file inside a model folder for llama-server.
+    model_command() - Build the backend launch command and shell wrapper without CLI secrets.
     missing() - Say what has to be done before a start.
     install() - Copy the request checker to a folder that only an administrator can change.
     identity() - Give the settings that make a program run as another account.
@@ -71,7 +75,9 @@ FIRST_START = 900  # seconds. The first start of a model also prepares it for th
 CONTEXT = "65536"
 # The key is read from the pipe inside the new account, so it is never on a command line.
 MODEL_SHELL = 'umask 077; IFS= read -r SPLASH_API_KEY; export SPLASH_API_KEY; mkdir -p "$TMPDIR"; exec "$@" >"$HOME/model.log" 2>&1 </dev/null'
+LLAMA_SHELL = 'umask 077; IFS= read -r LLAMA_API_KEY; export LLAMA_API_KEY; mkdir -p "$TMPDIR"; exec "$@" >"$HOME/model.log" 2>&1 </dev/null'
 RELAY_SHELL = 'umask 077; exec "$@" >"$HOME/relay.log" 2>&1'
+APPROVED_BACKENDS = ("splash", "llama-server")
 
 
 def say(good: bool, text: str) -> bool:
@@ -134,12 +140,73 @@ def folder_problem(folder: Path) -> str:
     return ""
 
 
+def backend_binary(backend: str) -> str:
+    """Return the executable name for an approved backend.
+
+    Args:
+        backend: Backend name ('splash' or 'llama-server').
+
+    Returns:
+        Executable name on PATH.
+
+    Raises:
+        ValueError: When backend is not in APPROVED_BACKENDS.
+    """
+    if backend not in APPROVED_BACKENDS:
+        raise ValueError(f"backend '{backend}' is not approved (allowed: {', '.join(APPROVED_BACKENDS)})")
+    return backend
+
+
+# llama-server loads an explicit local GGUF file so it stays strictly offline.
+def find_gguf(folder: Path) -> Path:
+    """Locate the single GGUF weights file inside a model folder for llama-server.
+
+    Args:
+        folder: Checksum-verified model directory.
+
+    Returns:
+        Path to the GGUF file.
+
+    Raises:
+        ValueError: When zero or multiple GGUF files exist in folder.
+    """
+    files = sorted(folder.rglob("*.gguf"))
+    if len(files) != 1:
+        raise ValueError(f"expected exactly one .gguf file in {folder}, found {len(files)}")
+    return files[0]
+
+
+# Keeps backend-specific flags isolated while preserving identical key-over-pipe handling.
+def model_command(options: argparse.Namespace) -> tuple[list[str], str, str]:
+    """Build the backend launch command, shell wrapper, and readiness path.
+
+    Args:
+        options: Parsed launch options including backend, folder, name, memory, and binary path.
+
+    Returns:
+        Tuple of (command argv, shell wrapper string, readiness HTTP path).
+    """
+    backend = getattr(options, "backend", "splash") or "splash"
+    binary = getattr(options, "binary", None) or getattr(options, "splash", None) or backend_binary(backend)
+    if backend == "llama-server":
+        gguf = find_gguf(options.folder)
+        cmd = [binary, "-m", str(gguf), "--host", "127.0.0.1", "--port", str(MODEL_PORT),
+               "--ctx-size", CONTEXT, "--jinja", "--offline", "--no-webui", "--no-webui-mcp-proxy"]
+        return cmd, LLAMA_SHELL, "/health"
+    if backend == "splash":
+        cmd = [binary, "serve", "--model", options.name, "--model-dir", str(options.folder), "--offline", "--no-webui",
+               "--host", "127.0.0.1", "--port", str(MODEL_PORT), "--max-memory", options.memory, "--max-context", CONTEXT]
+        return cmd, MODEL_SHELL, "/ready"
+    raise ValueError(f"unsupported backend: {backend}")
+
+
 # Looks only. Everything here can be read without a password.
-def missing(folder: Path) -> list[str]:
+def missing(folder: Path, backend: str = "splash") -> list[str]:
     """Say what has to be done before a start.
 
     Args:
         folder: The folder with the model's files.
+        backend: Approved backend name ('splash' or 'llama-server').
 
     Returns:
         One sentence for each missing thing. Empty when a start can begin.
@@ -150,8 +217,9 @@ def missing(folder: Path) -> list[str]:
             pwd.getpwnam(name)
         except KeyError:
             found.append(f"the account {name} doesn't exist yet. agent_accounts.py makes it")
-    if not shutil.which("splash"):
-        found.append("the model server, Splash, isn't installed")
+    binary = backend_binary(backend)
+    if not shutil.which(binary):
+        found.append(f"the approved model server ({binary}) isn't installed")
     if not (folder / "SHA256SUMS").is_file():
         found.append(f"no model with a SHA256SUMS list in {folder}")
     for port in (MODEL_PORT, RELAY_PORT):
@@ -242,7 +310,7 @@ def call(port: int, path: str, secret: str = "", body: object = None) -> int:
         link.close()
 
 
-def wait_for(program: subprocess.Popen, port: int, path: str, wanted: int, seconds: int) -> bool:
+def wait_for(program: subprocess.Popen, port: int, path: str, wanted: int, seconds: int, secret: str = "") -> bool:
     """Wait until a program answers.
 
     Args:
@@ -251,13 +319,14 @@ def wait_for(program: subprocess.Popen, port: int, path: str, wanted: int, secon
         path: The address to ask.
         wanted: The status that means it is ready.
         seconds: The longest time to wait.
+        secret: Optional bearer token for readiness endpoints that accept auth.
 
     Returns:
         True when it is ready.
     """
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline and program.poll() is None:
-        if call(port, path) == wanted:
+        if call(port, path, secret) == wanted:
             return True
         time.sleep(0.5)
     return False
@@ -268,7 +337,7 @@ def start_both(options: argparse.Namespace, key: str, entry: str, running: list[
     """Start the model, then the request checker.
 
     Args:
-        options: The model's name, folder, memory limit and the path of splash.
+        options: The model's name, folder, memory limit, backend and binary path.
         key: The model's key.
         entry: The request checker's pass.
         running: Each started program is added here, so the caller can always stop it.
@@ -276,13 +345,12 @@ def start_both(options: argparse.Namespace, key: str, entry: str, running: list[
     Returns:
         True when both answer.
     """
-    model = [options.splash, "serve", "--model", options.name, "--model-dir", str(options.folder), "--offline", "--no-webui",
-             "--host", "127.0.0.1", "--port", str(MODEL_PORT), "--max-memory", options.memory, "--max-context", CONTEXT]
+    model, shell, ready_path = model_command(options)
     relay = [PYTHON, "-I", str(PROGRAMS / "model_relay.py"), "--port", str(RELAY_PORT),
              "--provider", f"http://127.0.0.1:{MODEL_PORT}", "--model", options.name]
     print("Starting the model. The first time can take several minutes.", flush=True)
-    running.append(launch(MODEL, MODEL_SHELL, model, f"{key}\n"))
-    if not say(wait_for(running[-1], MODEL_PORT, "/ready", 200, FIRST_START), f"the model runs as {MODEL}. Its log is model.log in that account"):
+    running.append(launch(MODEL, shell, model, f"{key}\n"))
+    if not say(wait_for(running[-1], MODEL_PORT, ready_path, 200, FIRST_START, key), f"the model runs as {MODEL}. Its log is model.log in that account"):
         return False
     running.append(launch(RELAY, RELAY_SHELL, relay, f"{entry}\n{key}\n"))
     return say(wait_for(running[-1], RELAY_PORT, "/", 401, 30), f"the request checker runs as {RELAY}. Its log is relay.log in that account")
@@ -400,6 +468,7 @@ def settings(args: argparse.Namespace) -> argparse.Namespace:
     args.name = args.name or saved.get("name", "")
     args.folder = Path(args.folder or saved.get("folder") or "/Users/Shared/agent-model")
     args.memory = args.memory or saved.get("memory", "")
+    args.backend = getattr(args, "backend", None) or saved.get("backend", "splash")
     return args
 
 
@@ -415,28 +484,31 @@ def main() -> int:
     parser.add_argument("--name", help="the model's name, as requests use it")
     parser.add_argument("--folder", help="the folder with the model's files and SHA256SUMS")
     parser.add_argument("--memory", help="the most memory the model may use, such as 28G")
+    parser.add_argument("--backend", choices=APPROVED_BACKENDS, help="approved local inference backend (ADR 0015)")
     parser.add_argument("--splash", help=argparse.SUPPRESS)
+    parser.add_argument("--binary", help=argparse.SUPPRESS)
     args = settings(parser.parse_args())
     if args.action == "root":
         return as_root(args) if os.getuid() == 0 else 2
-    gaps = missing(args.folder)
+    gaps = missing(args.folder, args.backend)
     for gap in gaps:
         print("TO DO       " + gap)
     if gaps:
         return 3
     if args.action == "check":
-        print("Ready to start.")
+        print(f"Ready to start ({args.backend}).")
         return 0
-    if not (args.name and args.memory):
-        print("The first time, give --name, --folder and --memory.")
+    if not args.name or (args.backend == "splash" and not args.memory):
+        print("The first time, give --name, --folder and --memory (for Splash).")
         return 2
     print("macOS asks for your password, because only an administrator can start programs in other accounts.", flush=True)
-    chosen = ["--name", args.name, "--folder", str(args.folder.resolve()), "--memory", args.memory]
-    done = subprocess.run([SUDO, PYTHON, "-I", os.path.abspath(__file__), "root", *chosen, "--splash", shutil.which("splash")]).returncode
+    binary = shutil.which(backend_binary(args.backend))
+    chosen = ["--name", args.name, "--folder", str(args.folder.resolve()), "--memory", args.memory or "0", "--backend", args.backend]
+    done = subprocess.run([SUDO, PYTHON, "-I", os.path.abspath(__file__), "root", *chosen, "--binary", binary]).returncode
     if done == 0:
         SAVED.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        SAVED.write_text(json.dumps({"name": args.name, "folder": str(args.folder.resolve()), "memory": args.memory}) + "\n")
-        print("Both are running. OpenShell isn't connected to them yet.")
+        SAVED.write_text(json.dumps({"name": args.name, "folder": str(args.folder.resolve()), "memory": args.memory, "backend": args.backend}) + "\n")
+        print(f"Both are running ({args.backend}). OpenShell isn't connected to them yet.")
     return done
 
 

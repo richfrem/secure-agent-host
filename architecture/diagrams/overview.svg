@@ -242,8 +242,8 @@
   <g id="MODEL" class="box">
     <rect x="1010" y="1030" width="192" height="102" rx="4"/>
     <text class="name" x="1106" y="1066">Local model</text>
-    <text x="1106" y="1090">run by Splash,</text>
-    <text x="1106" y="1112">inside this computer</text>
+    <text x="1106" y="1090">Splash (M3+) or llama-server,</text>
+    <text x="1106" y="1112">authenticated inside this host</text>
   </g>
   <g class="area"><circle cx="1198" cy="1034" r="13"/><text x="1198" y="1040">A</text></g>
   <g id="REST" class="box">

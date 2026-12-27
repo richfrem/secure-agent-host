@@ -33,9 +33,10 @@ temp/
 # Old design, research and reviews. Local only: holds household details
 /archive/
 
-# Local agent rules. The privacy rule is shared, because AGENTS.md links to it
+# Local agent rules. Shared rules are explicitly unignored below
 /.agent/rules/*
 !/.agent/rules/household-privacy.md
+!/.agent/rules/architecture-change-control.md
 
 # Python makes these when a script runs
 __pycache__/

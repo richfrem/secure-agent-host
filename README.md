@@ -75,6 +75,9 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [architecture/](architecture/README.md) | Why, what and how: intent, vision, threats, design, technology and diagrams |
 | [Two-computer variant](architecture/variants/two-computers/README.md) | Optional idea to compare: the agent on one computer, my files and the local model on another |
 | [status.md](implementation/status.md) | What is in progress, waiting, to do and done |
+| [OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md](docs/testing/OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md) | Historical owner-verified security acceptance report for the `mac-apple-silicon-dev` Podman trial |
+| [INDEPENDENT-TESTING-GUIDEBOOK.md](docs/testing/INDEPENDENT-TESTING-GUIDEBOOK.md) | Reusable, owner-operated independent testing guidebook, daily two-terminal startup workflow, and blank acceptance checklist |
+| `scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
 | [plan.md](implementation/plan.md) | Build steps and tests |
 | [rehearsal_guide.md](implementation/rehearsal/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
 | [local_model.md](implementation/guides/local_model.md) | What a local model server must do before the agent may use it |

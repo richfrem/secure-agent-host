@@ -1,8 +1,13 @@
 # Local Model
 
-**Status**: The start script is written, and tested only with a pretend model. The first agent's model, needed for stage 2 of the [plan](../plan.md). Chosen in [0007](../../architecture/decisions/0007-local-model-and-hermes.md)
+**Status**: The start script supports approved authenticated profiles (`splash` and `llama-server`) per [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md). Unit tests (`tests/test_start_model.py`) are `MOCK_ONLY`; live `splash` and `llama-server` verification are `NOT_TESTED`. First agent's model chosen in [0007](../../architecture/decisions/0007-local-model-and-hermes.md).
 
-How a local model joins the envelope. A model is only a large file. A **model server** is the program that loads it and answers requests: Splash here, and Ollama in the practice tests. Installing and running the model is the owner's own setup, kept outside this repository. The first candidate is in the [technology matrix](../../architecture/technology_matrix.md).
+How a local model joins the envelope. A model is only a large file. A **model server** is the program that loads it and answers requests. Per [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md), two authenticated backends are approved via `architecture/baseline.json` with **no automatic fallback**:
+- **Splash (`mac-m3plus-splash`)**: preferred on Apple M3+ Macs running macOS 26.4+.
+- **`llama-server` (`mac-apple-silicon-dev` / candidate `linux-kvm-prod`)**: approved for development on earlier Apple Silicon Macs and Linux hosts.
+- **Plain Ollama is not approved** because it lacks native local API authentication.
+
+Run `python3 scripts/preflight_check.py --profile <NAME>` before starting any local inference test. Installing and running the model is the owner's own setup, kept outside this repository. The first candidate is in the [technology matrix](../../architecture/technology_matrix.md).
 
 ## What the envelope expects from the model server
 
@@ -20,15 +25,16 @@ The reasons are in [host hardening](../../architecture/host_hardening.md) and [d
 For the real host only, after its [four accounts](../plan.md#accounts-on-the-real-host) exist. Run these in the project's folder, from the administrator's account.
 
 1. Put the model's files in a folder of their own, such as `/Users/Shared/agent-model/NAME`. Add a `SHA256SUMS` file listing every file, with the checksums from the publisher's page.
-2. See what is missing. This changes nothing:
+2. Run the deterministic preflight check for your explicitly chosen profile (`mac-m3plus-splash` or `mac-apple-silicon-dev`):
    ```bash
-   python3 scripts/start_model.py
+   python3 scripts/preflight_check.py --profile mac-m3plus-splash
+   python3 scripts/start_model.py --backend splash
    ```
-3. Start the model and the request checker. Later starts need only `start`:
+3. Start the model and the request checker with the approved backend (`splash` or `llama-server`). Later starts need only `start`:
    ```bash
-   python3 scripts/start_model.py start --name NAME --folder /Users/Shared/agent-model/NAME --memory SIZE
+   python3 scripts/start_model.py start --backend splash --name NAME --folder /Users/Shared/agent-model/NAME --memory SIZE
    ```
-   `SIZE` is the most memory the model may use, such as `28G`. Leave room for the VMs.
+   `SIZE` is the most memory the model may use (Splash), such as `28G`. Leave room for the VMs.
 4. To stop them, run this for `agentrelay`, then for `agentmodel`:
    ```bash
    python3 scripts/stop_agent.py agentrelay
