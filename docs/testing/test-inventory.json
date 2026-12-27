@@ -21,5 +21,6 @@
   {"id": "T19", "mode": "deterministic", "component": "runtime-attest", "objective": "Runtime executable, SHA-256, model mapping & pre/post stability"},
   {"id": "T23", "mode": "deterministic", "component": "observability", "objective": "Live log file discovery via lsof"},
   {"id": "T24", "mode": "deterministic", "component": "inference-auth", "objective": "Native backend rejects missing and invalid keys (401)"},
-  {"id": "T25", "mode": "deterministic", "component": "request-checker", "objective": "Request checker rejects unknown fields (400) and prohibited tools (400 bad_tool)"}
+  {"id": "T25", "mode": "deterministic", "component": "request-checker", "objective": "Request checker rejects unknown fields (400) and prohibited tools (400 bad_tool)"},
+  {"id": "T26", "mode": "deterministic", "component": "supervisor-net", "objective": "Web-tool external denial corroborated with supervisor proxy log"}
 ]

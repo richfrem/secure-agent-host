@@ -36,11 +36,12 @@ python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-s
 
 # Or normal interactive Hermes chat / single prompt (no manual XDG exports needed):
 python3 scripts/start_environment.py --chat
-python3 scripts/start_environment.py --ask "Explain what a sandbox is."
+python3 scripts/start_environment.py --chat --toolsets file,terminal,web
+python3 scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal
 ```
 
-### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`)
-In guided mode, the runner prints a fresh prompt containing a unique session nonce (e.g. `accept_<id>.txt` with `nonce=<id>`). Enter it in Hermes (Terminal 2 or an optional Terminal 3 running `start_environment.py --chat`), then press Enter so the runner independently verifies the file via direct SSH — never trusting Hermes's text claim.
+### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`) — Two Terminals Only
+In guided mode, Terminal 2 prints a fresh prompt containing a unique session nonce (e.g. `accept_<id>.txt` with `nonce=<id>`). Press **Enter** to let the runner invoke real Hermes directly inside Terminal 2 (no 3rd terminal required!), or type `m` if you ran it manually in another Hermes session. Afterward, the runner independently verifies the file via direct SSH — never trusting Hermes's text claim.
 
 ### Step 5 — Review Generated Acceptance Report
 Each session writes a fresh, never-overwritten bundle under `temp/owner-acceptance/<UTC_TIMESTAMP>_<SESSION8>/`:
@@ -55,6 +56,13 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T06 --test T19
 ```
 
 ### Normal Shutdown & Emergency Stop
+- **Optional Controlled Web Gateway (ADR 0016 — off by default):**
+  ```bash
+  # Enable read-only public web search & fetch on 127.0.0.1:18086:
+  python3 scripts/start_environment.py --enable-web-gateway
+  # Revoke immediately when done:
+  python3 scripts/start_environment.py --stop-web-gateway
+  ```
 - **Trial stack shutdown (only when you choose to stop):**
   ```bash
   kill "$(cat temp/llama-server-trial/live-relay.pid)" "$(cat temp/llama-server-trial/live-llama.pid)"
@@ -125,6 +133,7 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T23` | `--non-interactive --test T23` | `lsof -p "$RELAY_PID" -a -d 1,2` | Identifies live log paths | `OWNER_VERIFIED` | `results.json` | Confirms real stdout/stderr files; no request-ID log yet |
 | `T24` | `--non-interactive --test T24` | `curl http://127.0.0.1:18001/...` (missing & invalid key) | `HTTP 401` for both | `OWNER_VERIFIED` (`401`) | `results.json` | Fails closed if unauthenticated `200` returned |
 | `T25` | `--non-interactive --test T25` | Python probe against `127.0.0.1:18085` (unknown field & prohibited tool) | `400 unknown_field` & `400 bad_tool` | `AGENT_VERIFIED` / owner runnable | `results.json` | Structurally valid prohibited-tool test (`type: web_search`) |
+| `T26` | `--non-interactive --test T26` | `$SB 'curl https://html.duckduckgo.com/html/'` + supervisor log delta | `curl` exit `7` + new `Denied staged transparent connection` | `OWNER_VERIFIED` (DDGS denial corroborated at `20:01:45Z`) | `results.json` | Separates network policy denial from Hermes model behavior |
 
 ---
 

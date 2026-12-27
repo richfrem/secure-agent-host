@@ -21,6 +21,7 @@ Key Functions:
     StartEnvironmentTests.test_cold_start_plans_exact_dependency_order() - Plans podman->inference->relay->gateway->hermes.
     StartEnvironmentTests.test_non_loopback_listener_triggers_conflict() - 0.0.0.0 triggers CONFLICT.
     StartEnvironmentTests.test_startup_report_writes_json_and_markdown() - Persists timestamped report safely.
+    StartEnvironmentTests.test_request_id_sanitizes_untrusted_headers() - model_relay.request_id rejects unsafe headers.
 """
 from __future__ import annotations
 
@@ -117,6 +118,17 @@ class StartEnvironmentTests(unittest.TestCase):
             data = json.loads((rdir / "startup-report.json").read_text())
             self.assertEqual(data["profile"], "mac-apple-silicon-dev")
             self.assertTrue((rdir / "startup-report.md").is_file())
+
+    def test_request_id_sanitizes_untrusted_headers(self) -> None:
+        """model_relay.request_id preserves safe caller IDs and replaces unsafe headers."""
+        import email.message
+        import model_relay as mr
+        good = email.message.Message()
+        good["X-Request-Id"] = "owner-req_01"
+        bad = email.message.Message()
+        bad["X-Request-Id"] = "bad\ninjected value"
+        self.assertEqual(mr.request_id(good), "owner-req_01")
+        self.assertRegex(mr.request_id(bad), r"^[0-9a-f]{12}$")
 
 
 if __name__ == "__main__":

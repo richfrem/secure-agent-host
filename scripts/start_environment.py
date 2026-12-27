@@ -41,7 +41,9 @@ Key Functions:
     write_startup_report() - Persist timestamped JSON and Markdown startup evidence.
     run_chat() - Launch interactive Hermes inside hermes-dev without manual XDG exports.
     run_ask() - Submit a single prompt to Hermes inside hermes-dev.
-    main() - Parse CLI options and execute start, status, chat, ask, or logs mode.
+    start_web_gateway() - Start the owner-authorized Zone 2 read-only web gateway (ADR 0016).
+    stop_web_gateway() - Stop the Zone 2 web gateway immediately to revoke web access.
+    main() - Parse CLI options and execute start, status, chat, ask, web-gateway, or logs mode.
 """
 from __future__ import annotations
 
@@ -344,14 +346,17 @@ def write_startup_report(
     return rdir
 
 
-def run_chat() -> int:
+def run_chat(toolsets: str = "file,terminal") -> int:
     """Launch interactive Hermes inside hermes-dev without manual XDG exports.
+
+    Args:
+        toolsets: Comma-separated Hermes toolsets (default 'file,terminal').
 
     Returns:
         SSH exit code.
     """
     cmd = ["ssh", "-t", "-F", str(LLAMA_DIR / "ssh-config-dev"), oat.SSH_HOST,
-           "HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets file,terminal"]
+           f"HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets '{toolsets}'"]
     return subprocess.run(cmd, env=xdg_env(), check=False).returncode
 
 
@@ -368,6 +373,62 @@ def run_ask(prompt: str, toolsets: str = "file,terminal") -> int:
     safe = prompt.replace("'", "'\\''")
     remote = f"HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat -q '{safe}' --toolsets '{toolsets}' --max-turns 3"
     return subprocess.run(["ssh", "-F", str(LLAMA_DIR / "ssh-config-dev"), oat.SSH_HOST, remote], env=xdg_env(), check=False).returncode
+
+
+# Owner-only activation of the ADR 0016 read-only web gateway on 127.0.0.1:18086.
+def start_web_gateway(port: int = 18086) -> int:
+    """Start the owner-authorized Zone 2 read-only web gateway (ADR 0016).
+
+    Args:
+        port: Local loopback port (default 18086).
+
+    Returns:
+        0 on success, 1 on failure.
+    """
+    LLAMA_DIR.mkdir(parents=True, exist_ok=True)
+    if vir.listener_records(port):
+        print(f"Web gateway already listening on 127.0.0.1:{port}.")
+        return 0
+    wpass = secrets.token_hex(32)
+    pfile = LLAMA_DIR / "owner-web-pass.tmp"
+    pfile.write_text(wpass + "\n")
+    pfile.chmod(0o600)
+    log_path = LLAMA_DIR / "live-web-gateway.log"
+    proc = subprocess.Popen(
+        [sys.executable, "-I", str(SCRIPTS / "web_gateway.py"), "--port", str(port)],
+        stdin=subprocess.PIPE, stdout=log_path.open("a"), stderr=subprocess.STDOUT, start_new_session=True,
+    )
+    proc.stdin.write((wpass + "\n").encode())
+    proc.stdin.close()
+    (LLAMA_DIR / "live-web-gateway.pid").write_text(f"{proc.pid}\n")
+    time.sleep(0.5)
+    if proc.poll() is not None:
+        print("ERROR: web_gateway.py exited early; inspect temp/llama-server-trial/live-web-gateway.log")
+        return 1
+    print(f"Web gateway READY: PID {proc.pid} on 127.0.0.1:{port} (log: {log_path})")
+    print("Revoke anytime with: python3 scripts/start_environment.py --stop-web-gateway")
+    return 0
+
+
+# Immediately revokes controlled web access by stopping the Zone 2 web gateway process.
+def stop_web_gateway() -> int:
+    """Stop the Zone 2 web gateway immediately to revoke web access.
+
+    Returns:
+        0 on success or when already stopped.
+    """
+    pid_file = LLAMA_DIR / "live-web-gateway.pid"
+    if not pid_file.is_file():
+        print("Web gateway is not running.")
+        return 0
+    try:
+        pid = int(pid_file.read_text().strip())
+        os.kill(pid, 15)
+        print(f"Stopped web gateway PID {pid}. Web access revoked.")
+    except (ValueError, ProcessLookupError):
+        print("Web gateway process was already stopped.")
+    pid_file.unlink(missing_ok=True)
+    return 0
 
 
 # CLI entry point for daily startup, status, interactive Hermes chat, single ask, and log tailing.
@@ -387,13 +448,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--status", action="store_true", help="display component readiness without starting services")
     parser.add_argument("--chat", action="store_true", help="open interactive Hermes chat inside hermes-dev")
     parser.add_argument("--ask", help="submit one prompt to Hermes inside hermes-dev")
-    parser.add_argument("--toolsets", default="file,terminal", help="Hermes toolsets for --ask")
+    parser.add_argument("--toolsets", default="file,terminal", help="Hermes toolsets for --chat and --ask")
     parser.add_argument("--logs", action="store_true", help="stream live sanitized logs (Ctrl+C safe)")
     parser.add_argument("--follow-logs", action="store_true", help="stream live logs after readiness check")
+    parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016)")
+    parser.add_argument("--stop-web-gateway", action="store_true", help="stop read-only web gateway to revoke web access")
     args = parser.parse_args(argv)
 
+    if args.enable_web_gateway:
+        return start_web_gateway()
+    if args.stop_web_gateway:
+        return stop_web_gateway()
     if args.chat:
-        return run_chat()
+        return run_chat(args.toolsets)
     if args.ask:
         return run_ask(args.ask, args.toolsets)
     if args.logs:
