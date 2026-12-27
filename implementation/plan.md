@@ -1,10 +1,10 @@
 # Implementation Plan
 
-**Status**: Rehearsal in progress. The real build hasn't started · **Date**: 2026-12-25 · **Runs on**: any supported Mac
+**Status**: Upstream `openshelld` Podman integration trials in progress ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM build hasn't started · **Date**: 2026-12-27 · **Runs on**: Apple Silicon Mac (Podman trial) / Linux with KVM (MicroVM target)
 
 The steps for the [build order](../architecture/design.md#3-build-order). The reasons are in [architecture](../architecture/README.md).
 
-Commands come from OpenShell's documentation. Some ran in the rehearsal with 0.1.12, but none on the version this plan needs. Check each with `--help` first. **Stop at any gate that fails.**
+Commands come from OpenShell's upstream documentation and the verified `openshelld` binary (`ai-openshell/desktop` matched to `ai-openshell/openshell` `v0.1.14`+). Historical rehearsal items ran with `0.1.12` and must be repeated on the chosen release. Check each command with `--help` first. **Stop at any gate that fails.**
 
 **Setting up a new computer?** Start with the [end-to-end guide](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md). It leads through these stages in order.
 
@@ -70,7 +70,7 @@ Run these on the real host only, from the owner's administrator account, in the 
    ```
 3. [ ] Don't sign them in to iCloud, and keep personal files and keys out of them
 
-The practice scripts have `agenttest` and OpenShell 0.1.12 built in. The real host needs its own setup scripts, which aren't written yet.
+The practice scripts (`trial_vm.py`) still have `agenttest` and OpenShell 0.1.12 built in for historical rehearsal only. For `openshelld` schema v2 configuration and provenance verification, use [`scripts/openshelld_profile.py`](../scripts/openshelld_profile.py).
 
 **Gate 0**
 - [ ] Discovery was repeated after the fixes, and no problem is left unexplained
@@ -82,23 +82,24 @@ The practice scripts have `agenttest` and OpenShell 0.1.12 built in. The real ho
 
 No agent and no real keys.
 
-1. [ ] Read the current [advisories](https://github.com/ai-openshell/openshell/security/advisories). Choose a stable release, 0.1.13 or later, and record it in the [technology matrix](../architecture/technology_matrix.md)
-2. [ ] Download that release's files. Compare each with its published checksum **before** opening or running it, as `trial_vm.py` does. Record the version and checksums
-3. [ ] Get the gateway running as the agent account. The Homebrew service normally runs as whoever installed it, so this needs working out
-4. [ ] In the gateway's `gateway.toml`, select the VM driver and set limits:
+1. [ ] Read the current [advisories](https://github.com/ai-openshell/openshell/security/advisories). Pin compatible revisions across `ai-openshell/openshell` (`v0.1.14`+), `ai-openshell/desktop`, and runtime artifacts (`ai-openshell/packages`), and record them in the [technology matrix](../architecture/technology_matrix.md) and build provenance.
+2. [ ] For **Apple Silicon integration trials (Option B, [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md))**: build unmodified `ai-openshell/desktop` (`openshelld`) with `--no-default-features --features driver-podman` and use rootless Podman. For **production MicroVM isolation (Option A)**: install the matched `ai-openshell/packages` `.deb`/`.rpm` package on Linux with KVM. Never maintain a fork or custom compute driver.
+3. [ ] Run `openshelld` under the dedicated `agenthost` account (user systemd unit on Linux; LaunchAgent / `brew services` wrapper on macOS).
+4. [ ] Write a schema v2 gateway configuration (`~/.config/openshell/gateway.d/00-gateway.toml` or `--config`) with [`scripts/openshelld_profile.py`](../scripts/openshelld_profile.py) and validate it with `openshelld --config <file> config preflight`. Select `compute_driver = "podman"` for Option B trials, or `compute_driver = "vm"` for Option A production:
    ```toml
    [openshell]
    version = 2
 
    [openshell.gateway]
-   compute_driver = "vm"
+   bind_address = "127.0.0.1:17670"
+   compute_driver = "podman" # "vm" for Linux KVM MicroVM production (decision 0014)
 
-   [openshell.drivers.vm]
-   vcpus = 2
-   mem_mib = 4096
-   overlay_disk_mib = 8192
-   allow_driver_config = true  # needed to load the agent's image file
+   [openshell.drivers.podman]
+   allow_driver_config = false
+   enable_bind_mounts = false
+   sandbox_pids_limit = 256
    ```
+   For Option A (`linux-vm`), render with `--profile linux-vm` (`[openshell.drivers.vm]` with `vcpus`, `mem_mib`, `overlay_disk_mib`, and `allow_driver_config = false`). Keep `OPENSHELL_TELEMETRY_ENABLED=false` in the service environment.
 5. [ ] Apply the rest of the [required settings](../architecture/technology_architecture.md#3-required-settings)
 6. [ ] Turn on the detailed event log (OCSF) for both the gateway and the supervisors. Store it outside the VM, and copy it regularly to a folder the agent account can't change
 7. [ ] Create a test sandbox that allows one harmless site, with a made-up key

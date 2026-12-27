@@ -3,8 +3,8 @@ sequenceDiagram
   actor O as Owner
   participant G as GitHub<br/>Our repository<br/>and Dependabot<br/>[Zone 4]
   participant R as Image registry<br/>Where Hermes<br/>is published<br/>[Zone 4]
-  participant P as Podman<br/>Builds only,<br/>never runs the agent<br/>[Zone 1]
-  participant W as OpenShell gateway<br/>In the agent's own<br/>Mac account<br/>[Zone 2]
+  participant P as Podman<br/>Builds image (MicroVM target)<br/>or trial runtime (0014)<br/>[Zone 1]
+  participant W as OpenShell gateway<br/>openshelld in agenthost<br/>account [Zone 2]
   participant V as New VM<br/>Hermes inside,<br/>no network interface<br/>[Zone 3]
 
   rect rgb(232, 242, 252)

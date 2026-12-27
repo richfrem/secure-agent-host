@@ -44,29 +44,35 @@
   <!-- Zones and segments -->
   <rect class="external" x="30" y="160" width="1540" height="132"/>
   <text class="zone" x="200" y="186">Zone 4: External</text>
+  <text class="about" x="505" y="186" style="fill:#555555">(Remote Access and Internet)</text>
   <rect class="mac" x="15" y="342" width="1570" height="818"/>
-  <text class="host" x="200" y="369">One computer: this Mac</text>
+  <text class="host" x="200" y="369">One computer: this Mac (Apple Silicon macOS)</text>
   <rect class="management" x="30" y="384" width="1540" height="306"/>
   <text class="zone" x="200" y="411">Zone 2: Management</text>
+  <text class="about" x="505" y="411" style="fill:#555555">(Entry, Policy and Orchestration)</text>
   <rect class="segment" x="45" y="424" width="560" height="142"/>
   <text class="part" x="200" y="447">Guard segment</text>
+  <text class="about" x="342" y="447" style="font-size:15px;fill:#4d7a57">(Access and Identity)</text>
   <path class="segment" d="M625 424H1555V561H1336V676H625Z"/>
   <text class="part" x="640" y="447">OpenShell segment</text>
-  <rect class="sandbox" x="675" y="770" width="375" height="176"/>
-  <text class="zone" x="729" y="798">Zone 3: Sandbox</text>
+  <text class="about" x="818" y="447" style="font-size:15px;fill:#4d7a57">(Policy and Runtime)</text>
+  <rect class="sandbox" x="675" y="766" width="388" height="184"/>
+  <text class="zone" x="688" y="793" style="font-size:20px">Zone 3: Sandbox</text>
+  <text class="about" x="855" y="793" style="font-size:15px;fill:#7a5219">(Isolated Execution)</text>
   <rect class="restricted" x="30" y="1004" width="1540" height="142"/>
   <text class="zone" x="45" y="1032">Zone 1: Restricted</text>
+  <text class="about" x="268" y="1032" style="fill:#6b3b36">(Your Computer)</text>
   <text class="about" x="45" y="1062">My own side of the Mac.</text>
   <text class="about" x="45" y="1084">The model runs here, outside the sandbox.</text>
   <text class="about" x="45" y="1106">The agent reaches only the model.</text>
 
   <!-- How to follow the numbered lines -->
-  <text class="about" font-weight="bold" x="45" y="728">In: how I reach the VM</text>
+  <text class="about" font-weight="bold" x="45" y="728">In: how I reach the sandbox</text>
   <text class="about" x="45" y="752">In 1 and 2: a private tunnel to Nginx, and nothing else.</text>
   <text class="about" x="45" y="774">In 3 and 4: Nginx asks oauth2-proxy. No sign-in yet? Go to Entra.</text>
-  <text class="about" x="45" y="796">In 5: only a signed-in owner is passed to the gateway.</text>
+  <text class="about" x="45" y="796">In 5: only a signed-in owner is passed to openshelld.</text>
   <text class="about" font-weight="bold" x="45" y="838">Out: how the agent reaches the model</text>
-  <text class="about" x="45" y="862">Out 1: the VM hands each request to the supervisor.</text>
+  <text class="about" x="45" y="862">Out 1: the sandbox hands each request to the supervisor.</text>
   <text class="about" x="45" y="884">The supervisor checks where it goes, and logs it or refuses it.</text>
   <text class="about" x="45" y="906">Out 2: a model request goes on to the request checker.</text>
   <text class="about" x="45" y="928">Out 3: the checker adds the real key and asks the model,</text>
@@ -109,10 +115,10 @@
   <text class="label" text-anchor="middle" x="1305" y="617">chat only</text>
   <text class="label" text-anchor="start" x="727" y="732">starts it</text>
   <text class="label" text-anchor="end" x="998" y="714">Out 1: only way</text>
-  <text class="label" text-anchor="end" x="998" y="734">out, a private</text>
-  <text class="label" text-anchor="end" x="998" y="754">channel (vsock)</text>
+  <text class="label" text-anchor="end" x="998" y="734">out: vsock (MicroVM)</text>
+  <text class="label" text-anchor="end" x="998" y="754">or UDS (Podman trial)</text>
   <text class="label" text-anchor="end" x="643" y="960">stops OpenShell</text>
-  <text class="label" text-anchor="end" x="643" y="980">and the VM</text>
+  <text class="label" text-anchor="end" x="643" y="980">and the sandbox</text>
   <text class="label" text-anchor="start" x="882" y="970">files in and out</text>
   <text class="label" text-anchor="start" x="882" y="990">reviewed by me</text>
   <text class="label" text-anchor="start" x="1102" y="832">Out 3:</text>
@@ -172,22 +178,24 @@
   <g class="area"><circle cx="586" cy="464" r="13"/><text x="586" y="470">C</text></g>
   <g id="GATE" class="box">
     <rect x="640" y="460" width="177" height="200" rx="4"/>
-    <text class="name" x="728.5" y="521">OpenShell</text>
-    <text class="name" x="728.5" y="547">gateway</text>
-    <text x="728.5" y="571">manages the VM.</text>
-    <text x="728.5" y="593">Keeps the rules</text>
-    <text x="728.5" y="615">and the keys.</text>
-    <text x="728.5" y="637">Has its own account</text>
+    <text class="name" x="728.5" y="502">openshelld</text>
+    <text class="small" x="728.5" y="525">(OpenShell)</text>
+    <text class="small" x="728.5" y="551">Gateway + Runtime</text>
+    <text class="small" x="728.5" y="573">manages sandboxes,</text>
+    <text class="small" x="728.5" y="595">rules and lifecycle.</text>
+    <text class="small" x="728.5" y="617">Schema v2, own</text>
+    <text class="small" x="728.5" y="639">host account</text>
   </g>
   <g class="area"><circle cx="813" cy="464" r="13"/><text x="813" y="470">B</text></g>
   <g id="RULES" class="box">
     <rect x="949" y="460" width="316" height="200" rx="4"/>
-    <text class="name" x="1107" y="512">OpenShell supervisor</text>
-    <text x="1107" y="536">Runs outside the VM.</text>
-    <text x="1107" y="558">Checks every request the VM</text>
-    <text x="1107" y="580">makes: which program, where</text>
-    <text x="1107" y="602">to, and what for. Adds a pass,</text>
-    <text x="1107" y="624">logs it, and passes it on</text>
+    <text class="name" x="1107" y="502">OpenShell supervisor</text>
+    <text class="small" font-weight="bold" x="1107" y="525">(policy enforcement)</text>
+    <text class="small" x="1107" y="551">Checks every request the</text>
+    <text class="small" x="1107" y="573">sandbox makes: where to,</text>
+    <text class="small" x="1107" y="595">what for, and whether to</text>
+    <text class="small" x="1107" y="617">allow it. Adds a pass, logs</text>
+    <text class="small" x="1107" y="639">it, and passes it on</text>
   </g>
   <g class="area"><circle cx="1261" cy="464" r="13"/><text x="1261" y="470">B</text></g>
   <g id="KEYS" class="box">
@@ -206,25 +214,32 @@
   <g class="area"><circle cx="1536" cy="574" r="13"/><text x="1536" y="580">B</text></g>
   <!-- The agent sits inside the VM box. Keep it a separate group, so each gets its own colour -->
   <g id="VM" class="box">
-    <rect x="690" y="810" width="345" height="124" rx="4"/>
-    <text class="name" x="958" y="846">VM</text>
-    <text x="958" y="870">run by OpenShell.</text>
-    <text x="958" y="892">Small Linux with</text>
-    <text x="958" y="914">no network</text>
+    <rect x="688" y="803" width="362" height="136" rx="4"/>
+    <text class="name" x="869" y="827" style="font-size:17px">Dedicated Podman Linux VM</text>
+    <text class="small" x="869" y="845" style="font-size:13px">(managed by OpenShell — trial; KVM target)</text>
   </g>
-  <g class="area"><circle cx="1031" cy="814" r="13"/><text x="1031" y="820">A</text></g>
+  <g class="area"><circle cx="1046" cy="807" r="13"/><text x="1046" y="813">A</text></g>
   <g id="AGENT" class="box">
-    <rect x="704" y="826" width="176" height="92" rx="4"/>
-    <text class="name" x="792" y="857">Agent: Hermes</text>
-    <text x="792" y="881">runs in this VM.</text>
-    <text x="792" y="903">Not installed yet</text>
+    <rect x="698" y="852" width="166" height="78" rx="4"/>
+    <text class="name" x="781" y="876" style="font-size:17px">Agent: Hermes</text>
+    <text class="small" x="781" y="898" style="font-size:13px">runs in a container.</text>
+    <text class="small" x="781" y="916" style="font-size:13px">Not installed yet</text>
   </g>
-  <g class="area"><circle cx="876" cy="830" r="13"/><text x="876" y="836">A</text></g>
+  <g class="area"><circle cx="860" cy="856" r="12"/><text x="860" y="861" style="font-size:14px">A</text></g>
+  <g id="PODMAN" class="box">
+    <rect x="874" y="852" width="166" height="78" rx="4"/>
+    <text class="name" x="957" y="874" style="font-size:16px">Podman runtime</text>
+    <text class="small" x="957" y="894" style="font-size:12.5px">container isolation,</text>
+    <text class="small" x="957" y="909" style="font-size:12.5px">controlled network,</text>
+    <text class="small" x="957" y="924" style="font-size:12.5px">no host mounts</text>
+  </g>
+  <g class="area"><circle cx="1036" cy="856" r="12"/><text x="1036" y="861" style="font-size:14px">A</text></g>
   <g id="STOP" class="box">
     <rect x="545" y="1030" width="205" height="102" rx="4"/>
-    <text class="name" x="647.5" y="1066">Stop script</text>
-    <text x="647.5" y="1090">ends everything</text>
-    <text x="647.5" y="1112">at once</text>
+    <text class="name" x="647.5" y="1062">Stop script</text>
+    <text class="small" x="647.5" y="1085">ends OpenShell,</text>
+    <text class="small" x="647.5" y="1105">the sandbox and</text>
+    <text class="small" x="647.5" y="1125">related processes</text>
   </g>
   <g class="area"><circle cx="746" cy="1034" r="13"/><text x="746" y="1040">B</text></g>
   <g id="WORK" class="box">
@@ -242,8 +257,9 @@
   <g class="area"><circle cx="1198" cy="1034" r="13"/><text x="1198" y="1040">A</text></g>
   <g id="REST" class="box">
     <rect x="1220" y="1030" width="275" height="102" rx="4"/>
-    <text class="name" x="1357.5" y="1077">Rest of the Mac</text>
-    <text x="1357.5" y="1101">other services on it</text>
+    <text class="name" x="1357.5" y="1066">Rest of the Mac</text>
+    <text class="small" x="1357.5" y="1090">files, passwords, services</text>
+    <text class="small" x="1357.5" y="1112">(not reachable by Hermes)</text>
   </g>
 
   <!-- Keys -->

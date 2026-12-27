@@ -6,7 +6,7 @@ How this design compares with what others recommend for running agents safely. M
 
 | Practice | Recommended by | Ours |
 | :--- | :--- | :--- |
-| Small VM per agent, with its own kernel | [1], [2], [4] | OpenShell MicroVM |
+| Small VM per agent, with its own kernel | [1], [2], [4] | OpenShell MicroVM (`openshelld` + `openshell-driver-vm` on Linux KVM; Podman driver for Apple Silicon integration trials only, [0014](decisions/0014-upstream-openshelld-podman-trial.md)) |
 | No network in the VM; a proxy outside is the only way out | [1], [2] | OpenShell supervisor |
 | Block by default, short allowlist | [1], [2], [3] | Exact hostnames |
 | Real keys added outside the sandbox | [1], [2], [3], [4] | OpenShell providers |
@@ -38,7 +38,7 @@ How this design compares with what others recommend for running agents safely. M
 
 | Product | Why |
 | :--- | :--- |
-| Podman or Docker as the sandbox | All containers share one Linux VM on a Mac |
+| Podman or Docker as the production sandbox | All containers share one Linux VM kernel on a Mac. Podman is approved only for controlled Apple Silicon integration trials ([0014](decisions/0014-upstream-openshelld-podman-trial.md)) |
 | NemoClaw | Its docs pin OpenShell 0.1.12, which has two critical flaws. Recheck when that moves |
 | Agent Zero | Brain, browser and terminal share one container |
 | Nginx alone | It needs an add-on for modern sign-in. That add-on is oauth2-proxy, and the Guard uses both |

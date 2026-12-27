@@ -23,7 +23,7 @@ flowchart TB
         G <-->|"signed in?"| OP
       end
       subgraph CT["OpenShell segment"]
-        GW["OpenShell gateway<br/>manages the VMs,<br/>in its own account"]
+        GW["OpenShell gateway<br/>openshelld (schema v2),<br/>in its own account"]
         SUP["OpenShell supervisor<br/>DNS + HTTPS allowlist"]
       end
       CHK["Request checker<br/>the only way to the model"]
@@ -40,7 +40,7 @@ flowchart TB
   IDP <-->|"1. check sign-in, HTTPS"| OP
   G -->|"2. signed-in owner only"| GW
   GW <-->|"2. tasks, rules, keys;<br/>logs back"| SUP
-  SUP <-->|"3. private channel (vsock),<br/>not a network"| A
+  SUP <-->|"3. vsock (MicroVM) or<br/>private UDS (Podman trial)"| A
   SUP <-->|"3"| S
   SUP <-->|"3"| X
   SUP <-->|"3"| C

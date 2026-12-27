@@ -2,7 +2,7 @@
 
 **Status**: Proposed. Only the emergency stop and the copy scripts are built and tested · **Date**: 2026-12-25
 
-Day-to-day use once stage 2 is built. OpenShell's commands come from its documentation. Check each one on the version you install. `NAME` is the sandbox.
+Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (schema v2) and `openshell` CLI `v0.1.14`+ ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Check each one on the version you install. `NAME` is the sandbox.
 
 ## Do a task
 
@@ -28,6 +28,8 @@ Full rules: [workspace flow](../../architecture/information_systems_architecture
 
 | Look at | Command |
 | :--- | :--- |
+| Validate gateway config | `python3 scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
+| Verify build provenance | `python3 scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
 | Is OpenShell healthy? | `openshell status` |
 | Recent activity | `openshell logs NAME --since 5m --source sandbox` |
 | Full record | The detailed event log (OCSF) files |
@@ -46,7 +48,7 @@ Tested on 2026-12-25 with the rehearsal VM, including a program that ignored a p
 Or one step at a time:
 
 1. **Stop the agent**: `openshell sandbox stop NAME`
-2. **If that fails**, stop the gateway: as the agent's own account, not mine. Write the exact command here once stage 1 settles how the gateway is started. Then confirm that its VMs have stopped
+2. **If that fails**, stop the gateway (`openshelld`) as the agent's own account (`agenthost`), not mine. On Linux packages use `systemctl --user stop openshelld`. On macOS, stop the `openshelld` process/service, then confirm that its sandboxes have stopped
 3. **If still unsure**, disconnect the network
 4. **Revoke the agent's key** at the provider, from another device
 5. **Keep the logs** before deleting anything
