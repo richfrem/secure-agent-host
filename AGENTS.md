@@ -48,7 +48,13 @@ ln -s ../../scripts/refuse_direct_push.sh .git/hooks/pre-push
 - NEVER skip them with `--no-verify`. If one stops a commit, fix the text. If it is wrong, ask the owner.
 - The private word list is `~/.config/secure-agent-host/private-words.txt`. NEVER copy it or its words into this repo.
 - Pull request text isn't checked by itself. Save it to a file and run `python3 scripts/check_private_words.py --message FILE` first.
-- GitHub repeats the key scan, script scans and unit tests on each pull request (`.github/workflows/checks.yml`). It can't block a merge on the current plan, so NEVER merge until it is green.
+- GitHub repeats the key scan, script scans and unit tests on each pull request (`.github/workflows/checks.yml`). GitHub blocks a merge into `main` until `checks` passes. NEVER turn that off.
+
+To update Semgrep, which `checks` uses, regenerate its locked file with the new version number. NEVER edit that file by hand. Versions already in it are kept unless Semgrep needs others:
+
+```bash
+echo 'semgrep==VERSION' | uv pip compile - --generate-hashes --no-header --python-version 3.13 --python-platform x86_64-unknown-linux-gnu -o .github/semgrep-requirements.txt
+```
 
 To re-render a diagram after editing its source (set `PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"` if `mmdc` can't find bundled Chrome):
 
