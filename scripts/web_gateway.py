@@ -34,6 +34,8 @@ Key Functions:
     _TextExtractor.handle_data() - Collect visible text outside skipped tags.
     extract_text() - Strip scripts, styles, and HTML tags into bounded plain text.
     parse_ddg_results() - Extract top search titles, URLs, and snippets from DuckDuckGo HTML.
+    _PinnedHTTPSConnection.__init__() - Initialize pinned HTTPS connection to port 443.
+    _PinnedHTTPSConnection.connect() - Open TCP directly to validated public IP with TLS SNI.
     safe_fetch() - Perform bounded GET-only HTTPS fetch with SSRF validation on every redirect.
     WebGatewayHandler.log_message() - Suppress default stderr HTTP logs.
     WebGatewayHandler.send_json() - Send a JSON response with X-Web-Request-Id header.
@@ -46,6 +48,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import html
+import http.client
 import http.server
 import hmac
 import ipaddress
@@ -233,6 +236,27 @@ def parse_ddg_results(raw_html: str, limit: int = 5) -> list[dict[str, str]]:
     return results
 
 
+# Connects HTTPS directly to a pre-validated public IP to prevent DNS-rebinding TOCTOU.
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPSConnection pinned to a pre-validated public IP with TLS SNI verification."""
+
+    def __init__(self, hostname: str, pinned_ip: str, timeout: float) -> None:
+        """Initialize pinned HTTPS connection to port 443.
+
+        Args:
+            hostname: Validated public hostname for TLS SNI and Host header.
+            pinned_ip: Pre-validated public IP address string.
+            timeout: Socket timeout in seconds.
+        """
+        super().__init__(hostname, 443, timeout=timeout, context=ssl.create_default_context())
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        """Open TCP directly to the validated public IP and wrap with TLS SNI."""
+        raw = socket.create_connection((self._pinned_ip, 443), self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+
+
 # Re-validates every redirect target against validate_public_url to stop redirect SSRF.
 def safe_fetch(
     url: str,
@@ -250,29 +274,27 @@ def safe_fetch(
         Tuple of (ok, status_or_http_code, final_url_or_reason, body_bytes).
     """
     current = url
+    headers = {"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,application/json"}
     for _ in range(MAX_REDIRECTS + 1):
-        ok, reason, _ = validate_public_url(current, resolve_fn=resolve_fn)
-        if not ok:
+        ok, reason, ips = validate_public_url(current, resolve_fn=resolve_fn)
+        if not ok or not ips:
             return False, 403 if "ssrf" in reason else 400, reason, b""
-        req = urllib.request.Request(current, method="GET", headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,application/json"})
         if opener_fn is not None:
+            req = urllib.request.Request(current, method="GET", headers=headers)
             status, loc, body = opener_fn(req)
         else:
-            class _NoRedirect(urllib.request.HTTPRedirectHandler):
-                """Disables automatic redirects so every hop is SSRF-checked."""
-
-                def redirect_request(self, *_: Any, **__: Any) -> None:
-                    """Never follow redirects automatically."""
-                    return None
-
-            opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+            parsed = urllib.parse.urlsplit(current)
+            pinned_ip = str(ipaddress.ip_address(ips[0]))
+            req_path = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+            conn = _PinnedHTTPSConnection(parsed.hostname or "", pinned_ip, FETCH_TIMEOUT)
             try:
-                with opener.open(req, timeout=FETCH_TIMEOUT) as resp:
-                    status, loc, body = resp.status, resp.headers.get("Location", ""), resp.read(MAX_RAW_BYTES + 1)
-            except urllib.error.HTTPError as err:
-                status, loc, body = err.code, err.headers.get("Location", ""), err.read(MAX_RAW_BYTES + 1)
-            except OSError as err:
+                conn.request("GET", req_path, headers=headers)
+                resp = conn.getresponse()
+                status, loc, body = resp.status, resp.getheader("Location", ""), resp.read(MAX_RAW_BYTES + 1)
+            except (OSError, http.client.HTTPException) as err:
                 return False, 502, f"upstream_error:{type(err).__name__}", b""
+            finally:
+                conn.close()
         if status in (301, 302, 303, 307, 308) and loc:
             current = urllib.parse.urljoin(current, loc)
             continue
@@ -298,12 +320,13 @@ class WebGatewayHandler(http.server.BaseHTTPRequestHandler):
             rid: Sanitized request correlation ID.
             payload: JSON-serializable response dict.
         """
+        safe_rid = rid.replace("\r", "").replace("\n", "")
         raw = json.dumps(payload).encode("utf-8")
         with contextlib.suppress(OSError):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(raw)))
-            self.send_header("X-Web-Request-Id", rid)
+            self.send_header("X-Web-Request-Id", safe_rid)
             self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(raw)

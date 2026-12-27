@@ -331,7 +331,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             begun = True
             self.send_response(200)
             self.send_header("Content-Type", form)
-            self.send_header("X-Relay-Request-Id", self.req_id)
+            self.send_header("X-Relay-Request-Id", self.req_id.replace("\r", "").replace("\n", ""))
             if size is not None:
                 self.send_header("Content-Length", str(size))  # so the agent can tell when an answer was cut short
             self.send_header("Connection", "close")
