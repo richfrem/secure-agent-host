@@ -1,0 +1,5 @@
+name: controlled-web
+version: 1.0.0
+description: "Owner-controlled read-only public web fetch and search routed exclusively through the Zone 2 web gateway (ADR 0016)."
+author: secure-agent-host
+kind: standalone

@@ -16,10 +16,18 @@ Direct internet egress from Zone 3 (even domain-scoped) exposes the sandbox to a
 4. **Mandatory gateway security controls (enforced outside the model):**
    - **Per-session bearer pass** read via stdin pipe (never on CLI args), distinct from both `model_relay.py`'s pass and the inference backend key.
    - **Public HTTPS `GET`-only:** Refuses `http://`, `file://`, `ftp://`, and all non-`GET` methods (`POST`, `PUT`, `DELETE`).
-   - **SSRF & DNS-rebinding defense:** Resolves target hostnames before connecting and rejects any non-global IP (RFC 1918 private, loopback, link-local / cloud metadata `169.254.169.254`, CGNAT `100.64.0.0/10`, IPv6 ULA/link-local, multicast, reserved) on **both** the initial URL and every redirect hop (maximum 3 hops).
-   - **Anti-exfiltration & hygiene:** Caps URL length (≤ 512 chars), search query length (≤ 256 chars), and response size (≤ 512 KB raw, ≤ 16 KB plain-text excerpt). Strips all caller cookies and auth headers.
-   - **Indirect prompt-injection framing:** Strips `<script>`, `<style>`, and HTML markup, returning plain text wrapped in explicit `[UNTRUSTED_WEB_CONTENT]` delimiters.
+   - **SSRF & DNS-rebinding defense:** Resolves target hostnames before connecting, rejects any non-global IP (RFC 1918 private, loopback, link-local / cloud metadata `169.254.169.254`, CGNAT `100.64.0.0/10`, IPv6 ULA/link-local, multicast, reserved) on **both** the initial URL and every redirect hop (maximum 3 hops), and connects directly to the validated public IP with TLS SNI (`_PinnedHTTPSConnection`) to close the DNS-rebinding TOCTOU window.
+   - **Anti-exfiltration, rate limits & hygiene:** Caps URL length (≤ 512 chars), search query length (≤ 256 chars), response size (≤ 512 KB raw, ≤ 16 KB plain-text excerpt), and request rate (30 requests/minute sliding window, returning `429 rate_limited`). Strips all caller cookies and auth headers.
+   - **Fail-closed search challenges:** Returns `503 search_provider_challenge_or_unavailable` if an upstream search engine returns an anti-bot challenge (e.g., DuckDuckGo HTTP `202`) rather than returning an empty `200` result.
+   - **Indirect prompt-injection framing:** Strips `<script>`, `<style>`, and HTML markup, returning plain text wrapped in explicit `[UNTRUSTED_WEB_CONTENT]` delimiters. Retrieved content never gains authority to execute commands, disclose credentials, change policies, or authorize additional actions.
+   - **Native Hermes integration:** Exposed to Hermes via a small user plugin (`scripts/hermes_controlled_web_plugin/` deployed to `/sandbox/hermes-data/plugins/controlled_web/`) registering `web_fetch(url)` and explicitly overriding built-in `web_search(query)` (`allow_tool_override: true`) so Hermes cannot invoke unrestricted upstream web tools.
    - **Audit logging:** Logs `{UTC_timestamp} req=<id> <ALLOWED|REFUSED> <status_or_reason> <host><path> bytes=<n>` with `X-Web-Request-Id` response headers and zero credentials.
+
+## Live Policy & Trust-Boundary Audit (Trial Profile)
+
+- **OpenShell Policy v2 (`temp/llama-server-trial/hermes-policy-ip.yaml`):** Adds one narrow `web_gateway` rule (`host.openshell.internal:18086`, `allowed_ips: [192.168.127.254/32]`, same 3 approved binaries). Direct internet egress from Zone 3 remains blocked (`curl` exit `7`).
+- **Session credential isolation:** `/sandbox/hermes-data/web-gateway.pass` (`0600`) holds only the disposable per-session gateway pass, never `llama-server`'s key or `model_relay.py`'s pass. Stopping the gateway (`--stop-web-gateway`) revokes access immediately.
+- **Pending Owner Decision — Search Provider:** Unauthenticated `html.duckduckgo.com` returns an HTTP `202` anti-bot CAPTCHA. No paid API, external key, or new dependency has been added; enabling `/search` requires owner approval of a sanctioned search backend (e.g., Brave Search API key held strictly in Zone 2, Tavily/Exa API in Zone 2, or self-hosted SearXNG in Zone 2).
 
 ## Consequences
 

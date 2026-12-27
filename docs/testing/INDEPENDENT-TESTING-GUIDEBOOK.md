@@ -36,8 +36,11 @@ python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-s
 
 # Or normal interactive Hermes chat / single prompt (no manual XDG exports needed):
 python3 scripts/start_environment.py --chat
-python3 scripts/start_environment.py --chat --toolsets file,terminal,web
-python3 scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal
+python3 scripts/start_environment.py --chat --toolsets file,terminal,controlled_web
+python3 scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal,controlled_web
+
+# Independently verify controlled web retrieval without involving the model:
+python3 scripts/start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus
 ```
 
 ### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`) — Two Terminals Only
@@ -54,6 +57,16 @@ python3 scripts/owner_acceptance_test.py --list-tests
 python3 scripts/owner_acceptance_test.py --non-interactive --test T06 --test T19 --test T24 \
   --expected-sha256 "$APPROVED_SHA"
 ```
+
+### Local vs. Remote Operational Access Profiles
+
+| Profile | Path & Identity | Tailscale Required? | Current Status |
+| :--- | :--- | :--- | :--- |
+| **Local CLI (dev trial)** | Owner macOS account → local `openshelld` (`127.0.0.1:18771`) → `hermes-dev` | **No** | Active (`mac-apple-silicon-dev`, single-account limitation) |
+| **Local Guard (proposed)** | Local browser/CLI → Nginx + `oauth2-proxy` + Entra MFA → `openshelld` | **No** | Proposed / `NOT_TESTED` live |
+| **Remote Guard (proposed)** | Owner device → Tailscale → Nginx + `oauth2-proxy` + Entra MFA → `openshelld` | **Yes** | Proposed / `NOT_TESTED` against live `openshelld` |
+
+Local access never bypasses sandbox containment, supervisor egress enforcement, request checking, or inference authentication.
 
 ### Normal Shutdown & Emergency Stop
 - **Optional Controlled Web Gateway (ADR 0016 — off by default):**
@@ -134,6 +147,10 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T24` | `--non-interactive --test T24` | `curl http://127.0.0.1:18001/...` (missing & invalid key) | `HTTP 401` for both | `OWNER_VERIFIED` (`401`) | `results.json` | Fails closed if unauthenticated `200` returned |
 | `T25` | `--non-interactive --test T25` | Python probe against `127.0.0.1:18085` (unknown field & prohibited tool) | `400 unknown_field` & `400 bad_tool` | `AGENT_VERIFIED` / owner runnable | `results.json` | Structurally valid prohibited-tool test (`type: web_search`) |
 | `T26` | `--non-interactive --test T26` | `$SB 'curl https://html.duckduckgo.com/html/'` + supervisor log delta | `curl` exit `7` + new `Denied staged transparent connection` | `OWNER_VERIFIED` (DDGS denial corroborated at `20:01:45Z`) | `results.json` | Separates network policy denial from Hermes model behavior |
+| `T27` | `--non-interactive --test T27` | `start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus` | HTTP `200`, `[UNTRUSTED_WEB_CONTENT]`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`req=a93ee9a64a91`, Claude Opus 5.6) | `results.json` | Proves controlled webpage fetch; does **not** prove web search |
+| `T28` | `--non-interactive --test T28` | `$SB 'curl http://host.openshell.internal:18086/fetch?url=https://example.com/'` | HTTP `401 wrong_pass` on missing & invalid pass | `OWNER_VERIFIED` (`401`) | `results.json` | Proves gateway bearer auth enforced independently of model |
+| `T29` | `--non-interactive --test T29` | `$SB 'python3 /sandbox/work/web_research.py fetch https://169.254.169.254/...'` + `POST` + recovery | `403 ssrf_non_public_ip_blocked`, `405`, then `200` recovery | `OWNER_VERIFIED` (`403`/`405`/`200`) | `results.json` | Proves live SSRF, upload block, and post-denial recovery |
+| `T30` | `--non-interactive --test T30` | Hermes `registry.dispatch("web_fetch", ...)` via `controlled-web` plugin | HTTP `200`, `[UNTRUSTED_WEB_CONTENT]`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`req=7320937c378d` + live suite) | `results.json` | Proves native Hermes tool wiring; `Qwen3-0.6B` tool choice is separate |
 
 ---
 
@@ -181,7 +198,7 @@ Compare `LIVE_EXE`'s SHA-256 against a **previously owner-approved hash** — ne
 
 ## Reference Section C — Manual Live Observability & Runner Review
 
-- **Manual Terminal 2 log observer:** `python3 scripts/owner_acceptance_test.py --observe-only` (or manually: `tail -n 0 -f temp/llama-server-trial/live-model-relay.log temp/llama-server-trial/live-llama-server.log` and `podman --connection hermes-test logs -f --since 10s "$(podman --connection hermes-test ps --format '{{.Names}}' | grep openshell-supervisor | tail -n 1)"`).
+- **Manual Terminal 2 log observer:** `python3 scripts/owner_acceptance_test.py --observe-only` (streams `[RELAY]`, `[BACKEND]`, `[WEB-GW]`, and `[SUPERVISOR]` live; or manually: `tail -n 0 -f temp/llama-server-trial/live-model-relay.log temp/llama-server-trial/live-llama-server.log temp/llama-server-trial/live-web-gateway.log` and `podman --connection hermes-test logs -f --since 10s "$(podman --connection hermes-test ps --format '{{.Names}}' | grep openshell-supervisor | tail -n 1)"`).
 - **Reviewing the automated runners:** Inspect [scripts/start_environment.py](../../scripts/start_environment.py), [scripts/owner_acceptance_test.py](../../scripts/owner_acceptance_test.py), and [scripts/verify_inference_runtime.py](../../scripts/verify_inference_runtime.py) directly, and run their synthetic fail-closed unit tests (`MOCK_ONLY`):
   ```bash
   python3 tests/test_start_environment.py

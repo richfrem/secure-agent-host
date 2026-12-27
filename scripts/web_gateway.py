@@ -25,6 +25,7 @@ Output:
 
 Key Functions:
     say() - Write one UTC audit line under a thread lock.
+    allow_rate() - Enforce per-minute sliding-window request rate limit.
     request_id() - Return a safe caller X-Request-Id or a fresh 12-char hex ID.
     is_public_ip() - Return True only for globally routable public IP addresses.
     validate_public_url() - Validate HTTPS scheme, URL length, and public-only DNS resolution.
@@ -40,6 +41,8 @@ Key Functions:
     WebGatewayHandler.log_message() - Suppress default stderr HTTP logs.
     WebGatewayHandler.send_json() - Send a JSON response with X-Web-Request-Id header.
     WebGatewayHandler.do_GET() - Authenticate, validate, dispatch /search or /fetch, and audit.
+    WebGatewayHandler._handle_search() - Validate query, call upstream search, and fail closed on challenges.
+    WebGatewayHandler._handle_fetch() - Fetch one public HTTPS URL and return sanitized plain text.
     WebGatewayHandler.do_OTHER() - Reject all non-GET HTTP methods with 405.
     main() - Read session pass from stdin and listen on 127.0.0.1 only.
 """
@@ -70,9 +73,12 @@ MAX_RAW_BYTES = 512 * 1024
 MAX_TEXT_CHARS = 16 * 1024
 MAX_REDIRECTS = 3
 FETCH_TIMEOUT = 12
+RATE_LIMIT_PER_MIN = 30
 USER_AGENT = "secure-agent-host-web-gateway/1.0"
 REQ_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 LOG_LOCK = threading.Lock()
+RATE_LOCK = threading.Lock()
+REQUEST_TIMES: list[float] = []
 
 
 def say(event: str) -> None:
@@ -83,6 +89,27 @@ def say(event: str) -> None:
     """
     with LOG_LOCK:
         print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {event}", flush=True)
+
+
+# Enforces a simple sliding-window per-minute cap to prevent runaway sandbox polling.
+def allow_rate(limit: int = RATE_LIMIT_PER_MIN, now: Optional[float] = None) -> bool:
+    """Enforce per-minute sliding-window request rate limit.
+
+    Args:
+        limit: Maximum allowed requests per 60-second window.
+        now: Optional monotonic timestamp override for deterministic tests.
+
+    Returns:
+        True if within rate limit, False when exceeded.
+    """
+    ts = time.monotonic() if now is None else now
+    cutoff = ts - 60.0
+    with RATE_LOCK:
+        REQUEST_TIMES[:] = [t for t in REQUEST_TIMES if t > cutoff]
+        if len(REQUEST_TIMES) >= limit:
+            return False
+        REQUEST_TIMES.append(ts)
+        return True
 
 
 def request_id(headers: Any) -> str:
@@ -341,35 +368,61 @@ class WebGatewayHandler(http.server.BaseHTTPRequestHandler):
         if len(shown) != 1 or not hmac.compare_digest(shown[0].encode("utf-8", "replace"), expected):
             say(f"req={rid} REFUSED wrong_pass {self.path.split('?')[0]}")
             return self.send_json(401, rid, {"error": "wrong_pass", "request_id": rid})
+        if not allow_rate(getattr(self.server, "rate_limit", RATE_LIMIT_PER_MIN)):
+            say(f"req={rid} REFUSED rate_limited {self.path.split('?')[0]}")
+            return self.send_json(429, rid, {"error": "rate_limited", "request_id": rid})
         parsed = urllib.parse.urlsplit(self.path)
         qs = urllib.parse.parse_qs(parsed.query)
         if parsed.path == "/health":
             return self.send_json(200, rid, {"status": "ok", "request_id": rid})
         if parsed.path == "/search":
-            q = (qs.get("q") or [""])[0].strip()
-            if not q or len(q) > MAX_QUERY_LEN:
-                say(f"req={rid} REFUSED bad_query /search")
-                return self.send_json(400, rid, {"error": "bad_query", "request_id": rid})
-            target = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(q)
-            ok, st, info, body = safe_fetch(target)
-            if not ok:
-                say(f"req={rid} REFUSED {info} /search")
-                return self.send_json(st, rid, {"error": info, "request_id": rid})
-            items = parse_ddg_results(body.decode("utf-8", errors="replace"))
-            say(f"req={rid} ALLOWED {st} html.duckduckgo.com/html/ bytes={len(body)} results={len(items)}")
-            return self.send_json(200, rid, {"request_id": rid, "untrusted_web_results": items, "framing": "[UNTRUSTED_WEB_CONTENT]"})
+            return self._handle_search(rid, (qs.get("q") or [""])[0].strip())
         if parsed.path == "/fetch":
-            url = (qs.get("url") or [""])[0].strip()
-            ok, st, info, body = safe_fetch(url)
-            if not ok:
-                say(f"req={rid} REFUSED {info} /fetch")
-                return self.send_json(st, rid, {"error": info, "request_id": rid})
-            host_path = urllib.parse.urlsplit(info)
-            text = extract_text(body.decode("utf-8", errors="replace"))
-            say(f"req={rid} ALLOWED {st} {host_path.netloc}{host_path.path[:80]} bytes={len(body)}")
-            return self.send_json(200, rid, {"request_id": rid, "url": info, "status": st, "untrusted_web_content": f"[UNTRUSTED_WEB_CONTENT]\n{text}\n[/UNTRUSTED_WEB_CONTENT]"})
+            return self._handle_fetch(rid, (qs.get("url") or [""])[0].strip())
         say(f"req={rid} REFUSED unknown_path {parsed.path[:40]}")
         return self.send_json(404, rid, {"error": "unknown_path", "request_id": rid})
+
+    # Handles /search and fails closed (503) on upstream CAPTCHA/202 challenge responses.
+    def _handle_search(self, rid: str, query: str) -> None:
+        """Validate query, call upstream search, and fail closed on anti-bot challenges.
+
+        Args:
+            rid: Sanitized request correlation ID.
+            query: Search query string.
+        """
+        if not query or len(query) > MAX_QUERY_LEN:
+            say(f"req={rid} REFUSED bad_query /search")
+            return self.send_json(400, rid, {"error": "bad_query", "request_id": rid})
+        target = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(query)
+        fetch_fn = getattr(self.server, "fetch_fn", safe_fetch)
+        ok, st, info, body = fetch_fn(target)
+        if not ok:
+            say(f"req={rid} REFUSED {info} /search")
+            return self.send_json(st, rid, {"error": info, "request_id": rid})
+        if st != 200:
+            say(f"req={rid} REFUSED search_provider_challenge_{st} html.duckduckgo.com/html/ bytes={len(body)}")
+            return self.send_json(503, rid, {"error": "search_provider_challenge_or_unavailable", "upstream_status": st, "request_id": rid})
+        items = parse_ddg_results(body.decode("utf-8", errors="replace"))
+        say(f"req={rid} ALLOWED {st} html.duckduckgo.com/html/ bytes={len(body)} results={len(items)}")
+        return self.send_json(200, rid, {"request_id": rid, "untrusted_web_results": items, "framing": "[UNTRUSTED_WEB_CONTENT]"})
+
+    # Handles /fetch with SSRF validation, HTML stripping, and [UNTRUSTED_WEB_CONTENT] framing.
+    def _handle_fetch(self, rid: str, url: str) -> None:
+        """Fetch one public HTTPS URL and return sanitized plain text.
+
+        Args:
+            rid: Sanitized request correlation ID.
+            url: Target public HTTPS URL.
+        """
+        fetch_fn = getattr(self.server, "fetch_fn", safe_fetch)
+        ok, st, info, body = fetch_fn(url)
+        if not ok:
+            say(f"req={rid} REFUSED {info} /fetch")
+            return self.send_json(st, rid, {"error": info, "request_id": rid})
+        host_path = urllib.parse.urlsplit(info)
+        text = extract_text(body.decode("utf-8", errors="replace"))
+        say(f"req={rid} ALLOWED {st} {host_path.netloc}{host_path.path[:80]} bytes={len(body)}")
+        return self.send_json(200, rid, {"request_id": rid, "url": info, "status": st, "untrusted_web_content": f"[UNTRUSTED_WEB_CONTENT]\n{text}\n[/UNTRUSTED_WEB_CONTENT]"})
 
     def do_OTHER(self) -> None:
         """Reject all non-GET HTTP methods with 405."""

@@ -41,6 +41,8 @@ Key Functions:
     record_for() - Build one record using metadata looked up from TESTS.
     run_sandbox_checks() - Execute deterministic sandbox filesystem, kernel, and network checks.
     run_host_checks() - Execute host listener, log discovery, backend auth, and checker probes.
+    _check_web_fetch_and_plugin() - Run T27 public fetch and T30 native Hermes plugin checks.
+    run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T30).
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
     run_interactive_tests() - Guide the owner through live Hermes tasks and verify artifacts via SSH.
     observe_live_logs() - Stream sanitized relay, backend, and supervisor logs until interrupted.
@@ -59,6 +61,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -421,6 +424,78 @@ def run_host_checks(
     return records
 
 
+# Executes T27 public fetch and T30 native Hermes plugin checks with log correlation.
+def _check_web_fetch_and_plugin(
+    selected: set[str], session_id: str, profile: str, log_path: Path,
+    sb_fn: Callable[[str], tuple[int, str, str, float]],
+) -> list[dict[str, Any]]:
+    """Run T27 public fetch and T30 native Hermes plugin checks.
+
+    Args:
+        selected: Set of test IDs to run.
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+        log_path: Path to live-web-gateway.log.
+        sb_fn: Callable executing sandbox commands.
+
+    Returns:
+        List of records for T27 and T30.
+    """
+    records: list[dict[str, Any]] = []
+    if "T27" in selected:
+        rc, out, err, dur = sb_fn("python3 /sandbox/work/web_research.py fetch https://www.anthropic.com/claude/opus")
+        data = json.loads(out) if out.strip().startswith("{") else {}
+        rid, content = str(data.get("request_id", "")), str(data.get("untrusted_web_content", ""))
+        log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+        ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT]" in content and len(content) > 100 and f"req={rid}" in log_txt
+        records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT], req=<id> in live-web-gateway.log", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    if "T30" in selected:
+        probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from tools.registry import registry; get_plugin_manager().discover_and_load(); r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT]' in r.get('untrusted_web_content',''))\""
+        rc, out, err, dur = sb_fn(probe)
+        parts = out.strip().splitlines()[-1].split() if out.strip() else []
+        rid = parts[1] if len(parts) >= 3 else ""
+        log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+        ok = rc == 0 and len(parts) >= 3 and parts[0] == "200" and parts[2] == "True" and f"req={rid}" in log_txt
+        records.append(record_for("T30", session_id, profile, "Hermes native registry.dispatch('web_fetch', ...)", "200 <req_id> True correlated in live-web-gateway.log", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    return records
+
+
+# Executes T27-T30 live controlled web gateway, auth, SSRF, method, and Hermes plugin checks.
+def run_web_gateway_checks(
+    selected: set[str], session_id: str, profile: str,
+    sb_fn: Callable[[str], tuple[int, str, str, float]] = sandbox_cmd,
+) -> list[dict[str, Any]]:
+    """Execute live controlled web gateway and native Hermes tool tests (T27-T30).
+
+    Args:
+        selected: Set of test IDs to run.
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+        sb_fn: Callable executing sandbox commands.
+
+    Returns:
+        List of test records for selected web-gateway checks.
+    """
+    if not selected.intersection({"T27", "T28", "T29", "T30"}):
+        return []
+    log_path = ROOT / "temp" / "llama-server-trial" / "live-web-gateway.log"
+    if not vir.listener_records(18086):
+        return [record_for(tid, session_id, profile, "web gateway check", "gateway on 127.0.0.1:18086", 0, "", "Web gateway disabled (off by default per ADR 0016)", 0.0, "NOT_TESTED", "NOT_TESTED") for tid in ("T27", "T28", "T29", "T30") if tid in selected]
+    records = _check_web_fetch_and_plugin(selected, session_id, profile, log_path, sb_fn)
+    if "T28" in selected:
+        _, out1, err1, d1 = sb_fn("curl -sS -w '\\nHTTP=%{http_code}' 'http://host.openshell.internal:18086/fetch?url=https://example.com/'")
+        _, out2, err2, d2 = sb_fn("python3 -c \"import http.client; c=http.client.HTTPConnection('host.openshell.internal',18086,timeout=5); c.request('GET','/health',headers={'Authorization':'Bearer invalid-token'}); r=c.getresponse(); print(r.status, r.read().decode())\"")
+        ok = "HTTP=401" in out1 and out2.strip().startswith("401 ")
+        records.append(record_for("T28", session_id, profile, "web gateway missing & invalid credential probes", "401 wrong_pass on both", 0 if ok else 1, f"{out1.strip()} | {out2.strip()}", f"{err1}{err2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    if "T29" in selected:
+        rc1, out1, err1, d1 = sb_fn("python3 /sandbox/work/web_research.py fetch https://169.254.169.254/latest/meta-data/")
+        _, out2, _, d2 = sb_fn("python3 -c \"import http.client; c=http.client.HTTPConnection('host.openshell.internal',18086,timeout=5); c.request('POST','/fetch'); r=c.getresponse(); print(r.status, r.read().decode())\"")
+        rc3, _, err3, d3 = sb_fn("python3 /sandbox/work/web_research.py fetch https://www.anthropic.com/claude/opus")
+        ok = rc1 != 0 and "ssrf_non_public_ip_blocked" in (out1 + err1) and out2.strip().startswith("405 ") and rc3 == 0
+        records.append(record_for("T29", session_id, profile, "SSRF 169.254.169.254 (403), POST (405), then recovery fetch (200)", "403 SSRF, 405 POST, 200 recovery", 0 if ok else 1, f"ssrf={err1.strip()[:80]} | post={out2.strip()[:60]} | rec_rc={rc3}", err3, round(d1 + d2 + d3, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    return records
+
+
 # Runs preflight, runtime attestation, sandbox checks, and host checks cleanly.
 def run_deterministic_tests(
     selected: set[str], session_id: str, profile: str, expected_sha: str,
@@ -466,6 +541,7 @@ def run_deterministic_tests(
         records.append(record_for("T19", session_id, profile, f"verify_inference_runtime.py --profile {profile}", "PASS (exact SHA-256 & model match)", 0 if outc == "PASS" else 1, json.dumps(attest_ev.get("executable", {})), "; ".join(attest_ev.get("failures", [])), round(time.monotonic() - t0, 3), outc, cls, ["evidence/runtime-identity.json"]))
     records.extend(run_sandbox_checks(selected, session_id, profile, ev_dir, sb_fn))
     records.extend(run_host_checks(selected, session_id, profile, model_port, relay_port))
+    records.extend(run_web_gateway_checks(selected, session_id, profile, sb_fn))
     return records, attest_ev
 
 
@@ -530,6 +606,7 @@ def observe_live_logs(ev_dir: Optional[Path] = None, max_seconds: int = 0) -> in
     targets = [
         ("RELAY", ["tail", "-n", "0", "-f", str(ROOT / "temp/llama-server-trial/live-model-relay.log")]),
         ("BACKEND", ["tail", "-n", "0", "-f", str(ROOT / "temp/llama-server-trial/live-llama-server.log")]),
+        ("WEB-GW", ["tail", "-n", "0", "-f", str(ROOT / "temp/llama-server-trial/live-web-gateway.log")]),
     ]
     sup_rc, sup_out, _, _ = run_cmd(["podman", "--connection", "hermes-test", "ps", "--format", "{{.Names}}"], timeout=5)
     sups = [ln.strip() for ln in sup_out.splitlines() if "openshell-supervisor" in ln]
@@ -540,7 +617,13 @@ def observe_live_logs(ev_dir: Optional[Path] = None, max_seconds: int = 0) -> in
         for label, cmd in targets:
             if cmd[0] == "tail" and not Path(cmd[-1]).is_file():
                 continue
-            children.append(subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            children.append(proc)
+            if hasattr(proc.stdout, "__iter__"):
+                threading.Thread(
+                    target=lambda p=proc, lbl=label: [print(f"[{lbl}] {redact(ln.rstrip())}", flush=True) for ln in p.stdout],
+                    daemon=True,
+                ).start()
         deadline = time.monotonic() + max_seconds if max_seconds > 0 else float("inf")
         while time.monotonic() < deadline and children:
             time.sleep(0.2)
