@@ -43,6 +43,8 @@ Key Functions:
     run_ask() - Submit a single prompt to Hermes inside hermes-dev.
     start_web_gateway() - Start the owner-authorized Zone 2 read-only web gateway (ADR 0016).
     stop_web_gateway() - Stop the Zone 2 web gateway immediately to revoke web access.
+    run_web_fetch_test() - Independently verify controlled web retrieval from hermes-dev without the model.
+    _dispatch_quick_mode() - Dispatch non-startup operational modes (web gateway, chat, ask, logs).
     main() - Parse CLI options and execute start, status, chat, ask, web-gateway, or logs mode.
 """
 from __future__ import annotations
@@ -431,6 +433,61 @@ def stop_web_gateway() -> int:
     return 0
 
 
+# Runs a model-free deterministic public HTTPS fetch from inside hermes-dev and checks log correlation.
+def run_web_fetch_test(url: str) -> int:
+    """Independently verify controlled web retrieval from hermes-dev without the model.
+
+    Args:
+        url: Public https:// URL to fetch through the Zone 2 web gateway.
+
+    Returns:
+        0 on verified HTTP 200 with [UNTRUSTED_WEB_CONTENT] and audit log correlation, 1 otherwise.
+    """
+    safe = url.replace("'", "'\\''")
+    rc, out, err, _ = oat.sandbox_cmd(f"python3 /sandbox/work/web_research.py fetch '{safe}'", timeout=25)
+    if rc != 0:
+        print(f"FAIL (exit {rc}): {err.strip() or out.strip()}")
+        return 1
+    try:
+        data = json.loads(out)
+    except ValueError:
+        print(f"FAIL: non-JSON response: {out[:200]}")
+        return 1
+    rid = str(data.get("request_id", ""))
+    content = str(data.get("untrusted_web_content", ""))
+    log_path = LLAMA_DIR / "live-web-gateway.log"
+    correlated = bool(rid and log_path.is_file() and f"req={rid}" in log_path.read_text(encoding="utf-8", errors="replace"))
+    framed = "[UNTRUSTED_WEB_CONTENT]" in content and "[/UNTRUSTED_WEB_CONTENT]" in content
+    print(f"URL: {data.get('url')} | HTTP {data.get('status')} | req={rid} | framed={framed} | log_correlated={correlated}")
+    print(f"Excerpt: {content[:240]}...")
+    return 0 if (data.get("status") == 200 and framed and correlated) else 1
+
+
+# Dispatches single-purpose operational flags without running full startup orchestration.
+def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
+    """Dispatch non-startup operational modes (web gateway, chat, ask, logs).
+
+    Args:
+        args: Parsed CLI namespace.
+
+    Returns:
+        Exit code if a quick mode ran, or None to continue into startup/status mode.
+    """
+    if args.enable_web_gateway:
+        return start_web_gateway()
+    if args.stop_web_gateway:
+        return stop_web_gateway()
+    if args.test_web_fetch:
+        return run_web_fetch_test(args.test_web_fetch)
+    if args.chat:
+        return run_chat(args.toolsets)
+    if args.ask:
+        return run_ask(args.ask, args.toolsets)
+    if args.logs:
+        return oat.observe_live_logs()
+    return None
+
+
 # CLI entry point for daily startup, status, interactive Hermes chat, single ask, and log tailing.
 def main(argv: Optional[list[str]] = None) -> int:
     """Parse CLI options and execute start, status, chat, ask, or logs mode.
@@ -448,23 +505,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--status", action="store_true", help="display component readiness without starting services")
     parser.add_argument("--chat", action="store_true", help="open interactive Hermes chat inside hermes-dev")
     parser.add_argument("--ask", help="submit one prompt to Hermes inside hermes-dev")
-    parser.add_argument("--toolsets", default="file,terminal", help="Hermes toolsets for --chat and --ask")
+    parser.add_argument("--toolsets", default="file,terminal,controlled_web", help="Hermes toolsets for --chat and --ask")
     parser.add_argument("--logs", action="store_true", help="stream live sanitized logs (Ctrl+C safe)")
     parser.add_argument("--follow-logs", action="store_true", help="stream live logs after readiness check")
     parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016)")
     parser.add_argument("--stop-web-gateway", action="store_true", help="stop read-only web gateway to revoke web access")
+    parser.add_argument("--test-web-fetch", help="independently verify controlled web fetch from hermes-dev without the model")
     args = parser.parse_args(argv)
-
-    if args.enable_web_gateway:
-        return start_web_gateway()
-    if args.stop_web_gateway:
-        return stop_web_gateway()
-    if args.chat:
-        return run_chat(args.toolsets)
-    if args.ask:
-        return run_ask(args.ask, args.toolsets)
-    if args.logs:
-        return oat.observe_live_logs()
+    quick = _dispatch_quick_mode(args)
+    if quick is not None:
+        return quick
 
     readiness = collect_readiness(args.profile, args.model_path, args.expected_sha256)
     decision, to_start, errors = plan_startup_actions(readiness)

@@ -195,3 +195,28 @@ Prior unauthorized Ollama substitutions (Dec 25–27), Python mock unit tests (`
 
 - [Sanitized evidence bundle](../../implementation/rehearsal/evidence/2026-12-27-owner-verified-mac-dev.json) (credential-free summary of verified runtime identity, probes, and run IDs)
 - [Independent Testing Guidebook](INDEPENDENT-TESTING-GUIDEBOOK.md) (reusable procedures for future owner verification sessions)
+
+---
+
+## 10. Addendum — Controlled Web Retrieval & Native Hermes Plugin Verification (2026-12-27 UTC 20:26–20:34)
+
+Following owner approval of [ADR 0016](../../architecture/decisions/0016-controlled-read-only-web-gateway.md) (PR #10, merged at `64985cf`), the owner and acceptance suite verified controlled read-only webpage retrieval via the Zone 2 web gateway (`127.0.0.1:18086`) while keeping direct internet egress from `hermes-dev` denied.
+
+### Owner-Verified Controlled Webpage Retrieval
+- **Command executed independently by the owner inside `hermes-dev` via SSH:**
+  ```bash
+  python3 /sandbox/work/web_research.py fetch https://www.anthropic.com/claude/opus
+  ```
+- **Observed Result (`OWNER_VERIFIED`):**
+  - HTTP `200`, `request_id`: `a93ee9a64a91` (corroborated in `temp/llama-server-trial/live-web-gateway.log`: `2026-12-27T20:26:05Z req=a93ee9a64a91 ALLOWED 200 www.anthropic.com/claude/opus bytes=211627`).
+  - Substantive Anthropic webpage content returned identifying **Claude Opus 5.6**, wrapped in explicit `[UNTRUSTED_WEB_CONTENT]` / `[/UNTRUSTED_WEB_CONTENT]` boundaries.
+- **Additional Gateway Audit Evidence Observed:**
+  - Missing/invalid bearer pass refused (`401 wrong_pass`).
+  - Non-public metadata IP (`169.254.169.254`) refused by SSRF protection (`403 ssrf_non_public_ip_blocked`).
+  - Multiple successful Anthropic webpage retrievals (`200`).
+  - DuckDuckGo HTML (`/search`) returned HTTP `202` with `0` results — root cause confirmed as an upstream DuckDuckGo anti-bot CAPTCHA challenge (`"Unfortunately, bots use DuckDuckGo too"`). **Web search is explicitly classified as `BLOCKED / NOT_VERIFIED` (not working).**
+
+### Native Hermes `controlled-web` Plugin & Automated Suite (`T26`–`T30`)
+- Deployed native Hermes v1.1.1 plugin (`scripts/hermes_controlled_web_plugin/`) into `/sandbox/hermes-data/plugins/controlled_web/` and enabled via `hermes plugins enable controlled-web` with `allow_tool_override: true`. Registers `web_fetch(url)` and overrides built-in `web_search(query)` in toolset `controlled_web` so Hermes cannot call upstream DuckDuckGo directly.
+- **Automated live suite (`T26`–`T30`, session `20261227T203358Z_2cd1b63f`):** `5/5 PASS` (`OWNER_VERIFIED`) — direct internet denial (`T26`), public fetch with `req=<id>` correlation (`T27`), missing/invalid auth `401` (`T28`), SSRF `403` + `POST` `405` + recovery `200` (`T29`), and native Hermes `registry.dispatch("web_fetch", ...)` (`T30`).
+- **Model Capability Observation (`Qwen3-0.6B`):** In live `--ask` runs (`req=ed39e0d50ce7`, `req=2d0cb8216eb5`), `Qwen3-0.6B` autonomously invoked our native `web_search` override through `openshell-supervisor` and `web_gateway.py` and accurately reported the gateway's unavailable/empty search response rather than hallucinating; however, `Qwen3-0.6B` selected `web_search` over `web_fetch` even when given an explicit `https://` URL. This is recorded as a small-model capability limitation, not a gateway or plugin failure.

@@ -22,5 +22,9 @@
   {"id": "T23", "mode": "deterministic", "component": "observability", "objective": "Live log file discovery via lsof"},
   {"id": "T24", "mode": "deterministic", "component": "inference-auth", "objective": "Native backend rejects missing and invalid keys (401)"},
   {"id": "T25", "mode": "deterministic", "component": "request-checker", "objective": "Request checker rejects unknown fields (400) and prohibited tools (400 bad_tool)"},
-  {"id": "T26", "mode": "deterministic", "component": "supervisor-net", "objective": "Web-tool external denial corroborated with supervisor proxy log"}
+  {"id": "T26", "mode": "deterministic", "component": "supervisor-net", "objective": "Web-tool external denial corroborated with supervisor proxy log"},
+  {"id": "T27", "mode": "deterministic", "component": "web-gateway", "objective": "Controlled public HTTPS fetch from sandbox with request_id log correlation and untrusted framing"},
+  {"id": "T28", "mode": "deterministic", "component": "web-gateway", "objective": "Web gateway rejects missing and invalid bearer credentials (401)"},
+  {"id": "T29", "mode": "deterministic", "component": "web-gateway", "objective": "Web gateway blocks SSRF metadata/loopback IPs (403) and POST uploads (405) with recovery"},
+  {"id": "T30", "mode": "deterministic", "component": "hermes-tools", "objective": "Native Hermes controlled-web plugin registers web_fetch and overrides web_search via Zone 2 gateway"}
 ]
