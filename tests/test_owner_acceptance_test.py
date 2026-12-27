@@ -146,7 +146,7 @@ class OwnerAcceptanceRunnerTests(unittest.TestCase):
         fake_proc = mock.Mock()
         fake_proc.poll.return_value = None
         with mock.patch.object(oat.subprocess, "Popen", return_value=fake_proc), \
-             mock.patch.object(oat, "run_cmd", return_value=(1, "", "", 0.0)), \
+             mock.patch.object(oat, "run_cmd", return_value=(0, "openshell-supervisor-demo\n", "", 0.0)), \
              mock.patch.object(oat.time, "sleep", side_effect=KeyboardInterrupt):
             rc = oat.observe_live_logs()
         self.assertEqual(rc, 0)
