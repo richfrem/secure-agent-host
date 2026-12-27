@@ -1,0 +1,47 @@
+sequenceDiagram
+  autonumber
+  actor O as Owner
+  participant G as GitHub<br/>Our repository<br/>and Dependabot<br/>[Zone 4]
+  participant R as Image registry<br/>Where Hermes<br/>is published<br/>[Zone 4]
+  participant P as Podman<br/>Builds only,<br/>never runs the agent<br/>[Zone 1]
+  participant W as OpenShell gateway<br/>In the agent's own<br/>Mac account<br/>[Zone 2]
+  participant V as New VM<br/>Hermes inside,<br/>no network interface<br/>[Zone 3]
+
+  rect rgb(232, 242, 252)
+    Note over O,G: 1. Choose one exact release
+    Note over O,G: First install: I write the pin myself, in my own pull request.
+    G->>O: Pull request: newer release, with its fingerprint
+    O->>O: Read the release notes and known flaws
+    O->>G: Keep the pull request open until the tests pass
+  end
+
+  rect rgb(255, 247, 224)
+    Note over O,P: 2. Build the image in Podman, on the Mac
+    O->>P: Build from agent/Containerfile
+    P->>R: Fetch the image with this fingerprint
+    R-->>P: Hermes image
+    P->>P: Check the fingerprint, then add my tools
+    P-->>O: One image file, exported
+    O->>O: Record the file's checksum
+  end
+
+  rect rgb(243, 236, 250)
+    Note over O,V: 3. Copy the image into a new OpenShell VM
+    O->>W: Share the image file, read-only. I still own it
+    W->>W: Compare the checksum. Stop if it differs
+    W->>V: Copy the image onto the VM's disk, then start it
+    Note over V: Hermes is already there.<br/>Nothing is installed inside.
+  end
+
+  rect rgb(234, 247, 236)
+    Note over O,V: 4. Prove it before using it
+    O->>V: Run every envelope test, with made-up data
+    alt Any test fails
+      O->>W: Stop the new VM. Fix the cause
+    else All pass
+      O->>G: Merge the pull request
+      O->>W: Use the new VM. Delete the old one after my yes
+    end
+  end
+
+  Note over O,V: An update repeats every step with a new VM. The agent never updates itself.

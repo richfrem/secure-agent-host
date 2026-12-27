@@ -1,0 +1,58 @@
+%%{init: {'layout':'elk'}}%%
+flowchart TB
+  ME["Owner<br/>phone / laptop"]
+  subgraph OUTS["Zone 4: External"]
+    TUN["<b>Tailscale</b><br/>Private tunnel (VPN)<br/><i>Checks the device:<br/>is it one of mine?</i>"]
+    NET["<b>Internet</b><br/>Approved sites,<br/>cloud model (optional)"]
+    ID["<b>Microsoft Entra</b><br/>Sign-in service<br/><i>Proves who I am:<br/>password or passkey, MFA, role</i>"]
+  end
+  ME --> TUN
+  TUN --> NG
+  ID <-->|"who is this?"| OP
+  subgraph MAC["One computer: the host (example: a Mac)"]
+      subgraph HV["Zone 3: Sandbox"]
+        A["<b>VM 1: Agent</b><br/>Hermes, in an<br/>OpenShell VM<br/><i>Does the work. Not trusted,<br/>holds no real keys</i>"]
+        S["<b>VM 2: Scout</b><br/><i>Reads web pages,<br/>then is thrown away</i>"]
+        X["<b>VM 3: Exec</b><br/><i>Runs code,<br/>then is thrown away</i>"]
+        C["<b>VM 4: Chat</b><br/><i>Only a chat page, to use<br/>the model without the agent<br/>(spike)</i>"]
+      end
+    subgraph ZONE2["Zone 2: Management"]
+      subgraph IN["Guard segment"]
+        NG["<b>Nginx</b><br/>Reverse proxy, the front door<br/><i>Receives every request,<br/>opens only on a yes</i>"]
+        OP["<b>oauth2-proxy</b><br/>Sign-in checker<br/><i>Says yes or no: signed in,<br/>with the owner role?</i>"]
+        NG <-->|"signed in?"| OP
+      end
+      subgraph USR["OpenShell segment"]
+        GW["<b>OpenShell gateway</b><br/>VM manager<br/><i>Starts and stops the VMs,<br/>keeps the rules and keys.<br/>Has its own account</i>"]
+        SUP["<b>OpenShell supervisor</b><br/>Outgoing proxy, one per VM<br/><i>The only way out: checks the<br/>destination, adds a pass, logs it</i>"]
+      end
+      CHK["<b>Request checker</b><br/>My own script<br/><i>The only way to the model:<br/>refuses anything unknown,<br/>adds the real key</i>"]
+    end
+    subgraph OWN["Zone 1: Restricted"]
+      LLM["<b>Local model</b><br/>Run by Splash<br/><i>Answers the agent and me,<br/>inside this computer</i>"]
+      FILES["<b>My files and passwords</b><br/><i>The agent never reaches these</i>"]
+    end
+  end
+  NG -->|"signed-in owner only"| GW
+  GW <-->|"rules, keys, tasks;<br/>logs back"| SUP
+  GW -->|"starts them"| A
+  GW --> S
+  GW --> X
+  GW --> C
+  SUP <-->|"only way out: private<br/>channel (vsock)"| A
+  SUP <--> S
+  SUP <--> X
+  SUP <--> C
+  A ~~~ FILES
+  A ~~~ LLM
+  SUP -->|"chat requests only,<br/>with a pass"| CHK
+  CHK -->|"clean request"| LLM
+  CHK -->|"optional cloud model,<br/>with the real key"| NET
+  NET <-->|"allowlist only"| SUP
+  style IN fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style USR fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style HV fill:#fff1dc,stroke:#d08a2e
+  style OWN fill:#fdecea,stroke:#c0776f
+  style OUTS fill:#f2f2f2,stroke:#999999
+  style MAC fill:#ffffff,stroke:#666666
+  style ZONE2 fill:#eaf7ec,stroke:#5f9e6e

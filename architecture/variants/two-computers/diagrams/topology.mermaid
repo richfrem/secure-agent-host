@@ -1,0 +1,44 @@
+%%{init: {'layout':'elk'}}%%
+flowchart TB
+  ME["Owner's phone or laptop"] -->|"1. private network,<br/>then MFA"| G
+  subgraph AH["Agent computer"]
+    subgraph VM["Zone 3: Sandbox"]
+      A["Agent: Hermes<br/>in an OpenShell VM,<br/>untrusted"]
+    end
+    subgraph ZONE2["Zone 2: Management"]
+      subgraph GD["Guard segment"]
+        G["Nginx<br/>front door"]
+        OP["oauth2-proxy<br/>sign-in checker"]
+        G <--> OP
+      end
+      subgraph CT["OpenShell segment"]
+        GW["OpenShell gateway<br/>manages the VM"]
+        SUP["OpenShell supervisor + request checker<br/>policy, agent's key, logs"]
+      end
+    end
+  end
+  subgraph MC["Main computer"]
+  subgraph TC["Zone 1: Restricted"]
+    LLM["Local model<br/>listens on this computer only"]
+    CP["Copy scripts<br/>start every copy, check<br/>what comes back"]
+    P["Personal files, passwords,<br/>real projects"]
+    L["Protected copy of the logs"]
+  end
+  end
+  G -->|"2. signed-in owner only"| GW
+  GW <-->|"2. tasks, rules, key;<br/>logs back"| SUP
+  GW -->|"starts it"| A
+  SUP <-->|"3. only way out:<br/>private channel (vsock)"| A
+  A ~~~ P
+  A ~~~ L
+  SUP -->|"4. model port only,<br/>with its own key"| LLM
+  NET["Zone 4: External<br/>cloud model, optional"] <-->|"5. approved sites"| SUP
+  AH <-->|"6. main computer starts it:<br/>copy work in and out, fetch logs"| CP
+  style GD fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style CT fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style VM fill:#fff1dc,stroke:#d08a2e
+  style TC fill:#fdecea,stroke:#c0776f
+  style NET fill:#f2f2f2,stroke:#999999
+  style AH fill:#ffffff,stroke:#666666
+  style MC fill:#ffffff,stroke:#666666
+  style ZONE2 fill:#eaf7ec,stroke:#5f9e6e

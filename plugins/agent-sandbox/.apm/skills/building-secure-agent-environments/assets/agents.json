@@ -1,0 +1,12 @@
+{
+  "checked": "2026-12-25",
+  "chosen": "hermes",
+  "agents": {
+    "hermes": {"name": "Hermes Agent", "repo": "NousResearch/hermes-agent", "jobs": "Coding, assistant, research and scheduled jobs", "web_page": "Yes", "note": "Large and fast-moving. Two of its 2026 flaws were in its web page and chat, so both stay off at first"},
+    "goose": {"name": "Goose", "repo": "aaif-goose/goose", "jobs": "Coding and general automation", "web_page": "None found", "note": "Run by a Linux Foundation group. The request checker refuses two settings it sends: tool_choice and stream_options"},
+    "opencode": {"name": "OpenCode", "repo": "anomalyco/opencode", "jobs": "Coding only", "web_page": "Yes", "note": "Its web page had a critical flaw in January 2026"},
+    "zeroclaw": {"name": "ZeroClaw", "repo": "zeroclaw-labs/zeroclaw", "jobs": "Assistant and scheduled jobs", "web_page": "Yes", "note": "Small, but young. One flaw from December 2026 listed no fix"},
+    "ironclaw": {"name": "IronClaw", "repo": "nearai/ironclaw", "jobs": "Assistant and scheduled jobs", "web_page": "Yes", "note": "Runs untrusted tools in their own sandboxes. No code updates since November 9, 2026"},
+    "openclaw": {"name": "OpenClaw", "repo": "openclaw/openclaw", "jobs": "Assistant", "web_page": "Yes", "note": "723 published flaws by December 2026, 14 of them critical"}
+  }
+}

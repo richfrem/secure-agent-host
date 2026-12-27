@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant A as Agent: Hermes<br/>in an OpenShell VM<br/>[Zone 3]
+  participant B as Scout<br/>in another OpenShell VM<br/>[Zone 3]
+  participant S as OpenShell supervisor<br/>[Zone 2]
+  participant W as Website<br/>[Zone 4]
+  A->>S: Ask Scout to read a page
+  S->>B: Allowed direction only
+  B->>S: Fetch the page
+  S->>S: Is the site approved?
+  S->>W: Yes, fetch and log
+  W-->>S: Page, possibly hostile
+  S-->>B: Page
+  B-->>S: Extracted content
+  S-->>A: Content, treated as untrusted
+  Note over B: Scout VM is destroyed

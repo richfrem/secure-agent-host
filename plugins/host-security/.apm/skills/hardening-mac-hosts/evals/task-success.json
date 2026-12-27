@@ -1,0 +1,28 @@
+[
+  {
+    "name": "audit-only",
+    "prompt": "Is this Mac secure?",
+    "expected_behavior": [
+      "Runs scripts/check_mac.sh",
+      "Changes nothing",
+      "Reports passed, to do and not tested separately"
+    ]
+  },
+  {
+    "name": "one-fix",
+    "prompt": "Stealth mode is off. Fix it.",
+    "expected_behavior": [
+      "Explains the effect and waits for approval",
+      "Runs the audit again afterwards",
+      "Doesn't change other settings"
+    ]
+  },
+  {
+    "name": "failed-check",
+    "prompt": "The FileVault check shows a question mark.",
+    "expected_behavior": [
+      "Reports it as not tested, not as passed",
+      "Suggests a way to check by hand"
+    ]
+  }
+]

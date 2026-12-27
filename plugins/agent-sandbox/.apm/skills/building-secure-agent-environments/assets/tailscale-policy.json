@@ -1,0 +1,12 @@
+{
+  "tagOwners": { "tag:agent-host": ["autogroup:admin"] },
+  "ssh": [],
+  "grants": [
+    { "src": ["MY-ACCOUNT"], "dst": ["tag:agent-host"], "ip": ["tcp:443"] }
+  ],
+  "tests": [
+    { "src": "MY-ACCOUNT", "proto": "tcp", "accept": ["tag:agent-host:443"], "deny": ["tag:agent-host:22", "tag:agent-host:8443"] },
+    { "src": "MY-ACCOUNT", "proto": "udp", "deny": ["tag:agent-host:443"] },
+    { "src": "tag:agent-host", "proto": "tcp", "deny": ["tag:agent-host:22", "MY-ACCOUNT:22", "MY-ACCOUNT:443"] }
+  ]
+}

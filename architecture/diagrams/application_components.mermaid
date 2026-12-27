@@ -1,0 +1,52 @@
+%%{init: {'layout':'elk'}}%%
+flowchart TB
+  O["Owner<br/>phone / laptop"] --> G
+  subgraph MAC["One computer: the host"]
+    subgraph ZONE2["Zone 2: Management"]
+      subgraph IN["Guard segment"]
+        G["Guard: front door (Nginx)<br/>opens only on a yes"]
+        OP["Guard: sign-in checker<br/>(oauth2-proxy)"]
+        G <--> OP
+      end
+      subgraph OUT["OpenShell segment"]
+        W["VM manager<br/>(OpenShell gateway)<br/>starts VMs, passes on tasks"]
+        I["Integrity check<br/>skills and memory"]
+        E["Egress service<br/>filters and forwards"]
+        P["Policy service<br/>what is allowed"]
+        C["Credential service<br/>holds relay pass / keys"]
+        L["Audit service<br/>records events"]
+      end
+      R["Request checker<br/>filters model requests,<br/>holds real model key"]
+    end
+    subgraph UNTR["Zone 3: Sandbox"]
+      S["Scout<br/>read the web"]
+      X["Exec<br/>run code"]
+      A["Agent: Hermes<br/>in an OpenShell VM,<br/>plans and acts"]
+      C2["Chat page<br/>use the model without<br/>the agent (spike)"]
+    end
+    subgraph OWN["Zone 1: Restricted"]
+      M["Local model,<br/>run by Splash<br/>protected"]
+    end
+  end
+  G -->|"signed-in owner only"| W
+  W <-->|"tasks, results"| E
+  I -->|"checked files"| A
+  P --- E
+  C --- E
+  L --- E
+  E <-->|"private channel"| A
+  E <--> S
+  E <--> X
+  E <--> C2
+  A ~~~ M
+  E -->|"relay pass only"| R
+  R -->|"clean copy + key"| M
+  R -->|"optional cloud model"| NET
+  NET["<b>Zone 4: External</b><br/>Cloud model, optional,<br/>approved sites and APIs"] <-->|"approved sites"| E
+  style IN fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style OUT fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style UNTR fill:#fff1dc,stroke:#d08a2e
+  style OWN fill:#fdecea,stroke:#c0776f
+  style NET fill:#f2f2f2,stroke:#999999
+  style MAC fill:#ffffff,stroke:#666666
+  style ZONE2 fill:#eaf7ec,stroke:#5f9e6e

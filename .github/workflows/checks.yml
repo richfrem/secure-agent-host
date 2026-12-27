@@ -1,0 +1,49 @@
+# A second check on GitHub, in case the checks on the owner's computer were skipped. It holds no keys and can only read.
+# It runs on Linux, so tests that need macOS are skipped here. The regression on the owner's computer runs those.
+# The private word check isn't here, because its list never leaves the owner's computer.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Get Gitleaks, and check it is the expected file
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: No keys or passwords anywhere in the history
+        run: gitleaks git --redact --no-banner --verbose .
+      - name: Get Semgrep and its rules
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary :all: -r .github/semgrep-requirements.txt
+          curl -fsSL https://semgrep.dev/c/p/python -o "$RUNNER_TEMP/semgrep-python.yml"
+      - name: Unit tests and script scans
+        env:
+          REQUIRE_SCANNERS: "1"
+          SCAN_RULES: ${{ runner.temp }}/semgrep-python.yml
+        run: |
+          failed=0
+          for folder in $(git ls-files '*tests/test_*.py' | xargs -n 1 dirname | xargs -n 1 dirname | sort -u); do
+            echo "== $folder"
+            (cd "$folder" && python3 -m unittest discover -s tests) || failed=1
+          done
+          exit $failed

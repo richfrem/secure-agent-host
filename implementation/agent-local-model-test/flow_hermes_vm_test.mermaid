@@ -1,0 +1,48 @@
+sequenceDiagram
+  autonumber
+  actor O as Owner
+  participant R as Image registry<br/>[Zone 4]
+  participant P as Podman<br/>hermes-test machine<br/>no shared folders<br/>[Zone 1]
+  participant S as Shared folder<br/>read-only .tar + SHA-256<br/>[Zone 1]
+  participant W as OpenShell gateway<br/>agenttest account (0.1.12)<br/>[Zone 2]
+  participant V as New VM: hermes-vm<br/>Hermes inside, 4 GB RAM,<br/>no network interface<br/>[Zone 3]
+  participant SUP as OpenShell supervisor<br/>vsock only way out<br/>[Zone 2]
+  participant C as Model relay +<br/>request checker<br/>[Zone 2]
+  participant M as Local model<br/>qwen3.5:2b (64k ctx)<br/>[Zone 1]
+
+  rect rgb(232, 242, 252)
+    Note over O,P: 1. Prepare pinned images (done)
+    P->>R: Pull alpine:3.21 and Hermes (@sha256)
+    R-->>P: Images (no tags trusted)
+    P->>S: Export alpine.tar + hermes.tar.gz (0444) + SHA256SUMS
+  end
+
+  rect rgb(255, 247, 224)
+    Note over O,V: 2. Prove hand-over as agenttest (in progress)
+    O->>W: Verify SHA-256 checksums, enable allow_driver_config,<br/>set 4096 MB RAM / 8192 MB disk, restart gateway
+    W->>V: Test alpine.tar with --from, verify lo/dummy0 only, delete
+    W->>V: Create hermes-vm from hermes.tar.gz with --from
+  end
+
+  rect rgb(243, 236, 250)
+    Note over V,C: 3. Prove VM is sealed before Hermes starts (next)
+    V->>SUP: Probe example.com, 1.1.1.1, Mac services
+    SUP--xV: Blocked and logged
+    Note over V: Confirm only the relay port is reachable
+  end
+
+  rect rgb(234, 247, 236)
+    Note over V,M: 4. Run 3 small jobs with real Hermes (next)
+    loop Job 1 (fact), Job 2 (read file), Job 3 (write file)
+      V->>SUP: Chat request with stand-in pass (vsock)
+      SUP->>C: Forward to relay on host.openshell.internal
+      C->>C: Check pass + request_checker.py rules
+      C->>M: Clean request + local model key
+      M-->>C: Answer
+      C-->>SUP: Answer
+      SUP-->>V: Answer
+    end
+    Note over C: Stop relay -> job must fail
+  end
+
+  Note over O,V: Rehearsal only (0.1.12, no MCP/GraphQL, made-up files only).<br/>Not a security gate.

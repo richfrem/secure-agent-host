@@ -1,0 +1,60 @@
+# Technology Matrix
+
+What each part does, and the product that does it. This is the only list of products in this architecture, so change it here first.
+
+- **Built and tested so far:** [status board](../implementation/status.md)
+- **Why a product was chosen:** [decisions](decisions/)
+- **Cost, pros and cons of each outside product:** [options](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/options.md)
+
+## Core
+
+| Role | What it does | Technology | Fallback |
+| :--- | :--- | :--- | :--- |
+| **Host** | | | |
+| Computer | Runs everything, with one VM for each sandbox | A Mac with Apple silicon ([other platforms](technology_architecture.md#6-using-another-platform)) | Linux with KVM |
+| Firewall | Blocks connections coming in | macOS firewall, with stealth mode | None |
+| Separate account | Keeps the VMs and OpenShell away from my own files | Standard macOS user, never an administrator | None |
+| **Envelope** | | | |
+| Gateway | Starts and stops the VMs, keeps the rules and keys, and passes on my tasks | OpenShell gateway, 0.1.13 or later | [See the fallback](design.md#if-stage-1-fails) |
+| VM | Locks the agent in, with its own kernel and no network interface | OpenShell MicroVM driver on Apple Hypervisor | The same driver on Linux with KVM |
+| Supervisor | The only way out of a VM. Filters sites and name lookups, and blocks everything not listed | OpenShell supervisor | None |
+| Rules | Say what the agent may reach. The agent can't change them | OpenShell policy files | None |
+| Key store | Keeps keys outside the VM. The agent sees only a stand-in | OpenShell providers | None |
+| Log | Records each decision, outside the VMs | OpenShell event log (OCSF) | None |
+| **Agent and model** | | | |
+| Agent | Does the work. Untrusted and replaceable | Hermes Agent ([0007](decisions/0007-local-model-and-hermes.md)) | Goose, or [another that passes](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/choosing-an-agent.md) |
+| Local model | Answers the agent, without the internet | To be chosen. First candidate: Qwen4-35B-A3B ([what it must do](../implementation/guides/local_model.md)) | Cloud model |
+| Model server | The program that runs the local model, as Ollama does: loads its file and answers requests. Requires a key | Splash ([0013](decisions/0013-model-server-and-its-key.md)) | Another server that can require a key |
+| Request checker | The only way to the model. Refuses content it doesn't recognise | Our own relay, in Python ([0006](decisions/0006-model-relay.md)) | Made-up or public files only |
+| Image building | Makes the agent's VM image. Used only while building, never to run the agent | Podman | None |
+| Agent updates | Proposes each new release for me to test and approve | Release pinned in `agent/Containerfile`, watched by Dependabot ([how](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/looking-after.md#updating-the-agent)) | Check releases by hand |
+| **Owner's controls** | | | |
+| Work in and out | Copies files in, and shows me changes before I accept them | OpenShell upload and download, with our own scripts | By hand |
+| Stop script | Stops everything at once | Our own script | Stop the processes by hand |
+| Red Agent | Attacks the envelope to prove it holds | Our own scripted tests | None |
+
+## Add-ons
+
+| Role | What it does | Technology | Fallback |
+| :--- | :--- | :--- | :--- |
+| Private network | Lets only my own devices reach the host, with no open ports | Tailscale | WireGuard |
+| Guard | The front door. Checks who I am on every request | Nginx with oauth2-proxy ([0003](decisions/0003-guard.md)) | Pomerium |
+| Sign-in | Says who I am and which role I have | Microsoft Entra ID, a personal tenant and never a work account | Pocket ID, self-hosted |
+| MFA | Proves it's really me | Passkey in Microsoft Authenticator | None |
+| Direct chat | Lets me use the local model without the agent, from a chat page in its own VM ([0011](decisions/0011-two-ways-to-the-model.md)) | To be chosen | Through the agent only |
+| Scout | Reads web pages in its own VM, then is thrown away | Chromium | No browsing |
+| Exec | Runs code in its own VM, then is thrown away | OpenShell base image | Run inside the agent's VM |
+| Skill and memory checks | Catch a changed file before it is used | Our own hash check and review | None |
+| Cloud model | Harder work than the local model can do. The provider sees everything the agent reads | Anthropic, with a separate key and a spending limit | Local model only |
+| Alerts for outgoing connections | Show which apps on the host connect out | LuLu. Check its [open macOS 27.3 install issue](https://github.com/objective-see/LuLu/issues/984) first | Little Snitch, paid |
+
+Chat apps aren't used, because they would be a second way in.
+
+How the pieces work together: [one task, end to end](diagrams/flow_end_to_end.png), and [signing in through the Guard](diagrams/flow_guard_sign_in.png).
+
+## Upkeep
+
+- Pin exact versions when installing.
+- Get OpenShell's security alerts and releases by email (GitHub: Watch, Custom). Apply critical fixes before using the agent again.
+- Check advisories monthly for everything else, and before every upgrade.
+- When a "to be chosen" row is settled, record it in [decisions/](decisions/).

@@ -1,0 +1,12 @@
+flowchart LR
+  ATT["Outside attackers<br/>scanners, strangers,<br/>bot spammers"] -->|"1 Outside to in: BLOCKED"| G["Guard (Nginx + oauth2-proxy)<br/>identity + MFA<br/>Zone 2"]
+  ME["Me (owner)"] -->|"authenticated"| G
+  G --> A["Agent: Hermes<br/>in an OpenShell VM<br/>Zone 3"]
+  A -->|"2 Inside to out: only allowlisted"| E["Egress control<br/>Zone 2"] --> NET["Internet, approved sites only<br/>Zone 4"]
+  A -.->|"3 Sideways: BLOCKED"| LAN["Host, LAN, local services,<br/>other components<br/>Zones 1, 2 and 4"]
+  S["Scout / sandbox<br/>Zone 3"] -.->|"3 Sideways: BLOCKED"| A
+  style G fill:#eaf7ec,stroke:#5f9e6e
+  style E fill:#eaf7ec,stroke:#5f9e6e
+  style A fill:#fff1dc,stroke:#d08a2e
+  style S fill:#fff1dc,stroke:#d08a2e
+  style NET fill:#f2f2f2,stroke:#999999

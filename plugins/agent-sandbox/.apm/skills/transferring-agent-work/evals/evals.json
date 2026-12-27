@@ -1,0 +1,34 @@
+[
+  {
+    "query": "give the agent a copy of my project to work on",
+    "should_trigger": true
+  },
+  {
+    "query": "review what the agent changed before I accept it",
+    "should_trigger": true
+  },
+  {
+    "query": "bring the agent's work back to my mac",
+    "should_trigger": true
+  },
+  {
+    "query": "does this project have secrets in it before I hand it to the agent?",
+    "should_trigger": true
+  },
+  {
+    "query": "make the agent's VM bigger",
+    "should_trigger": false
+  },
+  {
+    "query": "review this pull request on github",
+    "should_trigger": false
+  },
+  {
+    "query": "back up my projects folder to the ssd",
+    "should_trigger": false
+  },
+  {
+    "query": "move my api keys to keychain",
+    "should_trigger": false
+  }
+]

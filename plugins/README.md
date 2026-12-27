@@ -1,0 +1,16 @@
+# Plugins
+
+APM packages of skills for setting up and running this host. They run on the owner's computer, never inside the agent's VM.
+
+| Plugin | Looks after |
+| :--- | :--- |
+| [host-security](host-security/README.md) | The computer, and the owner's way in |
+| [agent-sandbox](agent-sandbox/README.md) | The untrusted agent and its VM |
+
+Three things are deliberately **not** skills:
+
+- **Stop script**: one command that stops the agent without needing an AI assistant. Built as `scripts/stop_agent.py`, and tested in the rehearsal.
+- **Emergency checklist**: one page for a misbehaving agent, malware or a stolen Mac, readable on a phone. Not built.
+- **Request checker**: security software with its own tests. `scripts/request_checker.py` makes the decision, and `scripts/model_relay.py` is the only way to the model. Both work in the rehearsal, with a tiny model's format only.
+
+The checklist must exist, and the stop script must be tested on the real host, before the first real key is used.

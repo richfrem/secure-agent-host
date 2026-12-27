@@ -1,0 +1,11 @@
+{
+  "name": "host-security",
+  "version": "0.1.0",
+  "description": "Protects a Mac and its owner's remote access, with or without an AI agent",
+  "author": {
+    "name": "richfrem"
+  },
+  "keywords": [
+    "host-security"
+  ]
+}

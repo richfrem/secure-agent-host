@@ -1,0 +1,25 @@
+sequenceDiagram
+  actor Me as Owner
+  participant G as Guard<br/>(Nginx + oauth2-proxy)<br/>[Zone 2]
+  participant W as OpenShell gateway<br/>[Zone 2]
+  participant A as Agent: Hermes<br/>in an OpenShell VM<br/>[Zone 3]
+  participant S as OpenShell supervisor<br/>[Zone 2]
+  participant C as Request checker<br/>[Zone 2]
+  participant M as Local model<br/>[Zone 1]
+  Me->>G: Sign in with passkey over private network
+  G->>G: Check it is the owner: account and role
+  G->>W: Pass on the task
+  W->>S: Pass on the task
+  S->>A: Task, over the VM's private channel
+  A->>S: Model request with placeholder key
+  S->>S: Check policy, add the relay's pass, log
+  S->>C: Approved destination
+  C->>C: Check content, drop the agent's headers
+  C->>M: Clean request, with the model server's key
+  M-->>C: Response
+  C-->>S: Response
+  S-->>A: Response, no key
+  A-->>S: Result
+  S-->>W: Result
+  W-->>G: Result
+  G-->>Me: Result

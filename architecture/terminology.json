@@ -1,0 +1,20 @@
+{
+  "about": "The one list of names for this design. Diagrams and documents use these exact labels; tests/test_terminology.py checks the diagrams. Products are chosen in technology_matrix.md, not here.",
+  "zones": [
+    {"number": 1, "colour": "light red", "labels": ["Zone 1: Restricted"], "common_names": ["restricted zone", "highest security zone", "Zone A in some layered models"], "holds": "My own files, passwords and the local model", "agent_access": "None, except the local model's chat, through zone 2"},
+    {"number": 2, "colour": "light green", "labels": ["Zone 2: Management"], "segments": ["Guard segment", "OpenShell segment"], "common_names": ["management zone", "control plane"], "holds": "The controls: gateway, rules, keys, log, request checker and the Guard", "agent_access": "Can't change it. Its requests pass through"},
+    {"number": 3, "colour": "light orange", "labels": ["Zone 3: Sandbox"], "common_names": ["sandbox zone", "isolated workload zone"], "holds": "The VMs: agent, chat, Scout and Exec, with a copy of the work", "agent_access": "It lives here"},
+    {"number": 4, "colour": "light grey", "labels": ["Zone 4: External"], "common_names": ["external zone", "untrusted zone", "internet"], "holds": "The internet, cloud services and the home network", "agent_access": "Approved destinations only, through zone 2"}
+  ],
+  "parts": [
+    {"name": "Guard", "common_name": "identity-aware proxy", "means": "The front door: Nginx and oauth2-proxy together", "avoid": "DMZ, which usually means open to the internet"},
+    {"name": "OpenShell gateway", "common_name": "control plane", "means": "Starts and stops the VMs, keeps the rules and keys, and passes on the owner's tasks", "avoid": "gateway alone, which could mean the Guard"},
+    {"name": "OpenShell supervisor", "common_name": "egress proxy", "means": "The only way out of a VM, over a private channel (vsock). Checks and logs every request. Tasks also reach the VM through it", "avoid": ""},
+    {"name": "Key store", "common_name": "credential store", "means": "Keys kept by the gateway and added to approved requests by the supervisor. For the model it holds only the relay's pass, never the provider's key", "avoid": ""},
+    {"name": "Request checker", "common_name": "content filter", "means": "Our model relay: the only way to the model. Refuses content it doesn't recognise, drops every header the agent sent, and adds the provider's key", "avoid": ""},
+    {"name": "Local model", "common_name": "LLM", "means": "The AI model that answers the agent. It is a large file, and does nothing until a model server loads it", "avoid": ""},
+    {"name": "Model server", "common_name": "inference server", "means": "The program that loads the local model and answers requests for it. It runs in zone 1, asks for a key, and answers only the request checker", "avoid": "gateway or relay, which are other parts"},
+    {"name": "Agent", "common_name": "untrusted workload", "means": "The AI program that does the work", "avoid": ""},
+    {"name": "Chat VM", "common_name": "isolated chat client", "means": "A small VM with only a chat page, for using the model without the agent. Its requests take the same way out as the agent's", "avoid": ""}
+  ]
+}

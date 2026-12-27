@@ -1,0 +1,21 @@
+flowchart LR
+  ME["Owner"] --> G["Guard (Nginx + oauth2-proxy)<br/>the one way in<br/>Zone 2"]
+  X["Everyone else"] -. "silence" .-> G
+  subgraph ENV["The envelope"]
+    G --> A["Brain<br/>Agent: Hermes<br/>in an OpenShell VM<br/>untrusted, replaceable<br/>Zone 3"]
+    A --> H["Hands<br/>code execution<br/>disposable, no network<br/>Zone 3"]
+    A --> S["Eyes<br/>Scout browser<br/>disposable<br/>Zone 3"]
+    A --> E["Egress control<br/>the one way out<br/>Zone 2"]
+    S --> E
+    P["Policy, secrets, audit<br/>out of the agent's reach<br/>Zone 2"] -.-> G
+    P -.-> E
+  end
+  E --> N["Approved destinations only<br/>Zone 4"]
+  style G fill:#eaf7ec,stroke:#5f9e6e
+  style E fill:#eaf7ec,stroke:#5f9e6e
+  style P fill:#eaf7ec,stroke:#5f9e6e
+  style A fill:#fff1dc,stroke:#d08a2e
+  style H fill:#fff1dc,stroke:#d08a2e
+  style S fill:#fff1dc,stroke:#d08a2e
+  style N fill:#f2f2f2,stroke:#999999
+  style ENV fill:#ffffff,stroke:#666666

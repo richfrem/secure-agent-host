@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor Me as Owner
+  participant A as Agent: Hermes, hijacked,<br/>in an OpenShell VM<br/>[Zone 3]
+  participant S as OpenShell supervisor<br/>[Zone 2]
+  participant X as Attacker site<br/>[Zone 4]
+  A->>S: Send data to attacker site
+  S->>S: Not in policy, so block and log
+  S--xX: Nothing is sent
+  S-->>A: Refused
+  S->>Me: Show the blocked destination
+  alt I refuse, or do nothing
+    Me-->>S: Stays blocked
+  else I approve by mistake
+    Me-->>S: Destination opened, an accepted risk
+  end
+  Me->>S: Stop the sandbox if needed

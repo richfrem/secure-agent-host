@@ -1,0 +1,17 @@
+flowchart LR
+  Z1["<b>Zone 1: Restricted</b><br/>Personal files<br/>Keychain, SSH keys<br/>Local model"]
+  Z3["<b>Zone 3: Sandbox</b><br/>Not trusted<br/>Workspace copy<br/>Working memory<br/>Placeholder keys<br/>Web content"]
+  Z2["<b>Zone 2: Management</b><br/>Real credentials<br/>Policy<br/>Audit log<br/>Approved skills and memory baseline"]
+  Z4["<b>Zone 4: External</b><br/>Cloud model, optional<br/>Approved sites"]
+  Z1 -->|"files I choose to copy in"| Z3
+  Z3 -->|"results I review and copy back"| Z1
+  Z3 -->|"requests, events,<br/>memory changes for review"| Z2
+  Z2 -->|"checked skills and memory,<br/>untrusted responses"| Z3
+  Z2 -->|"checked model requests"| Z1
+  Z1 -->|"model answers, untrusted"| Z2
+  Z2 -->|"approved requests<br/>with real key added"| Z4
+  Z4 -->|"untrusted responses"| Z2
+  style Z1 fill:#fdecea,stroke:#c0776f
+  style Z2 fill:#eaf7ec,stroke:#5f9e6e
+  style Z3 fill:#fff1dc,stroke:#d08a2e
+  style Z4 fill:#f2f2f2,stroke:#999999

@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph ONE["One computer: the agent escapes its VM"]
+    direction LR
+    E1["Attacker is in the<br/>agent's account"] --> K1["Zone 2: Management<br/>Agent's key,<br/>policy, live logs"]
+    E1 --> S1["Local services on<br/>my everyday computer"]
+    E1 -. "only account permissions<br/>in the way" .-> F1["Zone 1: Restricted<br/>My files<br/>and passwords"]
+  end
+  subgraph TWO["Two computers: the agent escapes its VM"]
+    direction LR
+    E2["Attacker is on the<br/>agent computer"] --> K2["Zone 2: Management<br/>Agent's key,<br/>policy, live logs"]
+    E2 --> M2["Model port on<br/>my main computer"]
+    E2 -. "must also break into<br/>a second computer" .-x F2["Zone 1: Restricted<br/>My files<br/>and passwords"]
+  end
+  ONE ~~~ TWO
+  style F1 fill:#fdecea,stroke:#c0776f
+  style F2 fill:#fdecea,stroke:#c0776f
+  style K1 fill:#eaf7ec,stroke:#5f9e6e
+  style K2 fill:#eaf7ec,stroke:#5f9e6e
+  style ONE fill:#ffffff,stroke:#666666
+  style TWO fill:#ffffff,stroke:#666666

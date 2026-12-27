@@ -1,0 +1,41 @@
+# Added by Spec Kitty CLI (auto-managed)
+
+.claude/
+
+.codex/
+
+.opencode/
+
+.windsurf/
+
+.gemini/
+
+.cursor/
+
+.qwen/
+
+.kilocode/
+
+.augment/
+
+.roo/
+
+.amazonq/
+
+.github/copilot/
+
+.kittify/.dashboard
+
+.vendor/
+
+temp/
+
+# Old design, research and reviews. Local only: holds household details
+/archive/
+
+# Local agent rules. The privacy rule is shared, because AGENTS.md links to it
+/.agent/rules/*
+!/.agent/rules/household-privacy.md
+
+# Python makes these when a script runs
+__pycache__/

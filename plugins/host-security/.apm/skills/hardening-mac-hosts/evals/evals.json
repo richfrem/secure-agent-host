@@ -1,0 +1,42 @@
+[
+  {
+    "query": "is my mac secure?",
+    "should_trigger": true
+  },
+  {
+    "query": "check my new macbook's security settings before I move in",
+    "should_trigger": true
+  },
+  {
+    "query": "turn on the firewall and stealth mode on this mac",
+    "should_trigger": true
+  },
+  {
+    "query": "what ports is my mac listening on that other devices can reach?",
+    "should_trigger": true
+  },
+  {
+    "query": "make a separate mac account for the AI agent",
+    "should_trigger": true
+  },
+  {
+    "query": "check if upnp is off on my home router",
+    "should_trigger": false
+  },
+  {
+    "query": "move the api keys in my zshrc into keychain",
+    "should_trigger": false
+  },
+  {
+    "query": "harden a RHEL 9 server",
+    "should_trigger": false
+  },
+  {
+    "query": "let me reach my mac from my phone when I'm away",
+    "should_trigger": false
+  },
+  {
+    "query": "test whether the agent sandbox can reach blocked sites",
+    "should_trigger": false
+  }
+]

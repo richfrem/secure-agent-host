@@ -1,0 +1,274 @@
+{
+  "openshell": {
+    "name": "OpenShell",
+    "what": "Free, open-source software that runs an AI agent inside a small locked virtual machine.",
+    "role": "The locked room. It keeps the agent away from the Mac, controls its only way out and holds the keys.",
+    "path": "You -> Tailscale -> Guard -> [OpenShell gateway -> VM with the agent] -> allowed sites only",
+    "trust": "The code is public (Apache 2.0) and has many users. This script checks each OpenShell download against a fixed checksum.",
+    "careful": "It is very new: the project began in February 2026. The only version with a Mac VM driver has two critical flaws. Use it for this rehearsal only, never with a real agent, key or file.",
+    "changes": "Downloads about 117 MB and adds a VM in the separate agenttest account. Adds e2fsprogs, a well-known Linux disk tool, through Homebrew if it's missing.",
+    "undo": "python3 scripts/trial_vm.py remove",
+    "reports": [
+      "https://github.com/ai-openshell/openshell/security/advisories"
+    ],
+    "sources": [
+      "https://github.com/ai-openshell/openshell"
+    ],
+    "options": [
+      {
+        "name": "OpenShell",
+        "cost": "Free and open source (Apache 2.0).",
+        "pros": [
+          "Separate kernel for each agent",
+          "Network rules, key hiding and logs are built in, outside the agent's reach"
+        ],
+        "cons": [
+          "Very new, since February 2026",
+          "The Mac version has two critical flaws for now, so it is for rehearsal only"
+        ],
+        "built": true
+      },
+      {
+        "name": "A Linux VM with Lima",
+        "cost": "Free and open source (Apache 2.0).",
+        "pros": [
+          "Older and simpler, since 2021",
+          "Also gives the agent its own kernel"
+        ],
+        "cons": [
+          "You build the network rules, key hiding and logs yourself",
+          "More of your own code to get wrong"
+        ],
+        "built": false
+      },
+      {
+        "name": "Containers with Podman",
+        "cost": "Free and open source (Apache 2.0).",
+        "pros": [
+          "Widely used and well documented",
+          "Light and fast"
+        ],
+        "cons": [
+          "All containers share one kernel, so one flaw can let the agent out",
+          "You build the network rules and key hiding yourself"
+        ],
+        "built": false
+      }
+    ]
+  },
+  "qwen": {
+    "name": "Qwen3 0.6B (tiny model)",
+    "what": "A very small AI model that runs on this Mac without the internet.",
+    "role": "A stand-in for the real model, so the plumbing can be tested free of charge.",
+    "path": "VM with the agent -> OpenShell's network rules -> [tiny model on this Mac]",
+    "trust": "Made by Alibaba, a large Chinese technology company, and published openly on Hugging Face. The download is checked against a fixed checksum, and the test lets only this Mac reach it.",
+    "careful": "Its answers are often wrong. Never rely on them.",
+    "changes": "Downloads one 639 MB file to ~/models/qwen-tiny.",
+    "undo": "Delete that folder.",
+    "reports": [
+      "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF"
+    ],
+    "sources": [
+      "https://huggingface.co/Qwen"
+    ],
+    "options": [
+      {
+        "name": "Qwen3 0.6B",
+        "cost": "Free, open model.",
+        "pros": [
+          "Tiny, so it runs beside everything else on a small Mac",
+          "Works offline"
+        ],
+        "cons": [
+          "Poor answers. It's only a stand-in"
+        ],
+        "built": true
+      },
+      {
+        "name": "Another small model",
+        "cost": "Usually free. Check its licence.",
+        "pros": [
+          "You can pick a maker you prefer"
+        ],
+        "cons": [
+          "The test and its checksum would have to be changed"
+        ],
+        "built": false
+      }
+    ]
+  },
+  "entra": {
+    "name": "Microsoft Entra ID",
+    "what": "Microsoft's sign-in service, used by many organisations. The free level is enough for this test.",
+    "role": "The ID check. It proves who you are, asks for MFA and says whether you have the Agent.Owner role.",
+    "path": "You -> Tailscale -> Guard -> [Entra: sign in, MFA, role] -> back to the Guard -> OpenShell gateway",
+    "trust": "Run by Microsoft, with outside security audits. Your password is typed only on Microsoft's page, never here.",
+    "careful": "Your administrator account controls all of it, so protect that account most. Microsoft sees each sign-in. Use a personal directory, never a work one.",
+    "changes": "Adds an app, a role and a user to your Entra directory. On this Mac it saves two IDs, which aren't secret.",
+    "undo": "Delete the app and the user in the Entra admin page, and ~/.config/secure-agent-host on this Mac.",
+    "reports": [
+      "https://learn.microsoft.com/compliance/regulatory/offering-soc-2",
+      "https://msrc.microsoft.com/update-guide"
+    ],
+    "sources": [
+      "https://learn.microsoft.com/entra/fundamentals/whatis"
+    ],
+    "options": [
+      {
+        "name": "Microsoft Entra ID",
+        "cost": "Free level is enough for the test. Requiring a passkey every time needs a paid licence.",
+        "pros": [
+          "Nothing to run yourself",
+          "Roles, MFA and passkeys built in",
+          "Large company with outside audits"
+        ],
+        "cons": [
+          "Many settings, and easy to get lost in",
+          "Microsoft sees each sign-in",
+          "Not open source"
+        ],
+        "built": true
+      },
+      {
+        "name": "Pocket ID or Keycloak, run yourself",
+        "cost": "Free and open source.",
+        "pros": [
+          "No outside company sees your sign-ins",
+          "Full control"
+        ],
+        "cons": [
+          "You must run, protect and update it",
+          "A mistake can lock you out or let others in",
+          "Keycloak had a critical account takeover flaw in November 2026"
+        ],
+        "built": false
+      }
+    ]
+  },
+  "tailscale": {
+    "name": "Tailscale",
+    "what": "A VPN that joins only your own devices, wherever they are. Ordinary web browsing doesn't go through it.",
+    "role": "The private road to your Mac. It lets your phone reach the Guard without opening a port on your router. It checks the device, not the person.",
+    "path": "You -> [Tailscale] -> Guard -> OpenShell gateway -> VM with the agent",
+    "trust": "Made by Tailscale Inc. of Toronto. It says its customers include Cohere, SAP and Instacart. Traffic is encrypted between your devices, and it says it can't read it. The core program is open source. It says outside auditors check its security (SOC 2 Type II), but the reports aren't public.",
+    "careful": "You trust the company's closed server to say which devices are yours. It sees device names, addresses and connection times. For two hours in 2022, a mistake put 44 Gmail users in one shared network. It was fixed that day. Researchers published serious flaws in October 2026. The worst needed Tailscale SSH, which stays off here. Keep it updated.",
+    "changes": "Needs an account. Adds an app, a network extension and a VPN setting to the Mac, and an app to your phone.",
+    "undo": "Remove both devices in the admin page, then delete both apps. The setup guide has the details.",
+    "reports": [
+      "https://tailscale.com/security-bulletins",
+      "https://www.pk-sharma.com/briefing/tailworm-tailscale-headscale-11-claimed-flaws-no-cve-no-fixed-release-18-code-changes-merged"
+    ],
+    "sources": [
+      "https://tailscale.com/security",
+      "https://tailscale.com/privacy-policy"
+    ],
+    "options": [
+      {
+        "name": "Tailscale",
+        "cost": "Free for personal use. The core program is open source; the central server isn't.",
+        "pros": [
+          "Easiest to set up, on Mac and iPhone",
+          "No open router port",
+          "Device approval and access rules are built in"
+        ],
+        "cons": [
+          "You trust the company's closed server",
+          "It sees device names and connection times"
+        ],
+        "built": true
+      },
+      {
+        "name": "Plain WireGuard",
+        "cost": "Free and open source.",
+        "pros": [
+          "No company to trust",
+          "Small, well-studied program"
+        ],
+        "cons": [
+          "Needs an open port on your router, which this design forbids",
+          "You manage every key and device by hand"
+        ],
+        "built": false
+      },
+      {
+        "name": "Headscale",
+        "cost": "Free and open source.",
+        "pros": [
+          "You run the central server, so no company controls it",
+          "Works with Tailscale's own apps"
+        ],
+        "cons": [
+          "You must run and protect a server that is always reachable",
+          "Run by volunteers, and doesn't have every Tailscale feature"
+        ],
+        "built": false
+      },
+      {
+        "name": "No remote access",
+        "cost": "Free.",
+        "pros": [
+          "Nothing to attack from outside",
+          "Nothing to maintain"
+        ],
+        "cons": [
+          "You can use the agent only while at the Mac"
+        ],
+        "built": false
+      }
+    ]
+  },
+  "guard": {
+    "name": "Nginx + oauth2-proxy",
+    "what": "Two free, open-source programs. Nginx is a web front door. oauth2-proxy handles the sign-in.",
+    "role": "The Guard. Tailscale checks the device, and this checks that the person is you and has the owner role. Nginx lets nobody through until oauth2-proxy says yes.",
+    "path": "You -> Tailscale -> [Guard: Nginx + oauth2-proxy] -> OpenShell gateway -> VM with the agent. The Guard sends you to Entra to sign in. Nobody reaches the gateway until the Guard says yes.",
+    "trust": "Nginx is one of the most widely used web servers and belongs to F5, a large company. oauth2-proxy is a community project, public since 2017. All the code is public. The oauth2-proxy download is checked against a fixed checksum.",
+    "careful": "oauth2-proxy had 4 critical sign-in bypass advisories in 2026, mostly in optional settings that stay off here. Version 7.15.6 is later than the versions they affect. Nginx listed 43 security fixes in 2026. Keep both updated, and never add a page without the sign-in check.",
+    "changes": "Downloads one 20 MB file to ~/Library/Caches/secure-agent-host. Uses the Nginx already installed with Homebrew, with separate temporary settings. The test runs for about a minute, reachable only from this Mac, with made-up accounts.",
+    "undo": "Delete that folder. Nginx was there before, so it stays.",
+    "reports": [
+      "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
+      "https://nginx.org/en/security_advisories.html"
+    ],
+    "sources": [
+      "https://github.com/oauth2-proxy/oauth2-proxy",
+      "https://github.com/nginx/nginx"
+    ],
+    "options": [
+      {
+        "name": "Nginx + oauth2-proxy",
+        "cost": "Both free and open source (BSD and MIT). Nginx also has a paid edition.",
+        "pros": [
+          "Nginx has a long history, very wide use and a large company behind it (F5)",
+          "Lots of guides and people who know it",
+          "Needs only one web name, which is what Tailscale gives a Mac"
+        ],
+        "cons": [
+          "Two programs to install, connect and keep updated",
+          "A missed line can leave a page open with no sign-in",
+          "oauth2-proxy had 4 critical sign-in bypass advisories in 2026, mostly in optional settings",
+          "Nginx listed 43 security fixes in 2026, so it needs frequent updates",
+          "The role check works by treating roles as groups, which its Entra guide doesn't describe. The test must prove it"
+        ],
+        "built": true
+      },
+      {
+        "name": "Pomerium",
+        "cost": "Free and open source (Apache 2.0). Paid editions exist but aren't needed.",
+        "pros": [
+          "One program does sign-in, role check and front door",
+          "Made for this job: refuses everyone unless a rule lets them in",
+          "Has a Mac build",
+          "Fewer recent serious flaws: 2 high-severity advisories in 2026, both fixed"
+        ],
+        "cons": [
+          "Small company, since 2019, with less history",
+          "Fewer users and less industry support, so fewer people to ask",
+          "No published independent code audit found",
+          "Normally needs two web names, and Tailscale gives a Mac one"
+        ],
+        "built": false
+      }
+    ]
+  }
+}

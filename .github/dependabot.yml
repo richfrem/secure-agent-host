@@ -1,0 +1,11 @@
+# Watches the agent's pinned release, and opens a pull request when there is a newer one. The owner decides whether to merge it.
+# It waits a few days after each release, so a bad or hijacked one has time to be noticed.
+version: 2
+updates:
+  - package-ecosystem: docker  # GitHub's name for this kind of file. Podman's Containerfile counts too
+    directory: /agent
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 1

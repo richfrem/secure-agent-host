@@ -1,0 +1,34 @@
+[
+  {
+    "query": "let me use my agent from my phone when I'm away from home",
+    "should_trigger": true
+  },
+  {
+    "query": "add MFA before anyone can reach my local model",
+    "should_trigger": true
+  },
+  {
+    "query": "write tailscale rules so only my phone can reach the mac",
+    "should_trigger": true
+  },
+  {
+    "query": "I lost my phone, remove its access to my mac",
+    "should_trigger": true
+  },
+  {
+    "query": "turn off remote admin on my home router",
+    "should_trigger": false
+  },
+  {
+    "query": "check whether SSH is on for this mac",
+    "should_trigger": false
+  },
+  {
+    "query": "add a site the agent is allowed to visit",
+    "should_trigger": false
+  },
+  {
+    "query": "design a site-to-site VPN for the office",
+    "should_trigger": false
+  }
+]

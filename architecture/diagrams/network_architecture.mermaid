@@ -1,0 +1,60 @@
+%%{init: {'layout':'elk'}}%%
+flowchart TB
+  subgraph EXT["Zone 4: External"]
+    ATT["Internet:<br/>attackers, scanners"]
+    DEV["Home network: router,<br/>NAS, other devices"]
+    OK["Approved hostnames<br/>HTTPS only"]
+    IDP["Microsoft Entra<br/>sign-in service"]
+  end
+  subgraph TN["Private network (Tailscale)"]
+    ME["My phone / laptop"]
+  end
+  subgraph MAC["One computer: the host"]
+    subgraph VMS["Zone 3: Sandbox"]
+      A["Agent: Hermes<br/>in an OpenShell VM,<br/>no network interface"]
+      S["Scout VM"]
+      X["Exec VM"]
+      C["Chat VM: only a<br/>chat page (spike)"]
+    end
+    subgraph ZONE2["Zone 2: Management"]
+      subgraph GD["Guard segment"]
+        G["Nginx, front door<br/>reached only through<br/>the private network"]
+        OP["oauth2-proxy, sign-in checker<br/>reached only by Nginx"]
+        G <-->|"signed in?"| OP
+      end
+      subgraph CT["OpenShell segment"]
+        GW["OpenShell gateway<br/>manages the VMs,<br/>in its own account"]
+        SUP["OpenShell supervisor<br/>DNS + HTTPS allowlist"]
+      end
+      CHK["Request checker<br/>the only way to the model"]
+    end
+    FW["Host firewall<br/>inbound blocked"]
+    subgraph OWN["Zone 1: Restricted"]
+      LLM["Local model, run by Splash<br/>not open to the network"]
+    end
+  end
+  NO["Everything else:<br/>other sites, home network,<br/>other host services"]
+  ATT -. "blocked" .-x FW
+  DEV -. "blocked" .-x FW
+  ME -->|"1. encrypted + passkey"| G
+  IDP <-->|"1. check sign-in, HTTPS"| OP
+  G -->|"2. signed-in owner only"| GW
+  GW <-->|"2. tasks, rules, keys;<br/>logs back"| SUP
+  SUP <-->|"3. private channel (vsock),<br/>not a network"| A
+  SUP <-->|"3"| S
+  SUP <-->|"3"| X
+  SUP <-->|"3"| C
+  A ~~~ LLM
+  SUP -->|"4. chat requests only"| CHK
+  CHK -->|"4. clean request"| LLM
+  CHK -->|"4. optional cloud model, HTTPS"| OK
+  SUP -. "blocked + logged" ..-x NO
+  OK <-->|"5. allowed"| SUP
+  style EXT fill:#f2f2f2,stroke:#999999
+  style GD fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style CT fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
+  style VMS fill:#fff1dc,stroke:#d08a2e
+  style OWN fill:#fdecea,stroke:#c0776f
+  style TN fill:#e8f2fc,stroke:#6a8fb8
+  style MAC fill:#ffffff,stroke:#666666
+  style ZONE2 fill:#eaf7ec,stroke:#5f9e6e

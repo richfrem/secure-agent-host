@@ -1,0 +1,53 @@
+sequenceDiagram
+  autonumber
+  actor B as My browser
+  participant N as Nginx<br/>Front door:<br/>opens only on a yes<br/>[Zone 2]
+  participant O as oauth2-proxy<br/>Sign-in checker:<br/>says yes or no<br/>[Zone 2]
+  participant E as Microsoft Entra<br/>Sign-in service:<br/>proves who I am<br/>[Zone 4]
+  participant W as OpenShell gateway<br/>Never sees anyone<br/>without a yes<br/>[Zone 2]
+
+  rect rgb(232, 242, 252)
+    Note over B,W: 1. First visit: nobody is signed in
+    B->>N: Open the page
+    N->>O: Is this person signed in? (/oauth2/auth)
+    O-->>N: No (401)
+    N-->>B: Go and sign in (/oauth2/start)
+    B->>N: Start sign-in
+    N->>O: Pass on
+    O-->>B: Go to Entra, with one-time codes (state, nonce, PKCE)
+  end
+
+  rect rgb(255, 247, 224)
+    Note over B,E: 2. Authentication (OIDC): who are you?
+    B->>E: Sign in
+    E->>B: Password or passkey, then MFA
+    B-->>E: Approve
+    Note over E: Is this account assigned to the app?
+    E-->>B: Go back to the Guard, with a one-time code
+    B->>N: Return with the code (/oauth2/callback)
+    N->>O: Pass on
+  end
+
+  rect rgb(243, 236, 250)
+    Note over O,E: 3. Swapping the code (OAuth 2.0), without the browser
+    O->>E: Code + PKCE proof + client secret
+    E-->>O: ID token: who I am and my roles, signed by Entra
+    O->>O: Check signature, app, expiry and nonce
+  end
+
+  rect rgb(234, 247, 236)
+    Note over B,W: 4. Authorization: are you allowed?
+    alt No Agent.Owner role
+      O-->>B: Not authorized (403), through Nginx
+    else Has the Agent.Owner role
+      O-->>B: Signed in, with a locked session cookie, through Nginx
+      B->>N: Open the page, with the cookie
+      N->>O: Is this person signed in?
+      O-->>N: Yes (202)
+      N->>W: Pass the request on
+      W-->>B: Page, through Nginx
+    end
+  end
+
+  Note over B,W: Every later request repeats the question to oauth2-proxy. Entra is asked again only when the session ends.
+  Note over N,O: If either one stops, nobody gets in.

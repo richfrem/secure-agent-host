@@ -1,0 +1,26 @@
+# Checks that run on this computer before each commit. Turn them on once in each copy of the project: pre-commit install
+# They use the gitleaks already on this computer, so nothing is downloaded. A missing program stops the commit.
+minimum_pre_commit_version: "4.0.0"
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: local
+    hooks:
+      - id: secrets
+        name: No keys or passwords (Gitleaks)
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --verbose .
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: private-words
+        name: No household details in the files
+        language: system
+        entry: python3 scripts/check_private_words.py
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: private-words-message
+        name: No household details in the commit message
+        language: system
+        entry: python3 scripts/check_private_words.py --message
+        stages: [commit-msg]

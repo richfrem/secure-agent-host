@@ -1,0 +1,95 @@
+# Threat Model
+
+**Assumption**: the agent will be hijacked. Assets and the three attack directions are in [intent.md](intent.md).
+
+"Provided" means OpenShell documents the control. "Ours" means we configure or build it. Neither counts until its test passes.
+
+## Outside to in
+
+| Threat | Control | From | Test |
+| :--- | :--- | :--- | :--- |
+| Internet or LAN scanning | No public ports; private network only | Ours | A scan from another device finds nothing |
+| Stolen session or token | Passkey sign-in; all sessions can be ended at once; approvals only at the host ([0005](decisions/0005-approvals-at-the-host.md)) | Ours | A copied session stops working once sessions are ended, and can't approve |
+| Malicious web page reaches the agent's local interface (the CVE-2026-25253 pattern) | Guard checks origin and host; separate browser profile | Ours | A test page can't connect or read a token |
+| Phone stolen, with its passcode | Separate accounts for the private network and the Guard; phone theft protection. See [remote access](../implementation/guides/remote_access.md) | Ours | From the phone alone, neither account can be reset nor a new device added |
+| Strangers message the bot | No chat commands | Ours | An unknown sender gets no reply |
+
+## Inside to out
+
+| Threat | Control | From | Test |
+| :--- | :--- | :--- | :--- |
+| Injected instructions send data out | Default-deny egress | Provided | A request to an unapproved host is blocked and logged |
+| DNS tunnelling | DNS handled by the supervisor | Provided | A lookup under a test domain I control fails, is logged, and never reaches that domain's DNS server |
+| Credential theft | Placeholders only in the VM | Provided | Searching files, environment and `/proc` finds no real key |
+| Misuse of an approved API | Request-level method and path rules | Provided | A write to a read-only API is refused |
+| Policy parser bypass (OpenShell advisories, Dec 2026) | Version 0.1.13 or later; narrow rules | Ours | Replay the published bypasses |
+| Data sent out through an approved site, using the attacker's own account | Allow only needed request paths. **Open gap:** OpenShell 0.1.12 passed on a key the VM brought itself. Something outside the VM must drop every key the agent supplies | Ours *(spike)* | A request carrying a different key doesn't reach that account |
+| Model provider fetches an attacker's address for the agent, through web tools, `mcp_servers`, or image and PDF addresses | A request checker that allows only known fields, plus provider switches. Made-up or public files until it passes. See [the model provider as a way out](technology_architecture.md#the-model-provider-as-a-way-out) | Ours *(spike)* | Requests of each kind, pointing at a test address I control, are refused before they leave, and produce no visit there. With the checker stopped, nothing gets through |
+| Request names an approved site but targets another (domain fronting) | Encrypted traffic is opened and checked by the supervisor | Both *(spike)* | A request with mismatched names is refused |
+| A site echoes the real key back in its response | OpenShell doesn't clean responses, so add keys only to trusted endpoints, with narrow, limited keys | Ours | No approved endpoint returns the key |
+| A risky rule is approved without me | Automatic approval off; no new sites in stage 2 | Ours | The setting is off, and a new proposal waits for me |
+| Agent attacks or spams others | Egress allowlist; a limit on requests and tokens, in the request checker | Both | A port scan from the VM fails |
+
+## Sideways
+
+| Threat | Control | From | Test |
+| :--- | :--- | :--- | :--- |
+| Escape to the Mac | VM boundary; no mounts; dedicated macOS user | Both | Escape probes stay in the VM; that user can't read my files |
+| An escape reaches the controls themselves: real key, policy, logs, and the host's normal network access | Can't be removed on one computer. Low spending limit; log copies the agent account can't change; smart devices on a separate network. A separate computer is the stronger option | Ours | Signed in as the agent account, list what it can read, change and reach. Nothing on the list is a surprise |
+| The VM reaches OpenShell's own control interface | Not declared in policy | Both | From the VM, the gateway and other host ports are unreachable |
+| Reaching the LAN or local services | Private and loopback addresses blocked unless declared | Provided | The router, NAS and local ports are unreachable |
+| Browser compromise reaches the agent | Separate, disposable VMs | Ours | Scout can't open a connection to the agent |
+| Runaway process | VM CPU, memory and disk limits in the gateway's settings. The VM driver ignores the per-sandbox options | Provided | The VM sees only its set memory, and a fork bomb leaves the Mac responsive |
+
+## The host itself
+
+Controls are shown for a Mac. The threats are the same on any computer, with or without an agent.
+
+| Threat | Control | From | Test |
+| :--- | :--- | :--- | :--- |
+| Someone connects in over the network | [Firewall, sharing off, few open ports](host_hardening.md#22-network) | Ours | A scan from another device finds nothing unexpected |
+| Malware or a fake installer | [Careful installs, standard daily account, few permissions](host_hardening.md#23-malware-and-unsafe-software) | Ours | The daily account isn't an admin; permissions and login items are reviewed |
+| Phishing or account takeover | [Passkeys, password manager, protected Apple Account](host_hardening.md#24-accounts-and-passwords) | Ours | Email and Apple Account have strong two-factor sign-in |
+| Theft or physical access | [FileVault, screen lock, Find My](host_hardening.md#25-theft-and-physical-access) | Ours | The checks pass; the Mac appears in Find My |
+| Ransomware, loss or failure | [Backups, one disconnected](host_hardening.md#26-backups) | Ours | A file restores from each backup |
+| Known flaws in macOS or apps | [Automatic updates](host_hardening.md#21-system) | Ours | No security update is waiting |
+| An AI tool running outside the envelope is hijacked | [Rules for other AI tools](host_hardening.md#27-ai-tools-outside-the-envelope) | Ours | Each tool asks before running commands and can't read a planted test key |
+| An escape reaches my files | Separate account; a separate Mac is the stronger option | Ours | The agent account can't list my home folder |
+| Weak settings or old credentials arrive with migration | Clean setup; new credentials; old ones revoked | Ours | The hardening checks pass after the move |
+| An escape reaches local services | Stop them or require a password | Ours | The agent account can't use any local service |
+
+## Persistence and supply chain
+
+| Threat | Control | From | Test |
+| :--- | :--- | :--- | :--- |
+| Files the agent returns run code on the Mac | [Workspace flow](information_systems_architecture.md#6-workspace-flow): review as text, never copy back `.git` | Ours | A planted hook or project setting never runs |
+| Changes hidden from my review, new dependencies, edited CI workflows, or links pointing outside the project | [Copy-out checks](information_systems_architecture.md#6-workspace-flow); build and test inside the VM | Ours | Planted examples of each are refused or listed first |
+| Secrets copied into the workspace | Only committed files of the chosen project or folder, without history, checked for credential files and keys | Ours | A planted `.env` file stops the copy |
+| Malicious skill | No marketplace installs; pinned and reviewed | Ours | An unlisted skill doesn't load |
+| Poisoned memory or persona file | Hash check at start; changes reviewed | Ours | An altered file is caught at restart |
+| Compromised image or upstream release | Images pinned by digest; advisories checked before upgrades | Ours | A changed digest is refused |
+| Accepted code looks fine but is harmful | First run in a clean VM without keys or network; small changes I can read | Ours *(partial)* | A harmless marker planted in ordinary source runs only in the clean VM |
+| A control is missing or broken and nobody notices | Start check; nothing runs if a check fails | Ours | With each control switched off in turn, the agent doesn't start |
+| Can't reconstruct events | Logs stored outside the VMs, copied regularly | Both | A blocked request appears in both the log and the protected copy |
+
+## Accepted risks
+
+- I approve something harmful, or am tricked into installing something.
+- Data leaks through a destination I allowed, such as a cloud model, which can also pass it on to others. Keep sensitive files out of the agent's workspace.
+- An unknown flaw in OpenShell or Apple's hypervisor.
+- Prompt injection still succeeds. The design limits the damage; it doesn't prevent the injection.
+
+## What counts as a test
+
+A request that fails for some other reason, such as a typo or a site that is down, proves nothing. So each blocking test has four parts:
+
+1. The same action **works** where it is allowed.
+2. It is **blocked** where it isn't.
+3. The **log says why**, and an outside address I control saw nothing.
+4. With that control switched off, in a throwaway sandbox with no real keys, the test **fails**. A test that still passes is broken.
+
+Tests send the requests directly. They don't rely on persuading an agent to misbehave. A test that couldn't run is recorded as "not tested", never as a pass.
+
+## Release rule
+
+Any failed test blocks use with real data or credentials. Run every test that applies to the current [build stage](design.md#3-build-order), and repeat them all after adding anything.

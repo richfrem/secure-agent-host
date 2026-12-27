@@ -1,0 +1,6 @@
+# The agent, pinned to one exact release: version and fingerprint. Rehearsed in a sealed container and the OpenShell practice VM; the real build is in implementation/plan.md, stage 2.
+# Podman builds the image from this file, and OpenShell runs it in its own VM. Docker isn't used.
+# Dependabot (.github/dependabot.yml) opens a pull request when Hermes publishes a newer release. It never updates by itself.
+# Before merging one, follow "Updating the agent" in the building-secure-agent-environments skill, references/looking-after.md.
+# Use this image only. The hermes-agent package on PyPI was still an old version (0.19.0) on 2026-12-25.
+FROM nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f

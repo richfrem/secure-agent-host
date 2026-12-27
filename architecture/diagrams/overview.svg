@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1174" width="1600" height="1174" role="img" aria-label="Secure Agent Host overview">
+  <!-- The whole design on one page. Edit this file, not overview.png. Boxes and lines are placed by hand.
+       It shows the design, not what has been tested. How to make the picture again: ../README.md -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <marker id="cross" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse"><path d="M1 1L9 9M9 1L1 9" stroke="context-stroke" stroke-width="2.5"/></marker>
+  </defs>
+  <style>
+    text { font-family: "Trebuchet MS", Verdana, Arial, sans-serif; font-size: 18px; fill: #222222 }
+    .box text { text-anchor: middle }
+    .box .name { font-size: 22px; font-weight: bold }
+    .box .small, .label, .about { font-size: 17px }
+    .label { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round }
+    .zone { font-size: 24px; font-weight: bold }
+    .host { font-size: 22px; font-weight: bold }
+    .part { font-size: 18px; font-weight: bold; fill: #3f7a4d }
+    .area circle { fill: #1f2d3d; stroke: #ffffff; stroke-width: 2 }
+    .area text { font-size: 16px; font-weight: bold; fill: #ffffff; text-anchor: middle }
+    .line { fill: none; stroke: #444444; stroke-width: 2.5 }
+    .control { stroke-dasharray: 12 6 }
+    .blocked { stroke: #c0392b; stroke-dasharray: 3 5 }
+    .mac { fill: #ffffff; stroke: #444444; stroke-width: 3 }
+    .external { fill: #f2f2f2; stroke: #999999 }
+    .management { fill: #eaf7ec; stroke: #5f9e6e }
+    .segment { fill: #ffffff; stroke: #5f9e6e; stroke-dasharray: 4 4 }
+    .sandbox { fill: #fff1dc; stroke: #d08a2e; stroke-width: 3 }
+    .restricted { fill: #fdecea; stroke: #c0776f }
+    .key { fill: #ffffff; stroke: #cccccc }
+    .box rect { fill: #dbe9f9; stroke: #6a8fb8 }
+    #AGENT rect { stroke: #d08a2e; stroke-width: 3 }
+  </style>
+  <rect width="1600" height="1174" fill="#ffffff"/>
+
+  <!-- Zones and segments -->
+  <rect class="external" x="30" y="160" width="1540" height="132"/>
+  <text class="zone" x="200" y="186">Zone 4: External</text>
+  <rect class="mac" x="15" y="342" width="1570" height="818"/>
+  <text class="host" x="200" y="369">One computer: the host</text>
+  <rect class="management" x="30" y="384" width="1540" height="306"/>
+  <text class="zone" x="200" y="411">Zone 2: Management</text>
+  <rect class="segment" x="45" y="424" width="560" height="142"/>
+  <text class="part" x="200" y="447">Guard segment</text>
+  <path class="segment" d="M625 424H1555V561H1336V676H625Z"/>
+  <text class="part" x="640" y="447">OpenShell segment</text>
+  <rect class="sandbox" x="675" y="770" width="375" height="176"/>
+  <text class="zone" x="729" y="798">Zone 3: Sandbox</text>
+  <rect class="restricted" x="30" y="1004" width="1540" height="142"/>
+  <text class="zone" x="45" y="1032">Zone 1: Restricted</text>
+  <text class="about" x="45" y="1062">The owner's own side.</text>
+  <text class="about" x="45" y="1084">The model runs here, outside the sandbox.</text>
+  <text class="about" x="45" y="1106">The agent reaches only the model.</text>
+
+  <!-- How to follow the numbered lines -->
+  <text class="about" font-weight="bold" x="45" y="728">In: how the owner reaches the VM</text>
+  <text class="about" x="45" y="752">In 1 and 2: a private tunnel to Nginx, and nothing else.</text>
+  <text class="about" x="45" y="774">In 3 and 4: Nginx asks oauth2-proxy. No sign-in yet? Go to Entra.</text>
+  <text class="about" x="45" y="796">In 5: only a signed-in owner is passed to the gateway.</text>
+  <text class="about" font-weight="bold" x="45" y="838">Out: how the agent reaches the model</text>
+  <text class="about" x="45" y="862">Out 1: the VM hands each request to the supervisor.</text>
+  <text class="about" x="45" y="884">The supervisor checks where it goes, and logs it or refuses it.</text>
+  <text class="about" x="45" y="906">Out 2: a model request goes on to the request checker.</text>
+  <text class="about" x="45" y="928">Out 3: the checker adds the real key and asks the model,</text>
+  <text class="about" x="45" y="950">on this computer or in the cloud.</text>
+
+  <!-- Lines -->
+  <path class="line" marker-end="url(#head)" d="M165 104V196"><title>Owner to Tailscale</title></path>
+  <path class="line" marker-end="url(#head)" d="M165 280V458"><title>Tailscale to Nginx</title></path>
+  <path class="line" marker-end="url(#head)" d="M165 552V628H638"><title>Nginx to OpenShell gateway</title></path>
+  <path class="line control" d="M490 104V198"><title>MFA and Microsoft Entra</title></path>
+  <path class="line control" marker-start="url(#head)" marker-end="url(#head)" d="M490 280V458"><title>Microsoft Entra and oauth2-proxy</title></path>
+  <path class="line control" marker-start="url(#head)" marker-end="url(#head)" d="M273 505H382"><title>Nginx and oauth2-proxy</title></path>
+  <path class="line" marker-start="url(#head)" marker-end="url(#head)" d="M1010 280V458"><title>Allowed site and OpenShell supervisor</title></path>
+  <path class="line blocked" marker-start="url(#cross)" marker-end="url(#cross)" d="M1232 290V450"><title>Other sites and OpenShell supervisor, blocked</title></path>
+  <path class="line control" marker-start="url(#head)" marker-end="url(#head)" d="M819 566H947"><title>OpenShell gateway and supervisor: rules, keys and commands one way, logs the other</title></path>
+  <path class="line control" marker-end="url(#head)" d="M1343 520H1267"><title>Key store to OpenShell supervisor</title></path>
+  <path class="line" marker-end="url(#head)" d="M1267 631H1343"><title>OpenShell supervisor to request checker</title></path>
+  <path class="line" marker-end="url(#head)" d="M715 662V806"><title>OpenShell gateway to VM</title></path>
+  <path class="line" marker-start="url(#head)" marker-end="url(#head)" d="M1010 662V806"><title>VM and OpenShell supervisor, its only way out</title></path>
+  <path class="line control" d="M655 662V1028"><title>OpenShell gateway and stop script</title></path>
+  <path class="line" marker-end="url(#head)" d="M1442 664V724H1090V1028"><title>Request checker to local model</title></path>
+  <path class="line blocked" marker-end="url(#cross)" d="M1232 662V1020"><title>OpenShell supervisor to the rest of the computer, blocked</title></path>
+  <path class="line" marker-start="url(#head)" marker-end="url(#head)" d="M870 936V1028"><title>VM and work in and out</title></path>
+
+  <!-- Line labels -->
+  <text class="label" text-anchor="start" x="177" y="132">In 1: private tunnel</text>
+  <text class="label" text-anchor="start" x="177" y="322">In 2: port 443 only</text>
+  <text class="label" text-anchor="start" x="502" y="132">second proof</text>
+  <text class="label" text-anchor="start" x="502" y="322">In 4: if not, sign in</text>
+  <text class="label" text-anchor="middle" x="327" y="472">In 3:</text>
+  <text class="label" text-anchor="middle" x="327" y="492">signed in?</text>
+  <text class="label" text-anchor="start" x="177" y="618">In 5: signed-in owner only</text>
+  <text class="label" text-anchor="end" x="998" y="322">only listed sites</text>
+  <text class="label" text-anchor="start" x="1246" y="322">blocked and logged</text>
+  <text class="label" text-anchor="middle" x="883" y="506">rules, keys,</text>
+  <text class="label" text-anchor="middle" x="883" y="526">commands</text>
+  <text class="label" text-anchor="middle" x="883" y="592">logs</text>
+  <text class="label" text-anchor="middle" x="1305" y="506">a pass</text>
+  <text class="label" text-anchor="middle" x="1305" y="597">Out 2:</text>
+  <text class="label" text-anchor="middle" x="1305" y="617">chat only</text>
+  <text class="label" text-anchor="start" x="727" y="732">starts it</text>
+  <text class="label" text-anchor="end" x="998" y="714">Out 1: only way</text>
+  <text class="label" text-anchor="end" x="998" y="734">out, a private</text>
+  <text class="label" text-anchor="end" x="998" y="754">channel (vsock)</text>
+  <text class="label" text-anchor="end" x="643" y="960">stops OpenShell</text>
+  <text class="label" text-anchor="end" x="643" y="980">and the VM</text>
+  <text class="label" text-anchor="start" x="882" y="970">files in and out,</text>
+  <text class="label" text-anchor="start" x="882" y="990">through OpenShell</text>
+  <text class="label" text-anchor="start" x="1102" y="832">Out 3:</text>
+  <text class="label" text-anchor="start" x="1102" y="852">chat requests</text>
+  <text class="label" text-anchor="start" x="1102" y="872">only (HTTP)</text>
+  <text class="label" text-anchor="start" x="1246" y="832">blocked and logged</text>
+
+  <!-- Boxes -->
+  <g id="OWNER" class="box">
+    <rect x="50" y="14" width="230" height="88" rx="4"/>
+    <text class="name" x="165" y="54">Owner</text>
+    <text x="165" y="78">phone or laptop</text>
+  </g>
+  <g class="area"><circle cx="276" cy="18" r="13"/><text x="276" y="24">C</text></g>
+  <g id="MFA" class="box">
+    <rect x="375" y="14" width="230" height="88" rx="4"/>
+    <text class="name" x="490" y="54">MFA</text>
+    <text x="490" y="78">on a phone</text>
+  </g>
+  <g class="area"><circle cx="601" cy="18" r="13"/><text x="601" y="24">C</text></g>
+  <g id="TUNNEL" class="box">
+    <rect x="50" y="198" width="230" height="82" rx="4"/>
+    <text class="name" x="165" y="224">Tailscale</text>
+    <text x="165" y="248">private tunnel, checks</text>
+    <text x="165" y="270">the device is known</text>
+  </g>
+  <g class="area"><circle cx="276" cy="202" r="13"/><text x="276" y="208">C</text></g>
+  <g id="SIGNIN" class="box">
+    <rect x="375" y="198" width="230" height="82" rx="4"/>
+    <text class="name" x="490" y="224">Microsoft Entra</text>
+    <text x="490" y="248">sign-in: proves who it</text>
+    <text x="490" y="270">is, and their role</text>
+  </g>
+  <g class="area"><circle cx="601" cy="202" r="13"/><text x="601" y="208">C</text></g>
+  <g id="SITE" class="box">
+    <rect x="830" y="198" width="230" height="82" rx="4"/>
+    <text class="name" x="945" y="235">Allowed sites</text>
+    <text x="945" y="259">approved by the owner</text>
+  </g>
+  <g id="BAD" class="box">
+    <rect x="1115" y="198" width="270" height="82" rx="4"/>
+    <text class="name" x="1250" y="233">All other sites,</text>
+    <text class="name" x="1250" y="259">and the home router</text>
+  </g>
+  <g id="NGINX" class="box">
+    <rect x="60" y="460" width="211" height="92" rx="4"/>
+    <text class="name" x="165.5" y="491">Nginx</text>
+    <text x="165.5" y="515">front door: opens</text>
+    <text x="165.5" y="537">only on a yes</text>
+  </g>
+  <g class="area"><circle cx="267" cy="464" r="13"/><text x="267" y="470">C</text></g>
+  <g id="OAUTH" class="box">
+    <rect x="384" y="460" width="206" height="92" rx="4"/>
+    <text class="name" x="487" y="491">oauth2-proxy</text>
+    <text x="487" y="515">sign-in checker: is it</text>
+    <text x="487" y="537">the owner role?</text>
+  </g>
+  <g class="area"><circle cx="586" cy="464" r="13"/><text x="586" y="470">C</text></g>
+  <g id="GATE" class="box">
+    <rect x="640" y="460" width="177" height="200" rx="4"/>
+    <text class="name" x="728.5" y="521">OpenShell</text>
+    <text class="name" x="728.5" y="547">gateway</text>
+    <text x="728.5" y="571">manages the VM.</text>
+    <text x="728.5" y="593">Keeps the rules</text>
+    <text x="728.5" y="615">and the keys.</text>
+    <text x="728.5" y="637">Has its own account</text>
+  </g>
+  <g class="area"><circle cx="813" cy="464" r="13"/><text x="813" y="470">B</text></g>
+  <g id="RULES" class="box">
+    <rect x="949" y="460" width="316" height="200" rx="4"/>
+    <text class="name" x="1107" y="512">OpenShell supervisor</text>
+    <text x="1107" y="536">Runs outside the VM.</text>
+    <text x="1107" y="558">Checks every request the VM</text>
+    <text x="1107" y="580">makes: which program, where</text>
+    <text x="1107" y="602">to, and what for. Adds a pass,</text>
+    <text x="1107" y="624">logs it, and passes it on</text>
+  </g>
+  <g class="area"><circle cx="1261" cy="464" r="13"/><text x="1261" y="470">B</text></g>
+  <g id="KEYS" class="box">
+    <rect x="1345" y="460" width="195" height="92" rx="4"/>
+    <text class="name" x="1442.5" y="491">Key store</text>
+    <text x="1442.5" y="515">kept by the gateway,</text>
+    <text x="1442.5" y="537">never in the VM</text>
+  </g>
+  <g class="area"><circle cx="1536" cy="464" r="13"/><text x="1536" y="470">B</text></g>
+  <g id="CHECK" class="box">
+    <rect x="1345" y="570" width="195" height="92" rx="4"/>
+    <text class="name" x="1442.5" y="601">Request checker</text>
+    <text x="1442.5" y="625">refuses the unknown,</text>
+    <text x="1442.5" y="647">adds the real key</text>
+  </g>
+  <g class="area"><circle cx="1536" cy="574" r="13"/><text x="1536" y="580">B</text></g>
+  <!-- The agent sits inside the VM box. Keep it a separate group, so each gets its own colour -->
+  <g id="VM" class="box">
+    <rect x="690" y="810" width="345" height="124" rx="4"/>
+    <text class="name" x="958" y="846">VM</text>
+    <text x="958" y="870">run by OpenShell.</text>
+    <text x="958" y="892">Small Linux with</text>
+    <text x="958" y="914">no network</text>
+  </g>
+  <g class="area"><circle cx="1031" cy="814" r="13"/><text x="1031" y="820">A</text></g>
+  <g id="AGENT" class="box">
+    <rect x="704" y="826" width="176" height="92" rx="4"/>
+    <text class="name" x="792" y="857">Agent: Hermes</text>
+    <text x="792" y="881">runs in this VM.</text>
+    <text x="792" y="903">Not trusted</text>
+  </g>
+  <g class="area"><circle cx="876" cy="830" r="13"/><text x="876" y="836">A</text></g>
+  <g id="STOP" class="box">
+    <rect x="545" y="1030" width="205" height="102" rx="4"/>
+    <text class="name" x="647.5" y="1066">Stop script</text>
+    <text x="647.5" y="1090">ends everything</text>
+    <text x="647.5" y="1112">at once</text>
+  </g>
+  <g class="area"><circle cx="746" cy="1034" r="13"/><text x="746" y="1040">B</text></g>
+  <g id="WORK" class="box">
+    <rect x="770" y="1030" width="220" height="102" rx="4"/>
+    <text class="name" x="880" y="1066">Work in and out</text>
+    <text x="880" y="1090">sends a clean copy,</text>
+    <text x="880" y="1112">checks what returns</text>
+  </g>
+  <g id="MODEL" class="box">
+    <rect x="1010" y="1030" width="192" height="102" rx="4"/>
+    <text class="name" x="1106" y="1066">Local model</text>
+    <text x="1106" y="1090">run by Splash,</text>
+    <text x="1106" y="1112">inside this computer</text>
+  </g>
+  <g class="area"><circle cx="1198" cy="1034" r="13"/><text x="1198" y="1040">A</text></g>
+  <g id="REST" class="box">
+    <rect x="1220" y="1030" width="275" height="102" rx="4"/>
+    <text class="name" x="1357.5" y="1077">Rest of the computer</text>
+    <text x="1357.5" y="1101">files, passwords, services</text>
+  </g>
+
+  <!-- Keys -->
+  <g transform="translate(100 0)">
+  <rect class="key" x="640" y="30" width="845" height="100"/>
+  <text class="about" font-weight="bold" x="652" y="68">Lines</text>
+  <path class="line" marker-end="url(#head)" d="M728 62H772"/><text class="about" x="784" y="68">requests and answers</text>
+  <path class="line control" marker-end="url(#head)" d="M978 62H1022"/><text class="about" x="1034" y="68">control or sign-in</text>
+  <path class="line blocked" marker-end="url(#cross)" d="M1206 62H1250"/><text class="about" x="1262" y="68">blocked</text>
+  <text class="about" font-weight="bold" x="652" y="106">Jobs</text>
+  <g class="area"><circle cx="740" cy="100" r="13"/><text x="740" y="106">A</text></g>
+  <text class="about" x="760" y="106">runs the agent and the model</text>
+  <g class="area"><circle cx="1010" cy="100" r="13"/><text x="1010" y="106">B</text></g>
+  <text class="about" x="1030" y="106">enforces the rules</text>
+  <g class="area"><circle cx="1218" cy="100" r="13"/><text x="1218" y="106">C</text></g>
+  <text class="about" x="1238" y="106">lets only the owner in</text>
+  </g>
+</svg>

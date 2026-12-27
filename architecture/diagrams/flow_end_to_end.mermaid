@@ -1,0 +1,76 @@
+sequenceDiagram
+  autonumber
+  actor Me as Owner
+  participant T as Tailscale<br/>Private tunnel:<br/>is it my device?<br/>[Zone 4]
+  participant N as Nginx<br/>Guard, front door:<br/>opens only on a yes<br/>[Zone 2]
+  participant O as oauth2-proxy<br/>Guard, sign-in checker:<br/>is it me, with my role?<br/>[Zone 2]
+  participant I as Microsoft Entra<br/>Sign-in:<br/>proves who I am<br/>[Zone 4]
+  participant W as OpenShell gateway<br/>VM manager:<br/>keeps rules and keys<br/>[Zone 2]
+  participant A as Agent: Hermes<br/>in an OpenShell VM:<br/>does the work<br/>[Zone 3]
+  participant S as OpenShell supervisor<br/>Only way out:<br/>rules, log<br/>[Zone 2]
+  participant C as Request checker<br/>Refuses the unknown,<br/>adds the real key<br/>[Zone 2]
+  participant L as LLM<br/>Local model first.<br/>A cloud model is optional<br/>[Zone 1 or 4]
+
+  rect rgb(232, 242, 252)
+    Note over Me,I: 1. Getting in
+    Me->>T: Connect from my phone or laptop
+    Note over T: Any other device can't connect
+    T->>N: Open the page, port 443 only
+    N->>O: Signed in?
+    O-->>N: No
+    N-->>Me: Go and sign in
+    Me->>I: Password or passkey, then MFA
+    I-->>Me: One-time code to take back
+    Me->>N: Return with the code
+    N->>O: Pass on the code
+    O->>I: Swap the code for a token
+    I-->>O: Signed token: who I am and my roles
+    alt No Agent.Owner role
+      O--xMe: Not authorized, through Nginx
+    else Has the Agent.Owner role
+      O-->>Me: Signed in, with a session cookie, through Nginx
+    end
+  end
+
+  rect rgb(234, 247, 236)
+    Note over Me,S: 2. Giving a task
+    Me->>N: Task, with the cookie
+    N->>O: Signed in?
+    O-->>N: Yes
+    N->>W: Pass on the task
+    W->>S: Task
+    S->>A: Task, over the VM's private channel
+  end
+
+  rect rgb(255, 247, 224)
+    Note over A,L: 3. Calling the LLM. The agent can't reach it directly
+    loop Until the task is done
+      A->>S: Prompt, with a stand-in key, over the same channel
+      S->>S: Is this destination and path on the list?
+      alt Not on the list
+        S--xA: Blocked and logged
+      else On the list
+        S->>S: Swap the stand-in for the relay's pass, and log
+        S->>C: Prompt, with the pass
+        alt Wrong pass, unknown content or over the limit
+          C-->>S: Refused and logged
+          S-->>A: Refused
+        else Allowed
+          C->>C: Drop everything else the agent sent
+          C->>L: Clean prompt, with the real key
+          L-->>C: Answer, untrusted
+          C-->>S: Answer
+          S-->>A: Answer, without the key
+          A->>A: Work on the files in the VM
+        end
+      end
+    end
+  end
+
+  rect rgb(243, 236, 250)
+    Note over Me,S: 4. Getting the result
+    A-->>S: Result
+    S-->>W: Result
+    W-->>N: Result
+    N-->>Me: Result, for me to review before I accept it
+  end
