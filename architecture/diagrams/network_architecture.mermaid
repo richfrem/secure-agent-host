@@ -30,7 +30,7 @@ flowchart TB
     end
     FW["Host firewall<br/>inbound blocked"]
     subgraph OWN["Zone 1: Restricted"]
-      LLM["Local model, run by Splash<br/>not open to the network"]
+      LLM["Local model, Splash (M3+) / llama-server (M1+/Linux)<br/>authenticated, not open to the network"]
     end
   end
   NO["Everything else:<br/>other sites, home network,<br/>other host services"]

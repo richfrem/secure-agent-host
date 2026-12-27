@@ -35,6 +35,11 @@ from typing import Optional
 
 NAME = "test-log.jsonl"
 FIELDS = ("result", "date", "computer", "version")
+EVIDENCE_FIELDS = (
+    "run_id", "control_id", "expected_component", "actual_component", "binary_version", "model_id",
+    "profile", "scope", "execution_kind", "attestation", "approval_adr", "evidence_path",
+    "limitations", "classification",
+)
 OLD = 30  # days after which a pass is worth repeating
 
 
@@ -43,13 +48,17 @@ def entry(before: dict, result: dict) -> dict:
 
     Args:
         before: What the log said, or an empty dictionary.
-        result: The new result, date, computer and version.
+        result: The new result, date, computer, version, and optional evidence fields.
 
     Returns:
         The new entry. The last pass is kept when the new result is a failure.
     """
     passed = {k: result.get(k, "") for k in ("date", "computer", "version")} if result["result"] == "passed" else before.get("last_passed")
-    return {"last_result": result["result"], "last_run": result["date"], "last_passed": passed}
+    out = {"last_result": result["result"], "last_run": result["date"], "last_passed": passed}
+    for key in EVIDENCE_FIELDS:
+        if key in result:
+            out[key] = result[key]
+    return out
 
 
 def runs(folder: Path) -> list[dict]:
@@ -117,7 +126,7 @@ def altered(folder: Path, name: str, date: str) -> bool:
 
 # Lines are only added, so an earlier result can't be lost or changed by a later one.
 def record(folder: Path, name: str, result: str, version: str, computer: str, saved: Optional[dict] = None,
-           details: Optional[dict] = None) -> None:
+           details: Optional[dict] = None, evidence: Optional[dict] = None) -> None:
     """Add one run to the log, after any that the log missed.
 
     Args:
@@ -128,10 +137,15 @@ def record(folder: Path, name: str, result: str, version: str, computer: str, sa
         computer: The short code for this computer.
         saved: The earlier results in progress.json, by step name.
         details: Short scores from the test, such as {"job 1": "3 of 3 right"}.
+        evidence: Optional structured verification fields (classification, actual_component, profile, etc.).
     """
     now = {"test": name, "result": result, "date": time.strftime("%Y-%m-%d %H:%M"), "computer": computer, "version": version}
     if details:
         now["details"] = details
+    if evidence:
+        for key in EVIDENCE_FIELDS:
+            if key in evidence:
+                now[key] = evidence[key]
     lines = [json.dumps(run) + "\n" for run in [*missed(folder, saved or {}), now]]
     with (folder / NAME).open("a") as log:
         log.write("".join(lines))

@@ -141,8 +141,8 @@ Check, signed in as the agent account: listing my home folder must fail.
 
 - Databases and developer servers need a password, or are stopped when not in use.
 - Nothing listens on all interfaces unless it must.
-- A local model server, such as Splash, is reachable from every account on `localhost` and has no key by default. Require an API key, and let it listen only inside the Mac (`127.0.0.1` or a private socket). Only the request checker gets the key.
-- Don't keep the model server's conversation cache across restarts (in Splash, `--persistent-cache` stays off), and cap its memory so the VMs have room.
+- A local model server (**Splash** on Apple M3+ Macs, or **`llama-server`** on earlier Apple Silicon/Linux hosts per [0015](decisions/0015-authenticated-inference-profiles.md)) is reachable from every account on `localhost` if left unauthenticated. Always require an API key (`SPLASH_API_KEY` or `LLAMA_API_KEY`) delivered via pipe/private environment (never CLI args), and let it listen only inside the host (`127.0.0.1` or a restricted Unix domain socket). Plain Ollama is not approved. Only the request checker gets the key.
+- Don't keep the model server's conversation cache across restarts (in Splash, `--persistent-cache` stays off; in `llama-server`, run offline with `--no-webui`), and cap its memory so the VMs have room.
 - No browser remote debugging on a profile that is signed in to anything.
 
 Check: `lsof -nP -iTCP -sTCP:LISTEN` shows nothing unexpected, and a model request without the key is refused.

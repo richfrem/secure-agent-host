@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "record_type": "owner_verified_acceptance_summary",
+  "date": "2026-12-27",
+  "profile": "mac-apple-silicon-dev",
+  "approval_adrs": ["0014", "0015"],
+  "isolation_tier": "podman-trial",
+  "account_scope": "single-account-only",
+  "runtime_identity": {
+    "executable_path": "/opt/homebrew/Cellar/llama.cpp/1.2.0/bin/llama-server",
+    "executable_version": "1.2.0 (build 13368, commit 7b923e60a)",
+    "executable_sha256": "7753b80cb1d28880069e09c339eff2cc03e9329fb00c305c97e7d417dd56bedf",
+    "model_path": "$HOME/models/qwen-tiny/Qwen3-0.6B-Q8_0.gguf",
+    "model_size_bytes": 639446688,
+    "model_sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "model_fingerprint_status": "BASELINE_RECORDED",
+    "owner_verifier_run_id": "a1255fd4-ec6f-432e-995f-549be238911f",
+    "owner_verifier_timestamp_utc": "2026-12-27T19:20:12Z",
+    "pre_post_stable": true,
+    "session_pids_historical_only": {
+      "llama_server": 25583,
+      "model_relay": 25701,
+      "openshelld": 57520
+    }
+  },
+  "corroborated_auth_denials": [
+    {
+      "timestamp_utc": "2026-12-27T19:31:34Z",
+      "owner_request_id": "52c465bd-f4a2-46c1-af75-823b4b37849c",
+      "http_status": 401,
+      "relay_log_entry": "2026-12-27T19:31:34Z REFUSED wrong_pass",
+      "request_id_logged_by_relay": false
+    },
+    {
+      "timestamp_utc": "2026-12-27T19:32:01Z",
+      "owner_request_id": "382ff918-3849-430c-b8bb-65158be7efaf",
+      "http_status": 401,
+      "relay_log_entry": "2026-12-27T19:32:01Z REFUSED wrong_pass",
+      "request_id_logged_by_relay": false
+    }
+  ],
+  "summary_counts": {
+    "OWNER_VERIFIED": 19,
+    "BASELINE_RECORDED": 1,
+    "PARTIALLY_VERIFIED": 3,
+    "REVIEW_REQUIRED": 2,
+    "INCONCLUSIVE": 1,
+    "total_inventory_items": 28,
+    "note": "Items 01-28 include scoped checks, inspections, baselines, partial correlations, and review-required findings; never report as 28 passed security tests."
+  },
+  "review_required_mounts": [
+    {"path": "/.openshell/channel", "mode": "0755", "enumeration": "Permission denied"},
+    {"path": "/.openshell/channel/control", "mode": "1777", "enumeration": "Permission denied"},
+    {"path": "/run/secrets", "mode": "0755", "enumeration": "Permission denied"},
+    {"path": "/run/openshell-supervisor-ca", "mode": "0777", "enumeration": "Permission denied"}
+  ],
+  "unverified_gaps": [
+    "Splash on Apple M3+ hardware (NOT_TESTED / BLOCKED)",
+    "Four-account macOS service isolation per ADR 0012 (NOT_TESTED)",
+    "Live Guard integration wired to live openshelld + Hermes (NOT_TESTED)",
+    "Full-stack emergency stop (NOT_TESTED)",
+    "Production MicroVM isolation per ADR 0014 Option A (NOT_TESTED)",
+    "Unique request-ID correlation across Hermes, supervisor, checker, relay, and backend (PARTIALLY_VERIFIED)"
+  ],
+  "credentials_included": false
+}

@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-27T17:25:00Z" version="24.0.0" type="device">
+  <diagram id="secure-agent-host-overview" name="Overview + Progress Overlay">
+    <mxGraphModel dx="1600" dy="1174" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1174" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="layer-design" value="Design Overview" parent="0"/>
+        <mxCell id="layer-progress" value="Rehearsal Progress Overlay" parent="0" visible="0"/>
+        <mxCell id="z4" value="" style="rounded=0;fillColor=#f2f2f2;strokeColor=#999999;strokeWidth=1;" vertex="1" parent="layer-design">
+          <mxGeometry x="30" y="160" width="1540" height="132" as="geometry"/>
+        </mxCell>
+        <mxCell id="z4-lbl" value="&lt;b&gt;Zone 4: External&lt;/b&gt; &lt;span style='font-weight:normal;color:#555555'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;(Remote Access and Internet)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=20;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="200" y="162" width="660" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="mac" value="" style="rounded=0;fillColor=#ffffff;strokeColor=#444444;strokeWidth=3;" vertex="1" parent="layer-design">
+          <mxGeometry x="15" y="342" width="1570" height="818" as="geometry"/>
+        </mxCell>
+        <mxCell id="mac-lbl" value="&lt;b&gt;One computer: the host (Apple Silicon macOS)&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=20;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="200" y="346" width="620" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="z2" value="" style="rounded=0;fillColor=#eaf7ec;strokeColor=#5f9e6e;strokeWidth=1;" vertex="1" parent="layer-design">
+          <mxGeometry x="30" y="384" width="1540" height="306" as="geometry"/>
+        </mxCell>
+        <mxCell id="z2-lbl" value="&lt;b&gt;Zone 2: Management&lt;/b&gt; &lt;span style='font-weight:normal;color:#555555'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;(Entry, Policy and Orchestration)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=20;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="200" y="388" width="660" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="guard-seg" value="" style="rounded=0;fillColor=#ffffff;strokeColor=#5f9e6e;dashed=1;dashPattern=4 4;strokeWidth=1;" vertex="1" parent="layer-design">
+          <mxGeometry x="45" y="424" width="560" height="142" as="geometry"/>
+        </mxCell>
+        <mxCell id="guard-lbl" value="&lt;b&gt;Guard segment&lt;/b&gt; &lt;span style='font-weight:normal;color:#4d7a57'&gt;(Access and Identity)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#3f7a4d;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="180" y="426" width="360" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="os-seg-bg1" value="" style="rounded=0;fillColor=#ffffff;strokeColor=none;" vertex="1" parent="layer-design">
+          <mxGeometry x="625" y="424" width="930" height="137" as="geometry"/>
+        </mxCell>
+        <mxCell id="os-seg-bg2" value="" style="rounded=0;fillColor=#ffffff;strokeColor=none;" vertex="1" parent="layer-design">
+          <mxGeometry x="625" y="558" width="711" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="os-seg-border" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=none;dashed=1;dashPattern=4 4;strokeColor=#5f9e6e;strokeWidth=1;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="424" as="sourcePoint"/>
+            <mxPoint x="625" y="424" as="targetPoint"/>
+          <Array as="points">
+            <mxPoint x="1555" y="424"/>
+            <mxPoint x="1555" y="561"/>
+            <mxPoint x="1336" y="561"/>
+            <mxPoint x="1336" y="676"/>
+            <mxPoint x="625" y="676"/>
+          </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="os-lbl" value="&lt;b&gt;OpenShell segment&lt;/b&gt; &lt;span style='font-weight:normal;color:#4d7a57'&gt;(Policy and Runtime)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#3f7a4d;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="640" y="426" width="380" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="z3" value="" style="rounded=0;fillColor=#fff1dc;strokeColor=#d08a2e;strokeWidth=3;" vertex="1" parent="layer-design">
+          <mxGeometry x="675" y="766" width="388" height="184" as="geometry"/>
+        </mxCell>
+        <mxCell id="z3-lbl" value="&lt;b&gt;Zone 3: Sandbox&lt;/b&gt; &lt;span style='font-weight:normal;color:#7a5219'&gt;(Isolated Execution)&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=17;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="686" y="770" width="360" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="z1" value="" style="rounded=0;fillColor=#fdecea;strokeColor=#c0776f;strokeWidth=1;" vertex="1" parent="layer-design">
+          <mxGeometry x="30" y="1004" width="1540" height="142" as="geometry"/>
+        </mxCell>
+        <mxCell id="z1-lbl" value="&lt;b&gt;Zone 1: Restricted&lt;/b&gt; &lt;span style='font-weight:normal;color:#6b3b36'&gt;(Your Computer)&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:15px;font-weight:normal'&gt;The owner's own side.&lt;br/&gt;The model runs here, outside the sandbox.&lt;br/&gt;The agent reaches only the model.&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontSize=20;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="45" y="1012" width="460" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend-bg" value="" style="rounded=0;fillColor=#ffffff;strokeColor=#cccccc;strokeWidth=1;" vertex="1" parent="layer-design">
+          <mxGeometry x="740" y="30" width="845" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-lines-lbl" value="&lt;b&gt;Lines&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=16;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="752" y="52" width="60" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-solid" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=8;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="828" y="64" as="sourcePoint"/>
+            <mxPoint x="872" y="64" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg-solid-lbl" value="requests and answers" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="884" y="52" width="180" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-ctrl" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=8;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1078" y="64" as="sourcePoint"/>
+            <mxPoint x="1122" y="64" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg-ctrl-lbl" value="control or sign-in" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1134" y="52" width="150" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-blk" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=cross;endSize=10;dashed=1;dashPattern=3 5;strokeColor=#c0392b;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1306" y="64" as="sourcePoint"/>
+            <mxPoint x="1350" y="64" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg-blk-lbl" value="blocked" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1362" y="52" width="100" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-jobs-lbl" value="&lt;b&gt;Jobs&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=16;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="752" y="90" width="60" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-a" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="828" y="90" width="24" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-a-lbl" value="runs the agent and the model" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="860" y="90" width="230" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-b" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1098" y="90" width="24" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-b-lbl" value="enforces the rules" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1130" y="90" width="160" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-c" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1298" y="90" width="24" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-c-lbl" value="lets only the owner in" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1330" y="90" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;In: how the owner reaches the sandbox&lt;/b&gt;&lt;br/&gt;In 1 and 2: a private tunnel to Nginx, and nothing else.&lt;br/&gt;In 3 and 4: Nginx asks oauth2-proxy. No sign-in yet? Go to Entra.&lt;br/&gt;In 5: only a signed-in owner is passed to openshelld.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Out: how the agent reaches the model&lt;/b&gt;&lt;br/&gt;Out 1: the sandbox hands each request to the supervisor.&lt;br/&gt;The supervisor checks where it goes, and logs it or refuses it.&lt;br/&gt;Out 2: a model request goes on to the request checker.&lt;br/&gt;Out 3: the checker adds the real key and asks the model,&lt;br/&gt;on this computer or in the cloud." style="text;html=1;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontSize=16;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="45" y="708" width="560" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="e-owner-tunnel" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="104" as="sourcePoint"/>
+            <mxPoint x="165" y="196" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-tunnel-nginx" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="280" as="sourcePoint"/>
+            <mxPoint x="165" y="458" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-nginx-gate" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="165" y="552" as="sourcePoint"/>
+            <mxPoint x="638" y="628" as="targetPoint"/>
+          <Array as="points">
+            <mxPoint x="165" y="628"/>
+          </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-mfa-signin" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=none;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="490" y="104" as="sourcePoint"/>
+            <mxPoint x="490" y="198" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-signin-oauth" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="490" y="280" as="sourcePoint"/>
+            <mxPoint x="490" y="458" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-nginx-oauth" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="273" y="505" as="sourcePoint"/>
+            <mxPoint x="382" y="505" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-site-sup" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1010" y="280" as="sourcePoint"/>
+            <mxPoint x="1010" y="458" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-bad-sup" value="" style="edgeStyle=none;rounded=0;startArrow=cross;startSize=10;endArrow=cross;endSize=10;dashed=1;dashPattern=3 5;strokeColor=#c0392b;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1232" y="290" as="sourcePoint"/>
+            <mxPoint x="1232" y="450" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-gate-sup" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="819" y="566" as="sourcePoint"/>
+            <mxPoint x="947" y="566" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-keys-sup" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1343" y="520" as="sourcePoint"/>
+            <mxPoint x="1267" y="520" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-sup-check" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1267" y="631" as="sourcePoint"/>
+            <mxPoint x="1343" y="631" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-gate-vm" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="715" y="662" as="sourcePoint"/>
+            <mxPoint x="715" y="803" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-sup-vm" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1010" y="662" as="sourcePoint"/>
+            <mxPoint x="1010" y="803" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-stop-gate" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=none;dashed=1;dashPattern=12 6;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="662" as="sourcePoint"/>
+            <mxPoint x="655" y="1028" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-check-model" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1442" y="664" as="sourcePoint"/>
+            <mxPoint x="1090" y="1028" as="targetPoint"/>
+          <Array as="points">
+            <mxPoint x="1442" y="724"/>
+            <mxPoint x="1090" y="724"/>
+          </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-sup-rest" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=cross;endSize=10;dashed=1;dashPattern=3 5;strokeColor=#c0392b;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1232" y="662" as="sourcePoint"/>
+            <mxPoint x="1232" y="1020" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-vm-work" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#444444;strokeWidth=2.5;" edge="1" parent="layer-design">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="870" y="940" as="sourcePoint"/>
+            <mxPoint x="870" y="1028" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l-in1" value="In 1: private tunnel" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="177" y="118" width="170" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-in2" value="In 2: port 443 only" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="177" y="308" width="170" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-mfa" value="second proof" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="502" y="118" width="120" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-in4" value="In 4: if not, sign in" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="502" y="308" width="170" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-in3" value="In 3:&lt;br/&gt;signed in?" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="277" y="456" width="100" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-in5" value="In 5: signed-in owner only" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="177" y="600" width="220" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-site" value="only listed sites" style="text;html=1;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="850" y="308" width="148" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-bad" value="blocked and logged" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1246" y="308" width="160" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-rules" value="rules, keys,&lt;br/&gt;commands" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="823" y="492" width="120" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-logs" value="logs" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="843" y="578" width="80" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-pass" value="a pass" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1272" y="492" width="66" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-out2" value="Out 2:&lt;br/&gt;chat only" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1265" y="582" width="80" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-starts" value="starts it" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="727" y="718" width="80" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-out1" value="Out 1: only way&lt;br/&gt;out: vsock (MicroVM)&lt;br/&gt;or UDS (Podman trial)" style="text;html=1;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="812" y="696" width="186" height="62" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-stop" value="stops OpenShell&lt;br/&gt;and the sandbox" style="text;html=1;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="500" y="944" width="143" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-work" value="files in and out,&lt;br/&gt;through OpenShell" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="882" y="956" width="160" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-out3" value="Out 3:&lt;br/&gt;chat requests&lt;br/&gt;only (HTTP)" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1102" y="814" width="120" height="62" as="geometry"/>
+        </mxCell>
+        <mxCell id="l-blk2" value="blocked and logged" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=15;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1246" y="818" width="160" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="OWNER" value="&lt;b&gt;Owner&lt;/b&gt;&lt;br/&gt;phone or laptop" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="50" y="14" width="230" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-owner" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="263" y="5" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="MFA" value="&lt;b&gt;MFA&lt;/b&gt;&lt;br/&gt;on a phone" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="375" y="14" width="230" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-mfa" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="588" y="5" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="TUNNEL" value="&lt;b&gt;Tailscale&lt;/b&gt;&lt;br/&gt;private tunnel, checks&lt;br/&gt;the device is known" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="50" y="198" width="230" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-tunnel" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="263" y="189" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="SIGNIN" value="&lt;b&gt;Microsoft Entra&lt;/b&gt;&lt;br/&gt;sign-in: proves who it&lt;br/&gt;is, and their role" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="375" y="198" width="230" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-signin" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="588" y="189" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="SITE" value="&lt;b&gt;Allowed sites&lt;/b&gt;&lt;br/&gt;approved by the owner" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="830" y="198" width="230" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="BAD" value="&lt;b&gt;All other sites,&lt;br/&gt;and the home router&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1115" y="198" width="270" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door: opens&lt;br/&gt;only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="60" y="460" width="211" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-nginx" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="254" y="451" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="OAUTH" value="&lt;b&gt;oauth2-proxy&lt;/b&gt;&lt;br/&gt;sign-in checker: is it&lt;br/&gt;the owner role?" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="384" y="460" width="206" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-oauth" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="573" y="451" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, own account" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="640" y="460" width="177" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-gate" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="800" y="451" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="RULES" value="&lt;b&gt;OpenShell supervisor&lt;/b&gt;&lt;br/&gt;&lt;b&gt;(policy enforcement)&lt;/b&gt;&lt;br/&gt;Checks every request the&lt;br/&gt;sandbox makes: where to,&lt;br/&gt;what for, and whether to&lt;br/&gt;allow it. Adds a pass, logs&lt;br/&gt;it, and passes it on" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="949" y="460" width="316" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-rules" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1248" y="451" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="KEYS" value="&lt;b&gt;Key store&lt;/b&gt;&lt;br/&gt;kept by the gateway,&lt;br/&gt;never in the VM" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1345" y="460" width="195" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-keys" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1523" y="451" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="CHECK" value="&lt;b&gt;Request checker&lt;/b&gt;&lt;br/&gt;refuses the unknown,&lt;br/&gt;adds the real key" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1345" y="570" width="195" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-check" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1523" y="561" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="VM" value="&lt;b&gt;Dedicated Podman Linux VM&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:12px'&gt;(managed by OpenShell — trial; KVM target)&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;verticalAlign=top;spacingTop=4;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="688" y="803" width="362" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-vm" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1033" y="794" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="AGENT" value="&lt;b&gt;Agent: Hermes&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:13px'&gt;runs in a container.&lt;br/&gt;Not trusted&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#d08a2e;strokeWidth=3;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="698" y="852" width="166" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-agent" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="848" y="844" width="24" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="PODMAN" value="&lt;b&gt;Podman runtime&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:12px'&gt;container isolation,&lt;br/&gt;controlled network,&lt;br/&gt;no host mounts&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="874" y="852" width="166" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-podman" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1024" y="844" width="24" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="STOP" value="&lt;b&gt;Stop script&lt;/b&gt;&lt;br/&gt;ends OpenShell,&lt;br/&gt;the sandbox and&lt;br/&gt;related processes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="545" y="1030" width="205" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-stop" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="733" y="1021" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) or llama-server,&lt;br/&gt;authenticated inside this host" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1010" y="1030" width="192" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="b-model" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1185" y="1021" width="26" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="REST" value="&lt;b&gt;Rest of the computer&lt;/b&gt;&lt;br/&gt;files, passwords, services&lt;br/&gt;(not reachable by Hermes)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+          <mxGeometry x="1220" y="1030" width="275" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-legend" value="&lt;b&gt;Colours&lt;/b&gt; &amp;nbsp; &lt;span style='background:#e6e6e6;padding:2px 6px'&gt;Not started&lt;/span&gt; &amp;nbsp; &lt;span style='background:#2e9e4f;color:#ffffff;padding:2px 6px'&gt;Works: test passed&lt;/span&gt; &amp;nbsp; &lt;span style='background:#ffd966;padding:2px 6px'&gt;Built: not passed yet&lt;/span&gt; &amp;nbsp; &lt;span style='background:#c0392b;color:#ffffff;padding:2px 6px'&gt;Failed&lt;/span&gt;" style="rounded=0;fillColor=#ffffff;strokeColor=#1b6b33;html=1;align=left;verticalAlign=middle;spacingLeft=12;fontSize=14;fontColor=#222222;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="740" y="20" width="845" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-a13" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=none;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="490" y="104" as="sourcePoint"/>
+            <mxPoint x="490" y="198" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a12" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="490" y="280" as="sourcePoint"/>
+            <mxPoint x="490" y="458" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a15" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="273" y="505" as="sourcePoint"/>
+            <mxPoint x="382" y="505" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a4" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1010" y="280" as="sourcePoint"/>
+            <mxPoint x="1010" y="458" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a5" value="" style="edgeStyle=none;rounded=0;startArrow=cross;startSize=10;endArrow=cross;endSize=10;dashed=1;dashPattern=3 5;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1232" y="290" as="sourcePoint"/>
+            <mxPoint x="1232" y="450" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a3" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="819" y="566" as="sourcePoint"/>
+            <mxPoint x="947" y="566" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a7" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1343" y="520" as="sourcePoint"/>
+            <mxPoint x="1267" y="520" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a8" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1267" y="631" as="sourcePoint"/>
+            <mxPoint x="1343" y="631" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a2" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="715" y="662" as="sourcePoint"/>
+            <mxPoint x="715" y="803" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a17" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1010" y="662" as="sourcePoint"/>
+            <mxPoint x="1010" y="803" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a11" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=none;dashed=1;dashPattern=12 6;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="662" as="sourcePoint"/>
+            <mxPoint x="655" y="1028" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a6" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1442" y="664" as="sourcePoint"/>
+            <mxPoint x="1090" y="1028" as="targetPoint"/>
+          <Array as="points">
+            <mxPoint x="1442" y="724"/>
+            <mxPoint x="1090" y="724"/>
+          </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a16" value="" style="edgeStyle=none;rounded=0;startArrow=none;endArrow=cross;endSize=10;dashed=1;dashPattern=3 5;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1232" y="662" as="sourcePoint"/>
+            <mxPoint x="1232" y="1020" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-a9" value="" style="edgeStyle=none;rounded=0;startArrow=classic;startFill=1;startSize=9;endArrow=classic;endFill=1;endSize=9;strokeColor=#2e9e4f;strokeWidth=4;" edge="1" parent="layer-progress">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="870" y="940" as="sourcePoint"/>
+            <mxPoint x="870" y="1028" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ov-MFA" value="&lt;b&gt;MFA&lt;/b&gt;&lt;br/&gt;on my phone" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="375" y="14" width="230" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-TUNNEL" value="&lt;b&gt;Tailscale&lt;/b&gt;&lt;br/&gt;private tunnel, checks&lt;br/&gt;the device is mine" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="50" y="198" width="230" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-SIGNIN" value="&lt;b&gt;Microsoft Entra&lt;/b&gt;&lt;br/&gt;sign-in: proves who&lt;br/&gt;I am and my role" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="375" y="198" width="230" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door: opens&lt;br/&gt;only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="60" y="460" width="211" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-OAUTH" value="&lt;b&gt;oauth2-proxy&lt;/b&gt;&lt;br/&gt;sign-in checker: is it&lt;br/&gt;the owner role?" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="384" y="460" width="206" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, own account" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="640" y="460" width="177" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-RULES" value="&lt;b&gt;OpenShell supervisor&lt;/b&gt;&lt;br/&gt;&lt;b&gt;(policy enforcement)&lt;/b&gt;&lt;br/&gt;Checks every request the&lt;br/&gt;sandbox makes: where to,&lt;br/&gt;what for, and whether to&lt;br/&gt;allow it. Adds a pass, logs&lt;br/&gt;it, and passes it on" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="949" y="460" width="316" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-KEYS" value="&lt;b&gt;Key store&lt;/b&gt;&lt;br/&gt;kept by the gateway,&lt;br/&gt;never in the VM" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="1345" y="460" width="195" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-CHECK" value="&lt;b&gt;Request checker&lt;/b&gt;&lt;br/&gt;refuses the unknown,&lt;br/&gt;adds the real key" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="1345" y="570" width="195" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-VM" value="&lt;b&gt;Dedicated Podman Linux VM&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:12px'&gt;(rehearsal: 0.1.12 VM passed; 0014 trial pending)&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;verticalAlign=top;spacingTop=4;fontSize=15;" vertex="1" parent="layer-progress">
+          <mxGeometry x="688" y="803" width="362" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-AGENT" value="&lt;b&gt;Agent: Hermes&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:13px'&gt;rehearsal passed.&lt;br/&gt;0014 trial pending&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="698" y="852" width="166" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-STOP" value="&lt;b&gt;Stop script&lt;/b&gt;&lt;br/&gt;ends OpenShell,&lt;br/&gt;the sandbox and&lt;br/&gt;related processes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="545" y="1030" width="205" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
+        </mxCell>
+        <mxCell id="ov-MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) / llama-server,&lt;br/&gt;authenticated inside host" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+          <mxGeometry x="1010" y="1030" width="192" height="102" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

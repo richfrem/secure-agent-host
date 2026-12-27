@@ -4,3 +4,14 @@
 # Before merging one, follow "Updating the agent" in the building-secure-agent-environments skill, references/looking-after.md.
 # Use this image only. The hermes-agent package on PyPI was still an old version (0.19.0) on 2026-12-25.
 FROM nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+
+# Harden workload identity for OpenShell strict admission: non-root UID/GID 1000:1000,
+# workspace-scoped writable directories, and read-only /opt/hermes binaries.
+RUN mkdir -p /sandbox/work /sandbox/hermes-data /home/hermes /tmp/hermes-runtime \
+    && chown -R 1000:1000 /sandbox /home/hermes /tmp/hermes-runtime
+ENV HOME=/home/hermes \
+    HERMES_HOME=/sandbox/hermes-data \
+    HERMES_WRITE_SAFE_ROOT=/sandbox \
+    XDG_RUNTIME_DIR=/tmp/hermes-runtime
+WORKDIR /sandbox/work
+USER 1000:1000

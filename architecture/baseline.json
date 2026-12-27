@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "description": "Machine-readable approved architecture baseline for secure-agent-host. Must remain aligned with architecture/decisions/.",
+  "source_adrs": [
+    "0006",
+    "0012",
+    "0013",
+    "0014",
+    "0015"
+  ],
+  "invariants": {
+    "allow_automatic_fallback": false,
+    "require_authentication": true,
+    "require_local_only_binding": true,
+    "forbid_secret_in_cli_args": true,
+    "forbid_secret_in_sandbox": true,
+    "forbidden_backends": [
+      "ollama"
+    ],
+    "required_accounts_real_host": [
+      "agenthost",
+      "agentguard",
+      "agentrelay",
+      "agentmodel"
+    ]
+  },
+  "backends": {
+    "splash": {
+      "binary": "splash",
+      "env_key": "SPLASH_API_KEY",
+      "ready_path": "/ready",
+      "ready_status": 200,
+      "supports_unix_socket": false,
+      "min_os": "Darwin",
+      "min_apple_silicon_gen": 3,
+      "min_macos_version": "26.4",
+      "approval_adr": "0013,0015"
+    },
+    "llama-server": {
+      "binary": "llama-server",
+      "env_key": "LLAMA_API_KEY",
+      "ready_path": "/health",
+      "ready_status": 200,
+      "supports_unix_socket": true,
+      "supported_os": [
+        "Darwin",
+        "Linux"
+      ],
+      "min_apple_silicon_gen": 1,
+      "approval_adr": "0015"
+    }
+  },
+  "profiles": {
+    "mac-apple-silicon-dev": {
+      "backend": "llama-server",
+      "os": "Darwin",
+      "min_apple_silicon_gen": 1,
+      "require_authentication": true,
+      "allow_automatic_fallback": false,
+      "isolation_tier": "podman-trial",
+      "approval_status": "approved-dev",
+      "approval_adr": "0014,0015",
+      "notes": "Development and integration profile for Apple Silicon hosts (M1+). Never proves Splash or MicroVM isolation."
+    },
+    "mac-m3plus-splash": {
+      "backend": "splash",
+      "os": "Darwin",
+      "min_apple_silicon_gen": 3,
+      "min_macos_version": "26.4",
+      "require_authentication": true,
+      "allow_automatic_fallback": false,
+      "isolation_tier": "podman-trial-until-microvm",
+      "approval_status": "approved-preferred",
+      "approval_adr": "0013,0015",
+      "notes": "Preferred local inference profile for Apple M3+ hosts on macOS 26.4+. Production MicroVM gate remains open per ADR 0014."
+    },
+    "linux-kvm-prod": {
+      "backend": "llama-server",
+      "os": "Linux",
+      "require_authentication": true,
+      "allow_automatic_fallback": false,
+      "isolation_tier": "kvm-microvm",
+      "approval_status": "candidate-unapproved",
+      "approval_adr": "0014,0015",
+      "notes": "Target Linux KVM MicroVM reference profile; requires explicit owner approval before deployment."
+    }
+  }
+}

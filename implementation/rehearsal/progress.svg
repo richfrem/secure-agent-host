@@ -29,10 +29,10 @@
     .box rect { fill: #dbe9f9; stroke: #6a8fb8 }
     #K4 rect, #AGENT rect { fill: #ffffff; stroke: #999999; stroke-dasharray: 4 4 } #K4 text, #AGENT text { fill: #666666 }
     /* STATUS: written by progress.py, don't edit below this line */
-    #K1 rect, #VM rect, #GATE rect, #MODEL rect, #CHECK rect, #SIGNIN rect, #MFA rect, #WORK rect, #NGINX rect, #OAUTH rect, #TUNNEL rect, #STOP rect, #RULES rect, #KEYS rect, #AGENT rect { fill: #2e9e4f; stroke: #1b6b33 }
-    #K1 text, #VM text, #GATE text, #MODEL text, #CHECK text, #SIGNIN text, #MFA text, #WORK text, #NGINX text, #OAUTH text, #TUNNEL text, #STOP text, #RULES text, #KEYS text, #AGENT text { fill: #ffffff }
-    #K2 rect { fill: #ffd966; stroke: #b38f00 }
-    #K2 text { fill: #222222 }
+    #K1 rect, #VM rect, #GATE rect, #CHECK rect, #SIGNIN rect, #MFA rect, #WORK rect, #NGINX rect, #OAUTH rect, #TUNNEL rect, #STOP rect, #RULES rect, #KEYS rect { fill: #2e9e4f; stroke: #1b6b33 }
+    #K1 text, #VM text, #GATE text, #CHECK text, #SIGNIN text, #MFA text, #WORK text, #NGINX text, #OAUTH text, #TUNNEL text, #STOP text, #RULES text, #KEYS text { fill: #ffffff }
+    #K2 rect, #MODEL rect, #AGENT rect { fill: #ffd966; stroke: #b38f00 }
+    #K2 text, #MODEL text, #AGENT text { fill: #222222 }
     #K3 rect { fill: #e6e6e6; stroke: #999999 }
     #K3 text { fill: #222222 }
     #K5 rect { fill: #c0392b; stroke: #7b241c }
@@ -251,8 +251,8 @@
   <g id="MODEL" class="box">
     <rect x="1010" y="1030" width="192" height="102" rx="4"/>
     <text class="name" x="1106" y="1066">Local model</text>
-    <text x="1106" y="1090">tiny Qwen,</text>
-    <text x="1106" y="1112">answers the agent</text>
+    <text x="1106" y="1090">Splash (M3+) / llama-server,</text>
+    <text x="1106" y="1112">authenticated inside host</text>
   </g>
   <g class="area"><circle cx="1198" cy="1034" r="13"/><text x="1198" y="1040">A</text></g>
   <g id="REST" class="box">

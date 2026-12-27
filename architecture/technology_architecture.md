@@ -18,7 +18,7 @@ All the VMs:
 
 [Diagram source](diagrams/technology_topology.mermaid)
 
-**OpenShell hosts the agent.** It runs in a separate macOS account that isn't an administrator, and starts a small Linux VM with Hermes inside. The local model runs on the Mac, outside the VM, in a model server called Splash. A model server is the program that loads a model file and answers requests for it, as Ollama does.
+**OpenShell hosts the agent.** It runs in a separate macOS account that isn't an administrator, and starts a small Linux VM with Hermes inside. The local model runs on the host, outside the VM, in an approved authenticated model server selected by host capability profile ([0015](decisions/0015-authenticated-inference-profiles.md)): **Splash** on Apple M3+ Macs, or **`llama-server`** (`llama.cpp`) on earlier Apple Silicon Macs (dev) and Linux hosts. Plain Ollama is not approved.
 
 **The chat VM** is for using the model without the agent. It holds only a chat page, and can reach only the request checker ([0011](decisions/0011-two-ways-to-the-model.md)). Whether the gateway can show me a page from inside a VM must be proven first *(spike)*.
 

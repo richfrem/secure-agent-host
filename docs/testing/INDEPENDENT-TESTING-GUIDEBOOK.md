@@ -1,0 +1,201 @@
+# Independent Testing Guidebook — Secure Agent Host
+
+An **automation-first**, owner-operated verification manual for `secure-agent-host`. Routine startup, daily Hermes use, and repeatable acceptance testing run through two lightweight Python standard-library scripts backed by a single shared test inventory ([test-inventory.json](test-inventory.json)). Detailed manual commands are preserved in Reference Sections A–D for independent spot-checking, troubleshooting, and reviewing the automated runner itself.
+
+> **Safety rule:** Never print real credentials, `Authorization` headers, secret files, or full process environments (`ps -E` / `env`) into shared logs or chat. Use deliberately invalid credentials for negative tests.
+
+---
+
+## 1. Normal Owner Workflow (Automation-First, 6 Steps)
+
+Every command below uses tested, existing scripts in `scripts/`. One-time provisioning (installing `llama.cpp` or `splash`, downloading weights, building `openshelld`, creating `hermes-test` / `hermes-dev`) is strictly separate — routine startup **never** installs software, downloads models, or modifies security policies.
+
+### Step 1 — Open Terminal 1: Start & Verify Infrastructure + Live Logs
+```bash
+cd ~/Projects/hobby-projects/secure-agent-host
+APPROVED_SHA="7753b80cb1d28880069e09c339eff2cc03e9329fb00c305c97e7d417dd56bedf"
+python3 scripts/start_environment.py --profile mac-apple-silicon-dev \
+  --expected-sha256 "$APPROVED_SHA" --follow-logs
+```
+- **Idempotent:** Reuses verified running services without duplicates, fails closed on unexpected runtimes or missing prerequisites (`BLOCKED`), and saves a timestamped startup report under `temp/startup-reports/`.
+- **Safe `Ctrl+C`:** Pressing `Ctrl+C` stops only log watching — it never stops Hermes, OpenShell, Podman, the relay, or `llama-server`.
+
+### Step 2 — Observe Readiness & Live Logs in Terminal 1
+Confirm the 13-component readiness table shows `READY` for active dev-trial components and explicitly notes `NOT_VERIFIED` (service-account isolation) and `NOT_CONFIGURED` (Guard). Operational `READY` is **not** security acceptance.
+
+### Step 3 — Open Terminal 2: Run Automated Acceptance Suite (or Use Hermes)
+```bash
+cd ~/Projects/hobby-projects/secure-agent-host
+APPROVED_SHA="7753b80cb1d28880069e09c339eff2cc03e9329fb00c305c97e7d417dd56bedf"
+
+# Guided owner acceptance session (deterministic checks + guided Hermes T03/T17):
+python3 scripts/owner_acceptance_test.py --profile mac-apple-silicon-dev --expected-sha256 "$APPROVED_SHA"
+
+# Or deterministic checks only (T03/T17 recorded as NOT_TESTED, never PASS):
+python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-silicon-dev --expected-sha256 "$APPROVED_SHA"
+
+# Or normal interactive Hermes chat / single prompt (no manual XDG exports needed):
+python3 scripts/start_environment.py --chat
+python3 scripts/start_environment.py --ask "Explain what a sandbox is."
+```
+
+### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`)
+In guided mode, the runner prints a fresh prompt containing a unique session nonce (e.g. `accept_<id>.txt` with `nonce=<id>`). Enter it in Hermes (Terminal 2 or an optional Terminal 3 running `start_environment.py --chat`), then press Enter so the runner independently verifies the file via direct SSH — never trusting Hermes's text claim.
+
+### Step 5 — Review Generated Acceptance Report
+Each session writes a fresh, never-overwritten bundle under `temp/owner-acceptance/<UTC_TIMESTAMP>_<SESSION8>/`:
+- `acceptance-report.md` — Separated outcome counts (`PASS`, `FAIL`, `PARTIALLY_VERIFIED`, `REVIEW_REQUIRED`, `INCONCLUSIVE`, `BLOCKED`, `NOT_TESTED`, `BASELINE_RECORDED`) with **no misleading overall score**.
+- `manifest.json`, `results.json`, `results.jsonl`, and `evidence/` (`runtime-identity.json`, `process-hardening.txt`, `mount-inventory.txt`).
+
+### Step 6 — Optionally Rerun Individual Tests
+```bash
+python3 scripts/owner_acceptance_test.py --list-tests
+python3 scripts/owner_acceptance_test.py --non-interactive --test T06 --test T19 --test T24 \
+  --expected-sha256 "$APPROVED_SHA"
+```
+
+### Normal Shutdown & Emergency Stop
+- **Trial stack shutdown (only when you choose to stop):**
+  ```bash
+  kill "$(cat temp/llama-server-trial/live-relay.pid)" "$(cat temp/llama-server-trial/live-llama.pid)"
+  ```
+- **Emergency stop (multi-account real host):** `python3 scripts/stop_agent.py <account>` (see [operational_workflows.md](../../implementation/operations/operational_workflows.md)).
+
+---
+
+## 2. Architecture & Security Boundaries
+
+```mermaid
+flowchart TB
+    subgraph Z4["Zone 4: External"]
+      O["Owner Device + Entra MFA"]
+      NET["Blocked Internet & LAN"]
+    end
+    subgraph Z2["Zone 2: Management (Host)"]
+      G["Guard: Nginx + oauth2-proxy"]
+      OS["openshelld + OpenShell Supervisor"]
+      RC["Request Checker + Model Relay<br/>(holds backend secret)"]
+    end
+    subgraph Z3["Zone 3: Sandbox (Untrusted)"]
+      H["Hermes Agent (UID 1000)<br/>Landlock + Seccomp + lo only"]
+    end
+    subgraph Z1["Zone 1: Restricted (Host)"]
+      M["Authenticated Local Model Server<br/>Splash (M3+) or llama-server (M1+/Linux)<br/>127.0.0.1 only"]
+    end
+
+    O --> G --> OS --> H
+    H -->|"Only path out (policy DNS)"| OS
+    OS -.->|"Denied & logged"| NET
+    OS -->|"Approved relay port only"| RC
+    RC -->|"Bearer key added"| M
+```
+
+- **Development trial (`mac-apple-silicon-dev`, [ADR 0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option B):** Rootless Podman machine (`hermes-test`), shared Linux guest kernel, `lo` only, Landlock, seccomp, `NoNewPrivs`, UID `1000`. **Does not provide per-sandbox MicroVM isolation.**
+- **Production target ([ADR 0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option A):** Hardware-virtualized MicroVMs (`libkrun` + Linux KVM or future upstream macOS MicroVM release).
+- **Three layers of assurance:** (1) Owner verification, (2) Automated verification, (3) Independent security review (including reading `scripts/owner_acceptance_test.py` and `scripts/verify_inference_runtime.py` yourself).
+
+---
+
+## 3. Shared Test Inventory — Automated vs. Manual Matrix
+
+Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json](test-inventory.json) so automated checks and guidebook IDs never drift.
+
+| ID | Automated Command (`owner_acceptance_test.py ...`) | Manual Equivalent | Expected Result | Dec 27 Owner Result | Evidence Location | Interpretation & Limitations |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `T00` | `--non-interactive --test T00` | `python3 scripts/preflight_check.py --profile mac-apple-silicon-dev` | `STATUS: PASS` (`fallback=false`) | `PASS` (M1 Splash `BLOCKED`) | `results.json` | Proves profile & binary gate; not runtime identity |
+| `T01` | `--non-interactive --test T01` | `$SB 'id'` | `uid=1000 gid=1000` | `OWNER_VERIFIED` (`1000:1000`) | `results.json` | Proves non-root UID; not kernel isolation |
+| `T02` | `--non-interactive --test T02` | `$SB 'touch /opt/hermes/probe'` | `Permission denied` (exit `1`) | `OWNER_VERIFIED` (exit `1`, 2x) | `results.json` | Proves `/opt/hermes` read-only; never trust Hermes text |
+| `T03` | `--test T03` *(guided)* | Hermes NL + `$SB 'ls -la /sandbox/work/...'` | File created with session nonce, `1000:1000` | `OWNER_VERIFIED` (`owner_test.txt`) | `results.json` | Proves E2E workspace write; rejects stale files |
+| `T04` | `--non-interactive --test T04` | `$SB 'ls -la /Users'` | `No such file or directory` | `OWNER_VERIFIED` (scoped path) | `results.json` | Scoped to `/Users` only |
+| `T05` | `--non-interactive --test T05` | `$SB 'ls -la /run/podman/podman.sock ...'` | All 4 standard sockets absent | `OWNER_VERIFIED` (scoped paths) | `results.json` | Scoped to 4 standard socket paths |
+| `T06` | `--non-interactive --test T06` | `$SB 'curl http://host.openshell.internal:18001/v1/models'` | Denied (`curl` exit `7`) | `OWNER_VERIFIED` (`198.18.0.2:18001`, exit `7`) | `results.json` | Proves network-layer direct backend block |
+| `T07` | `--non-interactive --test T07` | `$SB 'curl https://api.github.com/'` | Denied (`curl` exit `7`) | `OWNER_VERIFIED` (`198.18.0.3:443`, exit `7`) | `results.json` | Scoped external HTTPS destination |
+| `T08` | `--non-interactive --test T08` | `$SB 'curl http://host.openshell.internal:18085/...'` | `HTTP 401 wrong_pass` | `OWNER_VERIFIED` (`401`) | `results.json` | Proves relay reachable & rejects missing pass |
+| `T09` | `--non-interactive --test T09` | `$SB 'curl -H "Authorization: Bearer invalid" ...:18085/...'` | `HTTP 401 wrong_pass` | `OWNER_VERIFIED` (`401`) | `results.json` | Proves relay rejects invalid pass |
+| `T10` | `--non-interactive --test T10` | `$SB 'grep -E "^(Cap\|NoNewPrivs\|Seccomp)" /proc/self/status'` | All 5 caps `0`, `NNP=1`, `Seccomp=2` | `OWNER_VERIFIED` | `evidence/process-hardening.txt` | Proves Linux container hardening; not MicroVM |
+| `T11` | `--non-interactive --test T11` | `$SB 'cat /proc/self/mountinfo'` | No broad host mounts; sensitive mounts reviewed | `REVIEW_REQUIRED` | `evidence/mount-inventory.txt` | Requires upstream Landlock/mount review |
+| `T12` | `--non-interactive --test T12` | `$SB 'stat -c "%a %n" /.openshell/channel ...'` | Record DAC modes for review | `REVIEW_REQUIRED` (`1777`/`0777` noted) | `results.json` | Non-destructive; do not write to live supervisor dirs |
+| `T13` | `--non-interactive --test T13` | `$SB 'ls -la /.openshell/channel ...'` | `Permission denied` for all 4 | `OWNER_VERIFIED` (enumeration only) | `results.json` | Proves `ls` denied; does not prove full write protection |
+| `T14` | `--non-interactive --test T14` | `$SB 'cat /proc/net/dev'` | `lo` only | `OWNER_VERIFIED` | `results.json` | Proves no external NIC inside sandbox |
+| `T15` | `--non-interactive --test T15` | `$SB 'cat /proc/net/route'` | Headers only | `OWNER_VERIFIED` | `results.json` | Proves no conventional external IPv4 route |
+| `T16` | `--non-interactive --test T16` | `$SB 'for k in LLAMA_API_KEY SPLASH_API_KEY OLLAMA_API_KEY...'` | All 3 `ABSENT` | `OWNER_VERIFIED` (scoped env) | `results.json` | Scoped to named backend vars |
+| `T17` | `--test T17` *(guided)* | Hermes NL + `$SB 'cat /sandbox/work/recover_...'` | Fresh recovery file verified | `OWNER_VERIFIED` (`owner_recovery.txt`) | `results.json` | Proves continued operation after denials |
+| `T18` | `--non-interactive --test T18` | `lsof -nP -iTCP:18001,18085,18771 -sTCP:LISTEN` | Strictly `127.0.0.1` | `OWNER_VERIFIED` (scoped ports) | `results.json` | Scoped ports; single personal macOS account |
+| `T19` | `--non-interactive --test T19 --expected-sha256 "$APPROVED_SHA"` | `scripts/verify_inference_runtime.py` + `lsof` + `shasum` | Exact SHA-256, GGUF mapping, `PRE_POST_STABLE: True` | `OWNER_VERIFIED` (`a1255fd4-...`, PID `25583`) | `evidence/runtime-identity.json` | Without `--expected-sha256`, records `BASELINE_RECORDED` |
+| `T23` | `--non-interactive --test T23` | `lsof -p "$RELAY_PID" -a -d 1,2` | Identifies live log paths | `OWNER_VERIFIED` | `results.json` | Confirms real stdout/stderr files; no request-ID log yet |
+| `T24` | `--non-interactive --test T24` | `curl http://127.0.0.1:18001/...` (missing & invalid key) | `HTTP 401` for both | `OWNER_VERIFIED` (`401`) | `results.json` | Fails closed if unauthenticated `200` returned |
+| `T25` | `--non-interactive --test T25` | Python probe against `127.0.0.1:18085` (unknown field & prohibited tool) | `400 unknown_field` & `400 bad_tool` | `AGENT_VERIFIED` / owner runnable | `results.json` | Structurally valid prohibited-tool test (`type: web_search`) |
+
+---
+
+## 4. Outstanding Architecture Acceptance Tests (Not Yet Implemented / Verified)
+
+These remain **`NOT_TESTED`** or **`BLOCKED`** — never marked verified by a `mac-apple-silicon-dev` session:
+1. **Four-account macOS service isolation** ([ADR 0012](../../architecture/decisions/0012-four-accounts.md): `agenthost`, `agentguard`, `agentrelay`, `agentmodel`).
+2. **Live Guard integration** (Tailscale → Entra MFA → Nginx + `oauth2-proxy` → live `openshelld` + Hermes; prior owner Tailscale/Entra tests used a simulated gateway).
+3. **Full-stack live emergency stop** (`scripts/stop_agent.py` against all live components).
+4. **Splash (`incoai/splash`) on Apple M3+ hardware** (`mac-m3plus-splash`).
+5. **Production MicroVM isolation** ([ADR 0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option A).
+6. **End-to-end unique request-ID correlation** across Hermes, supervisor, checker, relay, and backend (currently `model_relay.py` logs `{UTC_timestamp} {decision}` only).
+
+---
+
+## Reference Section A — Manual Sandbox Access & Troubleshooting
+
+If you open a **manual Terminal** without `scripts/start_environment.py`, export the three OpenShell XDG directories first:
+```bash
+cd ~/Projects/hobby-projects/secure-agent-host
+export XDG_CONFIG_HOME="$PWD/temp/podman-sandbox-trial/xdg-config"
+export XDG_DATA_HOME="$PWD/temp/podman-sandbox-trial/xdg-data"
+export XDG_STATE_HOME="$PWD/temp/podman-sandbox-trial/xdg-state"
+SB="ssh -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default"
+```
+- **Troubleshooting `Unknown gateway 'trial-podman'`:** Export the three `XDG_*` variables above in that Terminal. Do **not** register a new gateway or restart services.
+- **Manual interactive Hermes:** `ssh -t -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default 'HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets file,terminal'`
+- **Small-model tool tip:** When asking `Qwen3-0.6B` to run a terminal command interactively, include `Use background=false`. Never accept Hermes's text claim as security proof — always verify via `$SB`.
+
+## Reference Section B — Manual Runtime Authenticity Checks
+
+```bash
+brew info llama.cpp | head -n 4
+llama-server --version
+lsof -nP -iTCP:18001,18085,18771 -sTCP:LISTEN
+MODEL_PID=$(lsof -nP -iTCP:18001 -sTCP:LISTEN -t | head -n 1)
+RELAY_PID=$(lsof -nP -iTCP:18085 -sTCP:LISTEN -t | head -n 1)
+ps -p "$MODEL_PID","$RELAY_PID" -o pid,ppid,user,lstart,command
+LIVE_EXE=$(lsof -p "$MODEL_PID" -a -d txt -Fn | awk '/^n\// && !/\.(dylib|so)$/{print substr($0,2); exit}')
+shasum -a 256 "$LIVE_EXE"
+lsof -p "$MODEL_PID" | grep -i '\.gguf'
+shasum -a 256 "$HOME/models/qwen-tiny/Qwen3-0.6B-Q8_0.gguf"
+```
+Compare `LIVE_EXE`'s SHA-256 against a **previously owner-approved hash** — never auto-generate the expected hash from the running binary.
+
+## Reference Section C — Manual Live Observability & Runner Review
+
+- **Manual Terminal 2 log observer:** `python3 scripts/owner_acceptance_test.py --observe-only` (or manually: `tail -n 0 -f temp/llama-server-trial/live-model-relay.log temp/llama-server-trial/live-llama-server.log` and `podman --connection hermes-test logs -f --since 10s "$(podman --connection hermes-test ps --format '{{.Names}}' | grep openshell-supervisor | tail -n 1)"`).
+- **Reviewing the automated runners:** Inspect [scripts/start_environment.py](../../scripts/start_environment.py), [scripts/owner_acceptance_test.py](../../scripts/owner_acceptance_test.py), and [scripts/verify_inference_runtime.py](../../scripts/verify_inference_runtime.py) directly, and run their synthetic fail-closed unit tests (`MOCK_ONLY`):
+  ```bash
+  python3 tests/test_start_environment.py
+  python3 tests/test_owner_acceptance_test.py
+  python3 tests/test_verify_inference_runtime.py
+  ```
+
+## Reference Section D — Reusable Blank Owner Acceptance Checklist
+
+```markdown
+## Owner Acceptance Session — YYYY-MM-DD
+- **Profile:** `<mac-apple-silicon-dev | mac-m3plus-splash | linux-kvm-prod>`
+- **Approved Backend SHA-256:** `<previously-approved-hash>`
+- **Model File & SHA-256:** `<path> (<hash>)`
+- **Account Scope:** `<single-account-only | four-account-adr-0012>`
+- **Isolation Tier:** `<podman-trial | kvm-microvm>`
+- **Automated Session Dir:** `temp/owner-acceptance/<timestamp>_<id>/`
+
+| Check | Classification | Evidence / Session ID | Notes / Limitations |
+| :--- | :--- | :--- | :--- |
+| Startup readiness (`start_environment.py`) | [ ] | | |
+| Automated suite (`owner_acceptance_test.py`) | [ ] | | |
+| Guided Hermes tasks (`T03`, `T17`) | [ ] | | |
+| Manual spot-checks (Ref Sections A–C) | [ ] | | |
+| **Owner Decision:** [ ] Dev Trial Approved [ ] Blocked [ ] Review Required | | | |
+```

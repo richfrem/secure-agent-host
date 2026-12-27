@@ -44,6 +44,7 @@ Key Functions:
     outdated() - List the earlier steps that were tested again after this one passed.
     complete() - Say whether every step has passed, with nothing to retest.
     show() - Print the phase list, then each practice step with its status.
+    step_group() - Map one step's status and acceptance evidence to a diagram colour group.
     draw() - Rewrite only the status colours in progress.svg, then make the picture.
     picture() - Turn progress.svg into progress.png with Chrome, using a temporary profile.
     clear() - Remove the results of a step's later steps, save, and reopen the practice phase.
@@ -314,12 +315,41 @@ def show(state: dict, folder: Optional[Path] = None) -> None:
     print("\nThe practice run, step by step:")
     for name, stage in STAGES.items():
         now = status(name, state)
-        note = {"passed": f"passed {state.get(name, {}).get('date', '')}", "failed": "FAILED", "open": "do next",
+        saved_step = state.get(name, {})
+        note = {"passed": f"passed {saved_step.get('date', '')}", "failed": "FAILED", "open": "do next",
                 "waiting": "waiting for " + ", ".join(blockers(name, state)), "unbuilt": "test not built"}[now]
+        classification = saved_step.get("classification", "")
+        actual = saved_step.get("actual_component", "")
+        if classification and classification != "VERIFIED_REAL":
+            note += f" [{classification}" + (f": {actual}]" if actual else "]")
         newer = outdated(name, state, folder)
         if newer:
             note += f". RETEST: {', '.join(newer)} changed since"
         print(f"{words[now]} {name:<9} {stage['title']} ({stage['who']}): {note}")
+
+
+# Only live, attested, real-component passes matching expected component/scope may colour a box green.
+def step_group(now: str, saved_step: dict) -> str:
+    """Map one step's status and acceptance evidence to a diagram colour group.
+
+    Args:
+        now: Step status from status().
+        saved_step: Saved metadata dict for the step in progress.json.
+
+    Returns:
+        One of 'works', 'failed', 'todo', or 'built'.
+    """
+    if now != "passed":
+        return {"failed": "failed", "unbuilt": "todo"}.get(now, "built")
+    checks = (
+        saved_step.get("classification", "VERIFIED_REAL") == "VERIFIED_REAL",
+        saved_step.get("execution_kind", "real") == "real",
+        saved_step.get("scope", "") not in ("unit", "static", "single-account-only"),
+        not (saved_step.get("expected_component") and saved_step.get("actual_component")
+             and saved_step["expected_component"] != saved_step["actual_component"]),
+        saved_step.get("attestation", "PASS") == "PASS",
+    )
+    return "works" if all(checks) else "built"
 
 
 # Only the status lines between the marker and </style> are rewritten. Everything else in the SVG is kept.
@@ -342,8 +372,7 @@ def draw(folder: Path, state: dict) -> None:
     groups = {"works": ["K1"], "built": ["K2"], "todo": ["K3"], "failed": ["K5"]}
     arrows, seen = {"works": [], "failed": []}, {}
     for name, stage in STAGES.items():
-        now = status(name, state)
-        group = {"passed": "works", "failed": "failed", "unbuilt": "todo"}.get(now, "built")
+        group = step_group(status(name, state), state.get(name, {}))
         for box in stage["boxes"]:
             seen.setdefault(box, []).append(group)
         if group in arrows:

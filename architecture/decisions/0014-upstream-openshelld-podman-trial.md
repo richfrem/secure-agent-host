@@ -39,8 +39,24 @@ The project needs to move off the legacy `v0.1.12` three-binary download without
 - Published release artifacts on `ai-openshell/desktop` (matching stable `ai-openshell/openshell` tags).
 - Upstream macOS `libkrun` MicroVM driver build and packaging (if Apple Silicon MicroVM hosting is desired later).
 - Stable `ai-openshell/packages` release (beyond the current `prereleases` tag).
+- **`driver-podman` macOS mount-free support:** `openshelld` `v0.1.14-pre.2` removed `sandbox_runtime_image` and requires `sandbox_runtime_path` (copied under `$XDG_DATA_HOME/openshell/podman-sandbox/`) to be bind-mountable by Podman. A mount-free Podman VM (`NO_HOST_MOUNTS`) fails `CreateSandbox` with `statfs ...: no such file or directory`, whereas the default Podman VM mounts `/Users`, `/private`, and `/var/folders` read-write via `virtiofs`.
 - Upstream advisory metadata (`first_patched_version`) for `GHSA-g344-x5pr-jph6` and `GHSA-3wpq-8cfx-pc7f` (both still report `null` despite strict-parsing fixes in `v0.1.13`/`v0.1.14`).
 - Validated Homebrew tap URL (`install.sh` references a missing `nvidia/openshell` tap).
+
+## Narrow trial exception: `sandbox_runtime_path` staging mount
+
+For the Apple Silicon `openshelld` Podman integration trial (`hermes-test`), **one** narrow read-only `virtiofs` mount is approved strictly for `openshell-sandbox` staging:
+
+- Host path: `/private/tmp/oshell-stage/xdg-data` (dedicated empty staging directory, outside `/Users`)
+- Mounted into `hermes-test` at `/tmp/oshell-stage/xdg-data` with **`ro,context=system_u:object_r:container_file_t:s0`** (verified write-denied inside the VM, and mounted **`RW=false`** inside the sandbox at `/opt/openshell/bin/openshell-sandbox`)
+- Artifact provenance: exact commit-matched `openshell-sandbox` extracted from `quay.io/ai-openshell/sandbox:a1efbb3839b857683b4602704b532e02757537a5` (`sha256:eb56d08e1f367390e538bacb73b826c67b2750345f2193136b55924725f8f69a`, mode `0555`)
+- **General prohibition unchanged:** `/Users`, `/private`, `/var/folders`, personal files, and credentials remain **unmounted** and forbidden.
+
+## Observed upstream image findings (`nousresearch/hermes-agent:v1.1.1`)
+
+- Runs as **UID/GID 0 (root)** by default → rejected fail-closed by `openshelld` (`workload identity must not contain UID or GID zero`).
+- Declares an anonymous **`VOLUME /opt/data`** → rejected fail-closed by `openshelld` (`external resource not admitted by required labels`).
+- Both must be fixed in our derived `agent/Containerfile` (non-root user + no unlabelled anonymous volume) without weakening `openshelld`'s admission checks.
 
 ## Mandatory production acceptance gates
 

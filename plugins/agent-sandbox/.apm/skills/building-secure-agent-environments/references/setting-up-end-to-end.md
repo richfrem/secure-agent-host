@@ -104,7 +104,8 @@ A new Mac is protected first, so this order differs a little from the list in `p
    | Needed for | Program |
    | :--- | :--- |
    | Everything | Python 3, git, Homebrew |
-   | The practice models | Ollama |
+   | Authenticated local model server (ADR 0015) | **Splash** on Apple M3+ Macs (`mac-m3plus-splash`), or **`llama-server`** (`llama.cpp`) on earlier Apple Silicon Macs (`mac-apple-silicon-dev`). Plain Ollama is **not** approved for authenticated profiles; verify with `python3 scripts/preflight_check.py --profile <NAME>` |
+   | Legacy rehearsal scripts only (pre-ADR 0015) | Ollama (rehearsal-only; never counts as Splash or ADR 0013 verification) |
    | The practice Guard | Nginx, and oauth2-proxy, which its test offers to download |
    | The progress picture and the sign-in tests | Google Chrome |
    | The tunnel test | Tailscale, on the Mac and a phone |

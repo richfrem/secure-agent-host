@@ -3,7 +3,10 @@
     "result": "passed",
     "date": "2026-12-26 20:22",
     "computer": "2a3b601f250f",
-    "version": "654b91080d60"
+    "version": "654b91080d60",
+    "expected_component": "splash",
+    "actual_component": "ollama",
+    "classification": "PARTIALLY_VERIFIED"
   },
   "checker": {
     "result": "passed",
@@ -45,7 +48,10 @@
     "result": "passed",
     "date": "2026-12-26 20:24",
     "computer": "2a3b601f250f",
-    "version": "6f97d28153a4"
+    "version": "6f97d28153a4",
+    "expected_component": "splash",
+    "actual_component": "ollama",
+    "classification": "PARTIALLY_VERIFIED"
   },
   "join1": {
     "result": "passed",
@@ -81,7 +87,10 @@
     "result": "passed",
     "date": "2026-12-26 20:31",
     "computer": "2a3b601f250f",
-    "version": "e2521143de38"
+    "version": "e2521143de38",
+    "expected_component": "splash",
+    "actual_component": "ollama",
+    "classification": "PARTIALLY_VERIFIED"
   },
   "signin": {
     "result": "passed",

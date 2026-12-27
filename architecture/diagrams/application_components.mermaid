@@ -25,7 +25,7 @@ flowchart TB
       C2["Chat page<br/>use the model without<br/>the agent (spike)"]
     end
     subgraph OWN["Zone 1: Restricted"]
-      M["Local model,<br/>run by Splash<br/>protected"]
+      M["Local model,<br/>Splash (M3+) or llama-server (M1+/Linux)<br/>authenticated &amp; protected"]
     end
   end
   G -->|"signed-in owner only"| W
