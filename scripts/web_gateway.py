@@ -240,21 +240,22 @@ def parse_ddg_results(raw_html: str, limit: int = 5) -> list[dict[str, str]]:
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """HTTPSConnection pinned to a pre-validated public IP with TLS SNI verification."""
 
-    def __init__(self, hostname: str, pinned_ip: str, timeout: float) -> None:
+    def __init__(self, sni_host: str, pinned_ip: str, timeout: float) -> None:
         """Initialize pinned HTTPS connection to port 443.
 
         Args:
-            hostname: Validated public hostname for TLS SNI and Host header.
+            sni_host: Validated public hostname for TLS SNI and Host header.
             pinned_ip: Pre-validated public IP address string.
             timeout: Socket timeout in seconds.
         """
-        super().__init__(hostname, 443, timeout=timeout, context=ssl.create_default_context())
+        super().__init__(pinned_ip, 443, timeout=timeout, context=ssl.create_default_context())
+        self._sni_host = sni_host
         self._pinned_ip = pinned_ip
 
     def connect(self) -> None:
         """Open TCP directly to the validated public IP and wrap with TLS SNI."""
         raw = socket.create_connection((self._pinned_ip, 443), self.timeout)
-        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self._sni_host)
 
 
 # Re-validates every redirect target against validate_public_url to stop redirect SSRF.
@@ -284,11 +285,13 @@ def safe_fetch(
             status, loc, body = opener_fn(req)
         else:
             parsed = urllib.parse.urlsplit(current)
-            pinned_ip = str(ipaddress.ip_address(ips[0]))
-            req_path = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
-            conn = _PinnedHTTPSConnection(parsed.hostname or "", pinned_ip, FETCH_TIMEOUT)
+            pinned_ip = str(ipaddress.ip_address(ipaddress.ip_address(ips[0]).packed))
+            hostname = (parsed.hostname or "").replace("\r", "").replace("\n", "")
+            raw_path = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+            req_path = "/" + raw_path.lstrip("/")
+            conn = _PinnedHTTPSConnection(hostname, pinned_ip, FETCH_TIMEOUT)
             try:
-                conn.request("GET", req_path, headers=headers)
+                conn.request("GET", req_path, headers={**headers, "Host": hostname})
                 resp = conn.getresponse()
                 status, loc, body = resp.status, resp.getheader("Location", ""), resp.read(MAX_RAW_BYTES + 1)
             except (OSError, http.client.HTTPException) as err:
