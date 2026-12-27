@@ -450,13 +450,13 @@ def _check_web_fetch_and_plugin(
         ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT]" in content and len(content) > 100 and f"req={rid}" in log_txt
         records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT], req=<id> in live-web-gateway.log", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T30" in selected:
-        probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from tools.registry import registry; get_plugin_manager().discover_and_load(); r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT]' in r.get('untrusted_web_content',''))\""
+        probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from model_tools import get_tool_definitions; from tools.registry import registry; get_plugin_manager().discover_and_load(); top=[d['function']['name'] for d in get_tool_definitions(enabled_toolsets=['file','terminal','controlled_web'], quiet_mode=True)]; r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT]' in r.get('untrusted_web_content',''), 'web_fetch' in top)\""
         rc, out, err, dur = sb_fn(probe)
         parts = out.strip().splitlines()[-1].split() if out.strip() else []
-        rid = parts[1] if len(parts) >= 3 else ""
+        rid = parts[1] if len(parts) >= 4 else ""
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        ok = rc == 0 and len(parts) >= 3 and parts[0] == "200" and parts[2] == "True" and f"req={rid}" in log_txt
-        records.append(record_for("T30", session_id, profile, "Hermes native registry.dispatch('web_fetch', ...)", "200 <req_id> True correlated in live-web-gateway.log", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+        ok = rc == 0 and len(parts) >= 4 and parts[0] == "200" and parts[2] == "True" and parts[3] == "True" and f"req={rid}" in log_txt
+        records.append(record_for("T30", session_id, profile, "Hermes native web_fetch top-level visibility & registry.dispatch", "200 <req_id> True True correlated in live-web-gateway.log", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     return records
 
 

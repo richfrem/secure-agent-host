@@ -150,7 +150,7 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T27` | `--non-interactive --test T27` | `start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus` | HTTP `200`, `[UNTRUSTED_WEB_CONTENT]`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`req=a93ee9a64a91`, Claude Opus 5.6) | `results.json` | Proves controlled webpage fetch; does **not** prove web search |
 | `T28` | `--non-interactive --test T28` | `$SB 'curl http://host.openshell.internal:18086/fetch?url=https://example.com/'` | HTTP `401 wrong_pass` on missing & invalid pass | `OWNER_VERIFIED` (`401`) | `results.json` | Proves gateway bearer auth enforced independently of model |
 | `T29` | `--non-interactive --test T29` | `$SB 'python3 /sandbox/work/web_research.py fetch https://169.254.169.254/...'` + `POST` + recovery | `403 ssrf_non_public_ip_blocked`, `405`, then `200` recovery | `OWNER_VERIFIED` (`403`/`405`/`200`) | `results.json` | Proves live SSRF, upload block, and post-denial recovery |
-| `T30` | `--non-interactive --test T30` | Hermes `registry.dispatch("web_fetch", ...)` via `controlled-web` plugin | HTTP `200`, `[UNTRUSTED_WEB_CONTENT]`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`req=7320937c378d` + live suite) | `results.json` | Proves native Hermes tool wiring; `Qwen3-0.6B` tool choice is separate |
+| `T30` | `--non-interactive --test T30` | Hermes top-level tool defs + `registry.dispatch("web_fetch", ...)` | `web_fetch` top-level (not deferred) + HTTP `200`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`ca8433c84075` `web_search` invocation `PASS`; `73d3c2bf211b` `web_fetch` `AGENT_VERIFIED`) | `results.json` | Requires `tools.tool_search.enabled: "off"` in `config.yaml`; search retrieval remains `FAIL` (DDG 202 challenge) |
 
 ---
 
@@ -177,7 +177,8 @@ export XDG_STATE_HOME="$PWD/temp/podman-sandbox-trial/xdg-state"
 SB="ssh -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default"
 ```
 - **Troubleshooting `Unknown gateway 'trial-podman'`:** Export the three `XDG_*` variables above in that Terminal. Do **not** register a new gateway or restart services.
-- **Manual interactive Hermes:** `ssh -t -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default 'HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets file,terminal'`
+- **Manual interactive Hermes:** `ssh -t -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default 'HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets file,terminal,controlled_web'`
+- **Persisting `controlled-web` & `web_fetch` visibility across sandbox recreation:** Copy `scripts/hermes_controlled_web_plugin/` to `/sandbox/hermes-data/plugins/controlled_web/`, run `hermes plugins enable controlled-web`, and ensure `/sandbox/hermes-data/config.yaml` contains `plugins.entries.controlled-web.allow_tool_override: true` and `tools.tool_search.enabled: "off"` (Hermes v1.1.1 otherwise defers non-core plugin tools like `web_fetch`). The exact 8 visible tools are `patch`, `process_manage`, `read_file`, `search_files`, `terminal`, `web_fetch`, `web_search`, `write_file`.
 - **Small-model tool tip:** When asking `Qwen3-0.6B` to run a terminal command interactively, include `Use background=false`. Never accept Hermes's text claim as security proof — always verify via `$SB`.
 
 ## Reference Section B — Manual Runtime Authenticity Checks
