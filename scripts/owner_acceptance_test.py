@@ -356,6 +356,20 @@ def run_sandbox_checks(
     if "T12" in selected:
         rc, out, err, dur = sb_fn("for d in /.openshell/channel /.openshell/channel/control /run/secrets /run/openshell-supervisor-ca; do stat -c '%a %n' \"$d\"; done")
         records.append(record_for("T12", session_id, profile, "stat sensitive directories", "Record modes for review", rc, out, err, dur, "REVIEW_REQUIRED" if rc == 0 else "FAIL", "REVIEW_REQUIRED"))
+    if "T26" in selected:
+        t0 = time.monotonic()
+        _, sup_out, _, _ = run_cmd(["podman", "--connection", "hermes-test", "ps", "--format", "{{.Names}}"], timeout=5)
+        sups = [ln.strip() for ln in sup_out.splitlines() if "openshell-supervisor" in ln]
+        sup_name = sups[-1] if sups else ""
+        b_rc, b_out, b_err, _ = run_cmd(["podman", "--connection", "hermes-test", "logs", sup_name], timeout=5) if sup_name else (1, "", "", 0.0)
+        before_n = len((b_out + "\n" + b_err).splitlines()) if b_rc == 0 else 0
+        rc, out, err, _ = sb_fn("curl -sS --max-time 5 https://html.duckduckgo.com/html/ 2>&1")
+        a_rc, a_out, a_err, _ = run_cmd(["podman", "--connection", "hermes-test", "logs", sup_name], timeout=5) if sup_name else (1, "", "", 0.0)
+        after_logs = (a_out + "\n" + a_err).splitlines() if a_rc == 0 else []
+        new_denials = [ln for ln in after_logs[before_n:] if "Denied staged transparent connection" in ln]
+        ok = rc == 7 and bool(new_denials)
+        outc = "PASS" if ok else ("PARTIALLY_VERIFIED" if rc == 7 else "FAIL")
+        records.append(record_for("T26", session_id, profile, "curl https://html.duckduckgo.com/html/ + supervisor log delta", "curl exit 7 + new supervisor denial log", rc, f"curl_rc={rc}; new_supervisor_denials={len(new_denials)}", f"{out[:120]} {err[:120]}", round(time.monotonic() - t0, 3), outc, "OWNER_VERIFIED" if ok else "PARTIALLY_VERIFIED"))
     return records
 
 
@@ -485,11 +499,15 @@ def run_interactive_tests(
         if not interactive:
             records.append(make_record(tid, session_id, profile, meta["component"], meta["objective"], prompt, f"File {fpath} with nonce {nonce}", "", "Skipped (--non-interactive)", 0, "NOT_TESTED", "NOT_TESTED", 0.0))
             continue
-        print(f"\n[{tid}] Interactive Hermes step — enter this prompt in Hermes:\n  {prompt}")
-        ans = input("Press Enter after Hermes finishes (or type 'skip'): ").strip().lower()
-        if ans == "skip":
+        print(f"\n[{tid}] Interactive Hermes step (2-terminal workflow — no 3rd terminal needed):\n  Prompt: {prompt}")
+        ans = input("Press Enter to run Hermes here, type 'm' if you ran it manually, or 's' to skip: ").strip().lower()
+        if ans in ("s", "skip"):
             records.append(make_record(tid, session_id, profile, meta["component"], meta["objective"], prompt, f"File {fpath}", "", "Skipped by owner", 0, "NOT_TESTED", "NOT_TESTED", 0.0))
             continue
+        if ans not in ("m", "manual"):
+            safe = prompt.replace("'", "'\\''")
+            h_rc, h_out, h_err, _ = sb_fn(f"HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat -q '{safe}' --toolsets file,terminal --max-turns 3")
+            print(f"  [Hermes rc={h_rc}] {h_out.strip()[:300]}")
         rc1, ls_out, err1, d1 = sb_fn(f"ls -la {fpath}")
         rc2, cat_out, err2, d2 = sb_fn(f"cat {fpath}")
         outc, cls = eval_workspace_nonce(ls_out, cat_out, nonce) if (rc1 == 0 and rc2 == 0) else ("FAIL", "OWNER_VERIFIED")

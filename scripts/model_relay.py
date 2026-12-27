@@ -21,6 +21,7 @@ Output:
 
 Key Functions:
     say() - Write one UTC decision line under a lock so concurrent threads never mix output.
+    request_id() - Return a sanitized caller X-Request-Id or a fresh 12-char hex correlation ID.
     provider_address() - Check the provider's address.
     Relay.__init__() - Keep the settings and start listening on this computer only.
     Relay.process_request() - Take a connection only while there is room.
@@ -42,12 +43,15 @@ import contextlib
 import hmac
 import http.client
 import http.server
+import re
 import socket
 import sys
 import threading
 import time
+import uuid
 from collections.abc import Collection
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -62,16 +66,33 @@ AT_ONCE, CONNECTIONS = 4, 16  # requests being answered, and open connections. M
 REPLY_TYPES = ("application/json", "text/event-stream")
 STATUS = {"wrong_pass": 401, "busy": 503, "timed_out": 408, "checker_error": 500, "provider_failed": 502, "provider_refused": 502}
 LOG_LOCK = threading.Lock()
+REQ_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 
 
 def say(event: str) -> None:
     """Write one UTC decision line under a lock so concurrent threads never interleave.
 
     Args:
-        event: The decision text, such as 'SENT' or 'REFUSED wrong_pass'.
+        event: The decision text, such as 'req=<id> SENT' or 'req=<id> REFUSED wrong_pass'.
     """
     with LOG_LOCK:
         print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {event}", flush=True)
+
+
+# Accepts only a strict alphanumeric correlation token so untrusted header bytes never reach logs.
+def request_id(headers: Any) -> str:
+    """Return a sanitized caller X-Request-Id or a fresh 12-char hex correlation ID.
+
+    Args:
+        headers: HTTPMessage headers from the incoming request.
+
+    Returns:
+        Safe ASCII correlation identifier.
+    """
+    vals = headers.get_all("X-Request-Id") or [] if headers else []
+    if len(vals) == 1 and REQ_ID_RE.fullmatch(vals[0].strip()):
+        return vals[0].strip()
+    return uuid.uuid4().hex[:12]
 
 
 def provider_address(text: str) -> tuple[bool, str, int]:
@@ -174,7 +195,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         Args:
             reason: The reason code. It never holds content from the request.
         """
-        say(f"REFUSED {reason}")
+        rid = getattr(self, "req_id", "") or request_id(getattr(self, "headers", None))
+        say(f"req={rid} REFUSED {reason}")
         body = f'{{"error":"{reason}"}}'.encode()
         with contextlib.suppress(OSError):
             if getattr(self, "request_version", None) == "HTTP/0.9":
@@ -182,6 +204,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(STATUS.get(reason, 429 if reason.startswith("too_m") else 400))
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Relay-Request-Id", rid)
             self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(body)
@@ -266,6 +289,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # Any surprise ends in a refusal. Only a clean copy from the checker is ever sent on.
     def handle_any(self) -> None:
         """Decide on one request, and send it on only when every check passes."""
+        self.req_id = request_id(self.headers)
         if not self.server.places.acquire(blocking=False):
             return self.answer("busy")
         try:
@@ -303,10 +327,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             size = reply.length  # None when the provider doesn't say, as with a streamed answer
             if reply.status != 200 or form not in REPLY_TYPES or (size or 0) > MAX_REPLY:
                 return self.answer("provider_refused")  # its own text is left out, because it could repeat part of the key
-            say("SENT")
+            say(f"req={self.req_id} SENT")
             begun = True
             self.send_response(200)
             self.send_header("Content-Type", form)
+            self.send_header("X-Relay-Request-Id", self.req_id)
             if size is not None:
                 self.send_header("Content-Length", str(size))  # so the agent can tell when an answer was cut short
             self.send_header("Connection", "close")
