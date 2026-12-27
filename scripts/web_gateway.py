@@ -59,9 +59,7 @@ import ssl
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 from html.parser import HTMLParser
 from typing import Any, Callable, Optional
@@ -262,7 +260,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 def safe_fetch(
     url: str,
     resolve_fn: Callable[[str, int], list[tuple]] = lambda h, p: socket.getaddrinfo(h, p, type=socket.SOCK_STREAM),
-    opener_fn: Optional[Callable[[urllib.request.Request], tuple[int, str, bytes]]] = None,
+    opener_fn: Optional[Callable[[str], tuple[int, str, bytes]]] = None,
 ) -> tuple[bool, int, str, bytes]:
     """Perform bounded GET-only HTTPS fetch with SSRF validation on every redirect.
 
@@ -281,8 +279,7 @@ def safe_fetch(
         if not ok or not ips:
             return False, 403 if "ssrf" in reason else 400, reason, b""
         if opener_fn is not None:
-            req = urllib.request.Request(current, method="GET", headers=headers)
-            status, loc, body = opener_fn(req)
+            status, loc, body = opener_fn(current)
         else:
             parsed = urllib.parse.urlsplit(current)
             pinned_ip = str(ipaddress.ip_address(ipaddress.ip_address(ips[0]).packed))
