@@ -8,9 +8,13 @@ Approved architecture documents, decision records (`architecture/decisions/`) an
 
 ## 1. Before Any Test or Build Work
 
+Apply this decision order consistently: **upstream reuse → existing approved technology → configuration → minimal custom integration → new technology only as a last resort**.
+
 1. Read the technology matrix, the decision records, `implementation/status.md` and the owner's setup notes.
-2. List each approved component the work touches. Check that it is installed and that this computer meets its published requirements: chip, memory, operating system and version.
-3. Show the owner this table and wait for a yes:
+2. Inspect pinned upstream capabilities (e.g., Hermes and OpenShell source code) before proposing custom implementations.
+3. List each approved component the work touches. Check that it is installed and that this computer meets its published requirements: chip, memory, operating system and version.
+4. If the work introduces any new technology, dependency, external service, SaaS API, search provider, SDK, runtime or external trust relationship not covered by an `Accepted` ADR (even with zero new containers or local packages), STOP before implementing: draft a `PROPOSED` ADR with alternatives, privacy/billing/security impact and rollback plan, and wait for explicit owner approval.
+5. Show the owner this table and wait for a yes:
 
 | Approved component | What will actually run | Can it run here? | Evidence |
 | :--- | :--- | :--- | :--- |
@@ -34,6 +38,7 @@ Approval names the substitute, the component it replaces and the purpose. It cov
 - A yes to a message that mentioned the substitute without saying it replaces an approved component.
 - The substitute being installed already, or being called practice, rehearsal or temporary.
 - An agent's own earlier note, decision record, script or summary.
+- An implementation request that names a new technology, external service or trust relationship when no `Accepted` ADR exists yet (must pause at the ADR checkpoint first).
 
 ## 4. Reporting Results
 

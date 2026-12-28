@@ -42,7 +42,9 @@ Key Functions:
     run_sandbox_checks() - Execute deterministic sandbox filesystem, kernel, and network checks.
     run_host_checks() - Execute host listener, log discovery, backend auth, and checker probes.
     _check_web_fetch_and_plugin() - Run T27 public fetch and T30 native Hermes plugin checks.
-    run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T30).
+    _check_parallel_search() - Run T31 Parallel keyless search and direct-egress denial check.
+    run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T31).
+    run_platform_checks() - Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
     run_interactive_tests() - Guide the owner through live Hermes tasks and verify artifacts via SSH.
     observe_live_logs() - Stream sanitized relay, backend, and supervisor logs until interrupted.
@@ -447,10 +449,10 @@ def _check_web_fetch_and_plugin(
         data = json.loads(out) if out.strip().startswith("{") else {}
         rid, content = str(data.get("request_id", "")), str(data.get("untrusted_web_content", ""))
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT]" in content and len(content) > 100 and f"req={rid}" in log_txt
-        records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT], req=<id> in live-web-gateway.log", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+        ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT" in content and len(content) > 100 and f"req={rid}" in log_txt
+        records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT id=...], req=<id> in live-web-gateway.log", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T30" in selected:
-        probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from model_tools import get_tool_definitions; from tools.registry import registry; get_plugin_manager().discover_and_load(); top=[d['function']['name'] for d in get_tool_definitions(enabled_toolsets=['file','terminal','controlled_web'], quiet_mode=True)]; r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT]' in r.get('untrusted_web_content',''), 'web_fetch' in top)\""
+        probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from model_tools import get_tool_definitions; from tools.registry import registry; get_plugin_manager().discover_and_load(); top=[d['function']['name'] for d in get_tool_definitions(enabled_toolsets=['file','terminal','controlled_web'], quiet_mode=True)]; r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT' in r.get('untrusted_web_content',''), 'web_fetch' in top)\""
         rc, out, err, dur = sb_fn(probe)
         parts = out.strip().splitlines()[-1].split() if out.strip() else []
         rid = parts[1] if len(parts) >= 4 else ""
@@ -460,12 +462,40 @@ def _check_web_fetch_and_plugin(
     return records
 
 
-# Executes T27-T30 live controlled web gateway, auth, SSRF, method, and Hermes plugin checks.
+# Executes T31 live Parallel keyless search, log correlation, and direct provider egress denial.
+def _check_parallel_search(
+    session_id: str, profile: str, log_path: Path,
+    sb_fn: Callable[[str], tuple[int, str, str, float]],
+) -> dict[str, Any]:
+    """Run T31 Parallel keyless search and direct-egress denial check.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+        log_path: Path to live-web-gateway.log.
+        sb_fn: Callable executing sandbox commands.
+
+    Returns:
+        Single acceptance record for T31.
+    """
+    rc1, out1, err1, d1 = sb_fn("python3 /sandbox/work/web_research.py search 'Python 3.13 release date'")
+    rc_dir, _, _, d2 = sb_fn("curl -sS --max-time 5 -I https://mcp.parallel.ai/mcp")
+    rc_alt, _, _, d3 = sb_fn("curl -sS --max-time 5 -I https://api.tavily.com/search")
+    if rc1 != 0 and "search_disabled" in (out1 + err1):
+        return record_for("T31", session_id, profile, "Parallel controlled search check", "provider=parallel, results>0, direct Parallel/Tavily denied", rc1, out1, "search_provider=none", round(d1 + d2 + d3, 3), "NOT_TESTED", "NOT_TESTED")
+    data = json.loads(out1) if out1.strip().startswith("{") else {}
+    rid, items = str(data.get("request_id", "")), data.get("untrusted_web_results") or []
+    log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+    ok = rc1 == 0 and data.get("provider") == "parallel" and len(items) > 0 and str(data.get("framing", "")).startswith("[UNTRUSTED_WEB_CONTENT id=") and f"req={rid}" in log_txt and rc_dir == 7 and rc_alt == 7
+    return record_for("T31", session_id, profile, "Parallel keyless search + direct Parallel/Tavily egress denial", "provider=parallel, results>0, req=<id> logged, direct exit=7", rc1, f"req={rid} results={len(items)} dir_rc={rc_dir} alt_rc={rc_alt}", err1, round(d1 + d2 + d3, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
+# Executes T27-T31 live controlled web gateway, auth, SSRF, method, and Hermes plugin checks.
 def run_web_gateway_checks(
     selected: set[str], session_id: str, profile: str,
     sb_fn: Callable[[str], tuple[int, str, str, float]] = sandbox_cmd,
 ) -> list[dict[str, Any]]:
-    """Execute live controlled web gateway and native Hermes tool tests (T27-T30).
+    """Execute live controlled web gateway and native Hermes tool tests (T27-T31).
 
     Args:
         selected: Set of test IDs to run.
@@ -476,12 +506,14 @@ def run_web_gateway_checks(
     Returns:
         List of test records for selected web-gateway checks.
     """
-    if not selected.intersection({"T27", "T28", "T29", "T30"}):
+    if not selected.intersection({"T27", "T28", "T29", "T30", "T31"}):
         return []
     log_path = ROOT / "temp" / "llama-server-trial" / "live-web-gateway.log"
     if not vir.listener_records(18086):
-        return [record_for(tid, session_id, profile, "web gateway check", "gateway on 127.0.0.1:18086", 0, "", "Web gateway disabled (off by default per ADR 0016)", 0.0, "NOT_TESTED", "NOT_TESTED") for tid in ("T27", "T28", "T29", "T30") if tid in selected]
+        return [record_for(tid, session_id, profile, "web gateway check", "gateway on 127.0.0.1:18086", 0, "", "Web gateway disabled (offline mode)", 0.0, "NOT_TESTED", "NOT_TESTED") for tid in ("T27", "T28", "T29", "T30", "T31") if tid in selected]
     records = _check_web_fetch_and_plugin(selected, session_id, profile, log_path, sb_fn)
+    if "T31" in selected:
+        records.append(_check_parallel_search(session_id, profile, log_path, sb_fn))
     if "T28" in selected:
         _, out1, err1, d1 = sb_fn("curl -sS -w '\\nHTTP=%{http_code}' 'http://host.openshell.internal:18086/fetch?url=https://example.com/'")
         _, out2, err2, d2 = sb_fn("python3 -c \"import http.client; c=http.client.HTTPConnection('host.openshell.internal',18086,timeout=5); c.request('GET','/health',headers={'Authorization':'Bearer invalid-token'}); r=c.getresponse(); print(r.status, r.read().decode())\"")
@@ -493,6 +525,42 @@ def run_web_gateway_checks(
         rc3, _, err3, d3 = sb_fn("python3 /sandbox/work/web_research.py fetch https://www.anthropic.com/claude/opus")
         ok = rc1 != 0 and "ssrf_non_public_ip_blocked" in (out1 + err1) and out2.strip().startswith("405 ") and rc3 == 0
         records.append(record_for("T29", session_id, profile, "SSRF 169.254.169.254 (403), POST (405), then recovery fetch (200)", "403 SSRF, 405 POST, 200 recovery", 0 if ok else 1, f"ssrf={err1.strip()[:80]} | post={out2.strip()[:60]} | rec_rc={rc3}", err3, round(d1 + d2 + d3, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    return records
+
+
+# Executes T32 live Guard Entra gate, T33 emergency stop safety, and T34 four-account audit.
+def run_platform_checks(selected: set[str], session_id: str, profile: str) -> list[dict[str, Any]]:
+    """Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
+
+    Args:
+        selected: Set of test IDs to run.
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+
+    Returns:
+        List of test records for selected platform checks.
+    """
+    records: list[dict[str, Any]] = []
+    if "T32" in selected:
+        ng, ck = vir.listener_records(9443), vir.listener_records(4180)
+        if not ng or not ck:
+            records.append(record_for("T32", session_id, profile, "Guard 9443/4180 check", "Nginx 9443 + oauth2-proxy 4180 -> Entra redirect", 0, "", "Guard not running", 0.0, "NOT_TESTED", "NOT_TESTED"))
+        else:
+            rc1, out1, err1, d1 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/"], timeout=8)
+            rc2, out2, err2, d2 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/oauth2/start?rd=/"], timeout=8)
+            loop_ok = all(r["address"].rsplit(":", 1)[0] in vir.LOOPBACK_HOSTS for r in ng + ck)
+            ok = rc1 == 0 and rc2 == 0 and loop_ok and "302" in out1 and "/oauth2/start" in out1 and "login.microsoftonline.com" in out2
+            records.append(record_for("T32", session_id, profile, "Guard 9443 -> oauth2-proxy 4180 -> Entra 302", "302 /oauth2/start -> 302 login.microsoftonline.com, loopback only", 0 if ok else 1, f"loop={loop_ok} entra={'login.microsoftonline.com' in out2}", f"{err1}{err2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    if "T33" in selected:
+        rc, out, err, dur = run_cmd([sys.executable, str(SCRIPTS / "stop_agent.py"), "root"], timeout=8)
+        ok = rc == 2 and "refus" in (out + err).lower()
+        records.append(record_for("T33", session_id, profile, "python3 scripts/stop_agent.py root", "Exit 2 refusal on root/admin account", rc, out.strip(), err.strip(), dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+    if "T34" in selected:
+        missing = [a for a in ("agenthost", "agentguard", "agentrelay", "agentmodel") if run_cmd(["dscl", ".", "-read", f"/Users/{a}", "UniqueID"], timeout=5)[0] != 0]
+        if missing:
+            records.append(record_for("T34", session_id, profile, "dscl check for ADR 0012 accounts", "All 4 non-admin accounts exist", 3, "", f"Missing accounts (run: sudo sh scripts/setup_four_accounts.sh): {', '.join(missing)}", 0.0, "BLOCKED", "BLOCKED"))
+        else:
+            records.append(record_for("T34", session_id, profile, "dscl check for ADR 0012 accounts", "All 4 non-admin accounts exist", 0, "agenthost, agentguard, agentrelay, agentmodel present", "", 0.0, "PASS", "OWNER_VERIFIED"))
     return records
 
 
@@ -542,6 +610,7 @@ def run_deterministic_tests(
     records.extend(run_sandbox_checks(selected, session_id, profile, ev_dir, sb_fn))
     records.extend(run_host_checks(selected, session_id, profile, model_port, relay_port))
     records.extend(run_web_gateway_checks(selected, session_id, profile, sb_fn))
+    records.extend(run_platform_checks(selected, session_id, profile))
     return records, attest_ev
 
 

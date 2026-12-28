@@ -39,8 +39,9 @@ python3 scripts/start_environment.py --chat
 python3 scripts/start_environment.py --chat --toolsets file,terminal,controlled_web
 python3 scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal,controlled_web
 
-# Independently verify controlled web retrieval without involving the model:
+# Independently verify controlled web retrieval & Parallel search without involving the model:
 python3 scripts/start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus
+python3 scripts/start_environment.py --test-web-search "Python 3.13 release date"
 ```
 
 ### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`) — Two Terminals Only
@@ -69,12 +70,14 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T06 --test T19
 Local access never bypasses sandbox containment, supervisor egress enforcement, request checking, or inference authentication.
 
 ### Normal Shutdown & Emergency Stop
-- **Optional Controlled Web Gateway (ADR 0016 — off by default):**
+- **Controlled Web Gateway (ADR 0016 & ADR 0017 — enabled by default on normal startup):**
   ```bash
-  # Enable read-only public web search & fetch on 127.0.0.1:18086:
-  python3 scripts/start_environment.py --enable-web-gateway
-  # Revoke immediately when done:
+  # Start in explicit offline mode (no web gateway):
+  python3 scripts/start_environment.py --profile mac-apple-silicon-dev --offline
+  # Disable web access anytime without restarting local inference:
   python3 scripts/start_environment.py --stop-web-gateway
+  # Re-enable Parallel keyless search & web fetch (auto-syncs session pass):
+  python3 scripts/start_environment.py --enable-web-gateway
   ```
 - **Trial stack shutdown (only when you choose to stop):**
   ```bash
@@ -89,26 +92,32 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
 ```mermaid
 flowchart TB
     subgraph Z4["Zone 4: External"]
-      O["Owner Device + Entra MFA"]
-      NET["Blocked Internet & LAN"]
+      O["Owner Device + Tailscale + Entra MFA"]
+      PAR["Parallel Keyless Search<br/>mcp.parallel.ai:443/mcp"]
+      PUB["Authorized Public HTTPS Sites<br/>(port 443 GET only)"]
+      NET["Blocked Direct Internet & LAN"]
     end
     subgraph Z2["Zone 2: Management (Host)"]
       G["Guard: Nginx + oauth2-proxy"]
       OS["openshelld + OpenShell Supervisor"]
-      RC["Request Checker + Model Relay<br/>(holds backend secret)"]
+      RC["Request Checker + Model Relay<br/>(holds backend secret, 18085)"]
+      WG["Controlled Web Gateway<br/>(127.0.0.1:18086, quotas & SSRF)"]
     end
     subgraph Z3["Zone 3: Sandbox (Untrusted)"]
       H["Hermes Agent (UID 1000)<br/>Landlock + Seccomp + lo only"]
     end
     subgraph Z1["Zone 1: Restricted (Host)"]
-      M["Authenticated Local Model Server<br/>Splash (M3+) or llama-server (M1+/Linux)<br/>127.0.0.1 only"]
+      M["Authenticated Local Model Server<br/>Splash (M3+) or llama-server (M1+/Linux)<br/>127.0.0.1:18001 (independent of Parallel)"]
     end
 
     O --> G --> OS --> H
     H -->|"Only path out (policy DNS)"| OS
     OS -.->|"Denied & logged"| NET
-    OS -->|"Approved relay port only"| RC
+    OS -->|"Port 18085 only"| RC
     RC -->|"Bearer key added"| M
+    OS -->|"Port 18086 only"| WG
+    WG -->|"Fixed JSON-RPC search"| PAR
+    WG -->|"SSRF-checked GET /fetch"| PUB
 ```
 
 - **Development trial (`mac-apple-silicon-dev`, [ADR 0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option B):** Rootless Podman machine (`hermes-test`), shared Linux guest kernel, `lo` only, Landlock, seccomp, `NoNewPrivs`, UID `1000`. **Does not provide per-sandbox MicroVM isolation.**
@@ -150,7 +159,8 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T27` | `--non-interactive --test T27` | `start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus` | HTTP `200`, `[UNTRUSTED_WEB_CONTENT]`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`req=a93ee9a64a91`, Claude Opus 5.6) | `results.json` | Proves controlled webpage fetch; does **not** prove web search |
 | `T28` | `--non-interactive --test T28` | `$SB 'curl http://host.openshell.internal:18086/fetch?url=https://example.com/'` | HTTP `401 wrong_pass` on missing & invalid pass | `OWNER_VERIFIED` (`401`) | `results.json` | Proves gateway bearer auth enforced independently of model |
 | `T29` | `--non-interactive --test T29` | `$SB 'python3 /sandbox/work/web_research.py fetch https://169.254.169.254/...'` + `POST` + recovery | `403 ssrf_non_public_ip_blocked`, `405`, then `200` recovery | `OWNER_VERIFIED` (`403`/`405`/`200`) | `results.json` | Proves live SSRF, upload block, and post-denial recovery |
-| `T30` | `--non-interactive --test T30` | Hermes top-level tool defs + `registry.dispatch("web_fetch", ...)` | `web_fetch` top-level (not deferred) + HTTP `200`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`ca8433c84075` `web_search` invocation `PASS`; `73d3c2bf211b` `web_fetch` `AGENT_VERIFIED`) | `results.json` | Requires `tools.tool_search.enabled: "off"` in `config.yaml`; search retrieval remains `FAIL` (DDG 202 challenge) |
+| `T30` | `--non-interactive --test T30` | Hermes top-level tool defs + `registry.dispatch("web_fetch", ...)` | `web_fetch` top-level (not deferred) + HTTP `200`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`ca8433c84075` `web_search` invocation `PASS`; `73d3c2bf211b` `web_fetch` `AGENT_VERIFIED`) | `results.json` | Requires `tools.tool_search.enabled: "off"` in `config.yaml` |
+| `T31` | `--non-interactive --test T31` | `start_environment.py --test-web-search "Python 3.13 release date"` + direct curl probes | `provider=parallel`, `results>0`, nonce-framed, `req=<id>` logged, direct Parallel/Tavily `exit 7` | `AGENT_VERIFIED` (`req=66b22a0d7edf` + 10/10 queries + `fa45b8ec875d` autonomous) | `results.json` | Awaiting owner's independent Terminal run to promote to `OWNER_VERIFIED` |
 
 ---
 

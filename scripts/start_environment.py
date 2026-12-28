@@ -44,7 +44,12 @@ Key Functions:
     start_web_gateway() - Start the owner-authorized Zone 2 read-only web gateway (ADR 0016).
     stop_web_gateway() - Stop the Zone 2 web gateway immediately to revoke web access.
     run_web_fetch_test() - Independently verify controlled web retrieval from hermes-dev without the model.
-    _dispatch_quick_mode() - Dispatch non-startup operational modes (web gateway, chat, ask, logs).
+    run_web_search_test() - Independently verify controlled Parallel web search from hermes-dev without the model.
+    sync_sandbox_web_pass() - Copy the disposable session gateway pass into hermes-dev (0600).
+    _dispatch_quick_mode() - Dispatch non-startup operational modes (web gateway, guard, stop, chat, ask, logs).
+    stop_environment() - Gracefully stop Guard, web gateway, openshelld, model relay, and llama-server.
+    emergency_stop() - Immediately contain all agent-host processes (and 4-account stop_agent.py if present).
+    _maybe_start_web_gateway() - Start default Parallel web gateway and Guard on normal startup unless offline.
     main() - Parse CLI options and execute start, status, chat, ask, web-gateway, or logs mode.
 """
 from __future__ import annotations
@@ -66,6 +71,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import owner_acceptance_test as oat  # noqa: E402
+import guard_service as gs  # noqa: E402
 import preflight_check as pc  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
@@ -377,12 +383,31 @@ def run_ask(prompt: str, toolsets: str = "file,terminal") -> int:
     return subprocess.run(["ssh", "-F", str(LLAMA_DIR / "ssh-config-dev"), oat.SSH_HOST, remote], env=xdg_env(), check=False).returncode
 
 
-# Owner-only activation of the ADR 0016 read-only web gateway on 127.0.0.1:18086.
-def start_web_gateway(port: int = 18086) -> int:
-    """Start the owner-authorized Zone 2 read-only web gateway (ADR 0016).
+# Copies only the disposable session web-gateway pass (never model keys) into hermes-dev.
+def sync_sandbox_web_pass() -> bool:
+    """Copy the disposable session gateway pass into hermes-dev (0600).
+
+    Returns:
+        True if synced cleanly, False otherwise.
+    """
+    pfile = LLAMA_DIR / "owner-web-pass.tmp"
+    ssh_cfg = LLAMA_DIR / "ssh-config-dev"
+    if not pfile.is_file() or not ssh_cfg.is_file():
+        return False
+    proc = subprocess.run(
+        ["ssh", "-F", str(ssh_cfg), oat.SSH_HOST, "cat > /sandbox/hermes-data/web-gateway.pass && chmod 600 /sandbox/hermes-data/web-gateway.pass"],
+        input=pfile.read_text(encoding="utf-8"), text=True, capture_output=True, timeout=15, env=xdg_env(), check=False,
+    )
+    return proc.returncode == 0
+
+
+# Owner-only activation of the ADR 0016/0017 read-only web gateway on 127.0.0.1:18086.
+def start_web_gateway(port: int = 18086, search_provider: str = "parallel") -> int:
+    """Start the owner-authorized Zone 2 read-only web gateway (ADR 0016 & 0017).
 
     Args:
         port: Local loopback port (default 18086).
+        search_provider: Search provider ('parallel' default, or 'none' for fetch-only).
 
     Returns:
         0 on success, 1 on failure.
@@ -397,7 +422,7 @@ def start_web_gateway(port: int = 18086) -> int:
     pfile.chmod(0o600)
     log_path = LLAMA_DIR / "live-web-gateway.log"
     proc = subprocess.Popen(
-        [sys.executable, "-I", str(SCRIPTS / "web_gateway.py"), "--port", str(port)],
+        [sys.executable, "-I", str(SCRIPTS / "web_gateway.py"), "--port", str(port), "--search-provider", search_provider],
         stdin=subprocess.PIPE, stdout=log_path.open("a"), stderr=subprocess.STDOUT, start_new_session=True,
     )
     proc.stdin.write((wpass + "\n").encode())
@@ -407,7 +432,8 @@ def start_web_gateway(port: int = 18086) -> int:
     if proc.poll() is not None:
         print("ERROR: web_gateway.py exited early; inspect temp/llama-server-trial/live-web-gateway.log")
         return 1
-    print(f"Web gateway READY: PID {proc.pid} on 127.0.0.1:{port} (log: {log_path})")
+    synced = sync_sandbox_web_pass()
+    print(f"Web gateway READY: PID {proc.pid} on 127.0.0.1:{port} search_provider={search_provider} pass_synced={synced} (log: {log_path})")
     print("Revoke anytime with: python3 scripts/start_environment.py --stop-web-gateway")
     return 0
 
@@ -457,15 +483,85 @@ def run_web_fetch_test(url: str) -> int:
     content = str(data.get("untrusted_web_content", ""))
     log_path = LLAMA_DIR / "live-web-gateway.log"
     correlated = bool(rid and log_path.is_file() and f"req={rid}" in log_path.read_text(encoding="utf-8", errors="replace"))
-    framed = "[UNTRUSTED_WEB_CONTENT]" in content and "[/UNTRUSTED_WEB_CONTENT]" in content
+    framed = "[UNTRUSTED_WEB_CONTENT" in content and "[/UNTRUSTED_WEB_CONTENT" in content
     print(f"URL: {data.get('url')} | HTTP {data.get('status')} | req={rid} | framed={framed} | log_correlated={correlated}")
     print(f"Excerpt: {content[:240]}...")
     return 0 if (data.get("status") == 200 and framed and correlated) else 1
 
 
+# Runs a model-free deterministic Parallel web search from inside hermes-dev and checks log correlation.
+def run_web_search_test(query: str) -> int:
+    """Independently verify controlled Parallel web search from hermes-dev without the model.
+
+    Args:
+        query: Public search query string.
+
+    Returns:
+        0 on verified results with nonce framing and log correlation, 1 otherwise.
+    """
+    safe = query.replace("'", "'\\''")
+    rc, out, err, _ = oat.sandbox_cmd(f"python3 /sandbox/work/web_research.py search '{safe}'", timeout=25)
+    if rc != 0:
+        print(f"FAIL (exit {rc}): {err.strip() or out.strip()}")
+        return 1
+    data = json.loads(out) if out.strip().startswith("{") else {}
+    rid, items = str(data.get("request_id", "")), data.get("untrusted_web_results") or []
+    log_path = LLAMA_DIR / "live-web-gateway.log"
+    correlated = bool(rid and log_path.is_file() and f"req={rid}" in log_path.read_text(encoding="utf-8", errors="replace"))
+    framed = str(data.get("framing", "")).startswith("[UNTRUSTED_WEB_CONTENT id=")
+    print(f"Provider: {data.get('provider')} | results={len(items)} | req={rid} | framed={framed} | log_correlated={correlated}")
+    for item in items[:3]:
+        print(f"  - {item.get('title')} ({item.get('url')})")
+    return 0 if (len(items) > 0 and framed and correlated) else 1
+
+
+# Gracefully stops all managed host services in reverse dependency order without deleting data.
+def stop_environment() -> int:
+    """Gracefully stop Guard, web gateway, openshelld, model relay, and llama-server.
+
+    Returns:
+        0 after stopping all running managed services.
+    """
+    gs.stop_guard()
+    stop_web_gateway()
+    for label, pfile in (
+        ("openshelld", TRIAL_DIR / "openshelld.pid"),
+        ("model_relay", LLAMA_DIR / "live-relay.pid"),
+        ("llama-server", LLAMA_DIR / "live-llama.pid"),
+    ):
+        if not pfile.is_file():
+            continue
+        try:
+            pid = int(pfile.read_text(encoding="utf-8").strip())
+            os.kill(pid, 15)
+            print(f"Stopped {label} PID {pid}.")
+        except (ValueError, ProcessLookupError, PermissionError):
+            pass
+        pfile.unlink(missing_ok=True)
+    return 0
+
+
+# Immediately terminates all managed agent-host processes and invokes stop_agent.py for 4-account mode.
+def emergency_stop() -> int:
+    """Immediately contain all agent-host processes (and 4-account stop_agent.py if present).
+
+    Returns:
+        0 if contained cleanly, non-zero if any account containment reported a failure.
+    """
+    print("EMERGENCY CONTAINMENT: stopping Guard, web gateway, openshelld, model relay, and local model...")
+    stop_environment()
+    rc = 0
+    for acct in ("agenthost", "agentguard", "agentrelay", "agentmodel"):
+        chk = subprocess.run(["dscl", ".", "-read", f"/Users/{acct}", "UniqueID"], capture_output=True, check=False)
+        if chk.returncode == 0:
+            res = subprocess.run([sys.executable, str(SCRIPTS / "stop_agent.py"), acct], check=False)
+            rc = rc or res.returncode
+    return rc
+
+
 # Dispatches single-purpose operational flags without running full startup orchestration.
 def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
-    """Dispatch non-startup operational modes (web gateway, chat, ask, logs).
+    """Dispatch non-startup operational modes (web gateway, guard, stop, chat, ask, logs).
 
     Args:
         args: Parsed CLI namespace.
@@ -473,12 +569,22 @@ def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
     Returns:
         Exit code if a quick mode ran, or None to continue into startup/status mode.
     """
+    if args.stop:
+        return stop_environment()
+    if args.emergency_stop:
+        return emergency_stop()
+    if args.enable_guard:
+        return gs.start_guard()
+    if args.stop_guard:
+        return gs.stop_guard()
     if args.enable_web_gateway:
-        return start_web_gateway()
+        return start_web_gateway(search_provider=args.search_provider)
     if args.stop_web_gateway:
         return stop_web_gateway()
     if args.test_web_fetch:
         return run_web_fetch_test(args.test_web_fetch)
+    if args.test_web_search:
+        return run_web_search_test(args.test_web_search)
     if args.chat:
         return run_chat(args.toolsets)
     if args.ask:
@@ -486,6 +592,26 @@ def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
     if args.logs:
         return oat.observe_live_logs()
     return None
+
+
+# Starts the default Parallel web gateway and Guard during normal startup unless --offline or --status.
+def _maybe_start_web_gateway(args: argparse.Namespace, decision: str, errors: list[str], started: list[str]) -> None:
+    """Start default Parallel web gateway and Guard on normal startup unless offline.
+
+    Args:
+        args: Parsed CLI namespace.
+        decision: Startup decision string.
+        errors: Accumulated startup error messages.
+        started: List of started service labels (updated in place).
+    """
+    if args.status or decision == "BLOCKED" or errors:
+        return
+    if not args.offline and not vir.listener_records(18086):
+        if start_web_gateway(search_provider=args.search_provider) == 0:
+            started.append(f"web_gateway({args.search_provider})")
+    if not gs.guard_status()["ready"]:
+        if gs.start_guard() == 0:
+            started.append("guard(9443->4180->18771)")
 
 
 # CLI entry point for daily startup, status, interactive Hermes chat, single ask, and log tailing.
@@ -508,9 +634,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--toolsets", default="file,terminal,controlled_web", help="Hermes toolsets for --chat and --ask")
     parser.add_argument("--logs", action="store_true", help="stream live sanitized logs (Ctrl+C safe)")
     parser.add_argument("--follow-logs", action="store_true", help="stream live logs after readiness check")
-    parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016)")
-    parser.add_argument("--stop-web-gateway", action="store_true", help="stop read-only web gateway to revoke web access")
+    parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016 & 0017)")
+    parser.add_argument("--search-provider", choices=("parallel", "none"), default="parallel", help="search provider (default parallel; none for fetch-only)")
+    parser.add_argument("--offline", action="store_true", help="start in explicit offline mode (do not start web gateway)")
+    parser.add_argument("--stop-web-gateway", action="store_true", help="stop read-only web gateway without restarting local inference")
+    parser.add_argument("--enable-guard", action="store_true", help="start live Guard (Nginx 9443 + oauth2-proxy 4180 -> openshelld 18771)")
+    parser.add_argument("--stop-guard", action="store_true", help="stop live Guard without stopping local inference")
+    parser.add_argument("--stop", action="store_true", help="gracefully stop all managed host services")
+    parser.add_argument("--emergency-stop", action="store_true", help="immediately contain all agent-host processes")
     parser.add_argument("--test-web-fetch", help="independently verify controlled web fetch from hermes-dev without the model")
+    parser.add_argument("--test-web-search", help="independently verify controlled Parallel web search from hermes-dev without the model")
     args = parser.parse_args(argv)
     quick = _dispatch_quick_mode(args)
     if quick is not None:
@@ -523,6 +656,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         started, start_errs = start_missing_services(to_start, args.model_path, 18001, 18085)
         errors.extend(start_errs)
         readiness = collect_readiness(args.profile, args.model_path, args.expected_sha256)
+    _maybe_start_web_gateway(args, decision, errors, started)
     rdir = write_startup_report(REPORTS_DIR, args.profile, readiness, decision, started, errors)
     print(format_readiness_table(readiness["rows"]))
     if started:
