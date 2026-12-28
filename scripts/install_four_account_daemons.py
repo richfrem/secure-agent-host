@@ -240,14 +240,7 @@ def _install_file(dst: Path, content: bytes, uid: int, gid: int, mode: int) -> N
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(content)
     os.chown(dst, uid, gid)
-    if mode == 0o400:
-        os.chmod(dst, stat.S_IRUSR)
-    elif mode == 0o600:
-        os.chmod(dst, stat.S_IRUSR | stat.S_IWUSR)
-    elif mode == 0o750:
-        os.chmod(dst, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
-    else:
-        os.chmod(dst, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    dst.chmod(mode)
 
 
 # Creates each account's 0700 state directory and writes strictly scoped 0600 credentials.
@@ -267,7 +260,7 @@ def _provision_account_dirs(owner_home: Path) -> None:
         for sub in (base, base / "tmp"):
             sub.mkdir(parents=True, exist_ok=True)
             os.chown(sub, uid, staff_gid)
-            os.chmod(sub, 0o700)
+            sub.chmod(0o700)
     m_uid, r_uid, g_uid, h_uid = (pwd.getpwnam(a).pw_uid for a in ACCOUNTS)
     m_base = Path("/Users/agentmodel/Library/Application Support/secure-agent-host")
     r_base = Path("/Users/agentrelay/Library/Application Support/secure-agent-host")
@@ -284,7 +277,7 @@ def _provision_account_dirs(owner_home: Path) -> None:
     if src_model.is_file() and not dst_model.is_file():
         shutil.copy2(src_model, dst_model)
         os.chown(dst_model, m_uid, staff_gid)
-        os.chmod(dst_model, 0o400)
+        dst_model.chmod(0o400)
     for cfg_name in ("guard.json", "guard-client-secret"):
         src = owner_home / ".config" / "secure-agent-host" / cfg_name
         if src.is_file():
@@ -314,7 +307,7 @@ def install_daemons(owner_home: Path, dry_run: bool = False) -> int:
     for d in (APP_SUPPORT, BIN_DIR):
         d.mkdir(parents=True, exist_ok=True)
         os.chown(d, 0, staff_gid)
-        os.chmod(d, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
+        d.chmod(0o750)
     for name in ("request_checker.py", "model_relay.py", "web_gateway.py"):
         _install_file(BIN_DIR / name, (SCRIPTS / name).read_bytes(), 0, staff_gid, 0o750)
     relay_launch = (
