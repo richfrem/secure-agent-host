@@ -50,6 +50,7 @@ Key Functions:
     _run_launchctl_one() - Run launchctl bootstrap or bootout for one daemon and return optional error.
     _wait_for_daemons_ready() - Poll until all seven LaunchDaemons are listening under their ADR 0012 accounts.
     revoke_guard_sessions() - Rotate agentguard cookie.secret and restart guard-oauth2 to end all sessions.
+    _already_done() - Say whether a failed start or stop had nothing to do.
     control_daemons() - Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
     _verify_paths_and_perms() - Audit root-owned bin/, LaunchDaemons, and per-account 0700 state dirs.
     _find_live_service_owner() - Discover PID and OS user for a service via lsof or ps+TCP probe.
@@ -645,6 +646,22 @@ def revoke_guard_sessions(run_fn: Callable[..., Any] = subprocess.run) -> int:
     return 0
 
 
+# launchctl fails when there is nothing to do. Only its own "not found" code counts as stopped, so other errors still fail.
+def _already_done(action: str, label: str, run_fn: Callable[..., Any]) -> bool:
+    """Say whether a failed start or stop had nothing to do.
+
+    Args:
+        action: One of 'start', 'stop', or 'uninstall'.
+        label: LaunchDaemon label.
+        run_fn: Subprocess runner callable.
+
+    Returns:
+        True when a start finds the service already loaded, or a stop finds it not loaded.
+    """
+    code = run_fn(["/bin/launchctl", "print", f"system/{label}"], capture_output=True, text=True, check=False).returncode
+    return code == (0 if action == "start" else 113)
+
+
 # Boots, stops, or removes all com.secureagenthost.* LaunchDaemons and fails closed on errors.
 def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) -> int:
     """Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
@@ -659,7 +676,17 @@ def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) ->
     if os.geteuid() != 0 and run_fn is subprocess.run:
         print(f"ERROR: {action} requires root: sudo python3 scripts/install_four_account_daemons.py {action}", file=sys.stderr)
         return 1
-    failures = [msg for spec in service_specs() if (msg := _run_launchctl_one(action, spec["label"], run_fn))]
+    failures: list[str] = []
+    already = 0
+    for spec in service_specs():
+        msg = _run_launchctl_one(action, spec["label"], run_fn)
+        if msg and _already_done(action, spec["label"], run_fn):
+            already += 1
+        elif msg:
+            failures.append(msg)
+    if already:
+        state = "running, and nothing was restarted. To load newly installed files, run stop and then start" if action == "start" else "stopped"
+        print(f"{already} of {len(service_specs())} services were already {state}.")
     if failures:
         print(f"ERROR: LaunchDaemon '{action}' failed: {'; '.join(failures)}", file=sys.stderr)
         return 1

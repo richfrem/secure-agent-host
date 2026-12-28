@@ -20,6 +20,7 @@ Key Functions:
     FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 7 plists.
     FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_and_bad_hash() - Rejects missing assets & hash mismatch.
     FourAccountDaemonTests.test_control_daemons_propagates_launchctl_failure() - Fails closed on launchctl error.
+    FourAccountDaemonTests.test_repeating_start_or_stop_is_not_a_failure() - A second start or stop succeeds.
     FourAccountDaemonTests.test_verify_fails_on_single_account_processes() - Fails when PIDs are not isolated.
     FourAccountDaemonTests.test_guard_nginx_blocks_terminal_and_admin_routes() - Verifies Guard Nginx hardening.
 """
@@ -80,6 +81,25 @@ class FourAccountDaemonTests(unittest.TestCase):
         """control_daemons returns exit 1 when launchctl returns a non-zero error."""
         fake_fail = lambda *a, **k: subprocess.CompletedProcess(a[0], 5, "", "Input/output error")
         self.assertEqual(fad.control_daemons("stop", run_fn=fake_fail), 1)
+
+    # The codes are launchctl's own: 0 from print means loaded, and 113 means not found.
+    def test_repeating_start_or_stop_is_not_a_failure(self) -> None:
+        """A second start or stop succeeds, but a service that failed to start still fails."""
+        def launchctl(loaded: bool) -> object:
+            """Make a pretend launchctl whose start and stop fail.
+
+            Args:
+                loaded: Whether print finds the service.
+
+            Returns:
+                A stand-in for subprocess.run.
+            """
+            return lambda command, **_: subprocess.CompletedProcess(command, (0 if loaded else 113) if command[1] == "print" else 5, "", "Input/output error")
+
+        self.assertEqual(fad.control_daemons("start", run_fn=launchctl(True)), 0)
+        self.assertEqual(fad.control_daemons("stop", run_fn=launchctl(False)), 0)
+        self.assertEqual(fad.control_daemons("start", run_fn=launchctl(False)), 1)
+        self.assertEqual(fad.control_daemons("stop", run_fn=launchctl(True)), 1)
 
     def test_verify_fails_on_single_account_processes(self) -> None:
         """verify_account_isolation fails closed when services run under a single owner account."""

@@ -92,6 +92,7 @@ Never start the trial Guard while the services run: both use port 9443. Entra se
 3. **The agent's release** is pinned in `agent/Containerfile`. Use the `building-agent-sandboxes` skill's steps for updating the agent. Then `sudo python3 PROJECT/scripts/provision_agenthost_sandbox.py --recreate`. Never use `--discard-data` without the owner accepting the loss of all Hermes's data.
 4. **OpenShell, Nginx, oauth2-proxy, Tailscale, Python or macOS:** change one at a time. Then run the full regression, and the owner does the tests for that part.
 5. Only the configuration changed: `sudo python3 PROJECT/scripts/provision_agenthost_sandbox.py --configure-only`.
+6. A change merged into this project: follow [applying-changes.md](references/applying-changes.md).
 
 ## Verification
 
