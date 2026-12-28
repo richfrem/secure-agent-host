@@ -351,10 +351,14 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
     openshell_launch = (
-        "#!/usr/bin/env python3\nimport pathlib, shutil, subprocess\n"
+        "#!/usr/bin/env python3\nimport os, pathlib, shutil, subprocess\n"
         "base = pathlib.Path('/Users/agenthost/Library/Application Support/secure-agent-host')\n"
         "podman = shutil.which('podman') or '/opt/homebrew/bin/podman'\n"
         "subprocess.run([podman, 'machine', 'start', 'hermes-test'], check=False)\n"
+        "sock = subprocess.run([podman, 'machine', 'inspect', 'hermes-test', '--format', '{{.ConnectionInfo.PodmanSocket.Path}}'], capture_output=True, text=True, check=False).stdout.strip()\n"
+        "env = dict(os.environ)\n"
+        "if sock:\n"
+        "  env['OPENSHELL_PODMAN_SOCKET'] = sock\n"
         "cmd = [\n"
         "  '/Library/Application Support/secure-agent-host/bin/openshelld',\n"
         "  '--config', str(base / 'gateway.toml'),\n"
@@ -362,7 +366,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "  '--tls-key', str(base / 'tls' / 'server' / 'tls.key'),\n"
         "  '--tls-client-ca', str(base / 'tls' / 'ca.crt'),\n"
         "]\n"
-        "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
+        "raise SystemExit(subprocess.run(cmd, env=env, check=False).returncode)\n"
     )
     for fname, body in (
         ("launch_relay.py", relay_launch), ("launch_web_gateway.py", web_launch),
@@ -409,7 +413,8 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
     _write_guard_assets(owner_home, g_base, g_uid, staff_gid)
     src_gw = ROOT / "temp" / "podman-sandbox-trial" / "gateway.toml"
     if src_gw.is_file():
-        atomic_write_file(h_base / "gateway.toml", src_gw.read_bytes(), h_uid, staff_gid, 0o600)
+        gw_lines = [ln for ln in src_gw.read_text(encoding="utf-8").splitlines() if not ln.strip().startswith("socket_path")]
+        atomic_write_file(h_base / "gateway.toml", ("\n".join(gw_lines) + "\n").encode("utf-8"), h_uid, staff_gid, 0o600)
     src_tls = ROOT / "temp" / "podman-sandbox-trial" / "tls"
     if src_tls.is_dir() and not (h_base / "tls").is_dir():
         shutil.copytree(src_tls, h_base / "tls")
