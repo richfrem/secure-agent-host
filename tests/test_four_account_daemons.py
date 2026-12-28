@@ -101,6 +101,7 @@ class FourAccountDaemonTests(unittest.TestCase):
         self.assertIn("port_in_redirect off;", conf)
         self.assertIn('crossorigin="use-credentials"', conf)
         self.assertIn("r.crossOrigin=`use-credentials`", conf)
+        self.assertIn("t=e.__HERMES_AUTH_REQUIRED__===!0", conf)
         self.assertNotIn("0.0.0.0", conf)
         self.assertIn("auth_request /oauth2/auth;", conf)
         self.assertIn("location ^~ /api/host-terminal { return 403; }", conf)

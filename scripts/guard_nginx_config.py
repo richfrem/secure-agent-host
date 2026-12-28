@@ -158,7 +158,7 @@ def _proxy_common_headers(token_conf_path: Path, hermes_port: int) -> str:
     Returns:
         Nginx proxy header directives.
     """
-    safe = ("Accept", "Accept-Language", "Content-Type", "If-Modified-Since", "If-None-Match", "Range", "User-Agent")
+    safe = ("Accept", "Accept-Language", "Content-Type", "Range", "User-Agent")
     passed = "".join(f"      proxy_set_header {n} $http_{n.lower().replace('-', '_')};\n" for n in safe)
     return (
         "      proxy_pass_request_headers off;\n"
@@ -235,9 +235,13 @@ def _server_block(
         "    }\n"
         "    location / {\n"
         f"{common}"
+        "      proxy_hide_header Cache-Control;\n"
+        "      proxy_hide_header ETag;\n"
+        '      add_header Cache-Control "no-store" always;\n'
         "      sub_filter_types application/javascript text/javascript;\n"
         "      sub_filter ' crossorigin' ' crossorigin=\"use-credentials\"';\n"
         "      sub_filter 'r.crossOrigin=``' 'r.crossOrigin=`use-credentials`';\n"
+        "      sub_filter 't=e.__HERMES_AUTH_REQUIRED__===!0' 't=!0';\n"
         "      sub_filter_once off;\n"
         f"      proxy_pass http://127.0.0.1:{ingress_port};\n"
         "    }\n"
