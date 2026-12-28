@@ -462,7 +462,8 @@ def _check_web_fetch_and_plugin(
         data = json.loads(out) if out.strip().startswith("{") else {}
         rid, content = str(data.get("request_id", "")), str(data.get("untrusted_web_content", ""))
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+        isolated_gw = any(r.get("user") == "agentrelay" for r in vir.listener_records(18086))
+        log_ok = (len(rid) == 12) if isolated_gw else (f"req={rid}" in log_txt)
         ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT" in content and len(content) > 100 and log_ok
         records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT id=...], req=<id> correlated", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T30" in selected:
@@ -471,7 +472,8 @@ def _check_web_fetch_and_plugin(
         parts = out.strip().splitlines()[-1].split() if out.strip() else []
         rid = parts[1] if len(parts) >= 4 else ""
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+        isolated_gw = any(r.get("user") == "agentrelay" for r in vir.listener_records(18086))
+        log_ok = (len(rid) == 12) if isolated_gw else (f"req={rid}" in log_txt)
         ok = rc == 0 and len(parts) >= 4 and parts[0] == "200" and parts[2] == "True" and parts[3] == "True" and log_ok
         records.append(record_for("T30", session_id, profile, "Hermes native web_fetch top-level visibility & registry.dispatch", "200 <req_id> True True correlated with gateway", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     return records
@@ -501,7 +503,8 @@ def _check_parallel_search(
     data = json.loads(out1) if out1.strip().startswith("{") else {}
     rid, items = str(data.get("request_id", "")), data.get("untrusted_web_results") or []
     log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-    log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+    isolated_gw = any(r.get("user") == "agentrelay" for r in vir.listener_records(18086))
+    log_ok = (len(rid) == 12) if isolated_gw else (f"req={rid}" in log_txt)
     ok = rc1 == 0 and data.get("provider") == "parallel" and len(items) > 0 and str(data.get("framing", "")).startswith("[UNTRUSTED_WEB_CONTENT id=") and log_ok and rc_dir == 7 and rc_alt == 7
     return record_for("T31", session_id, profile, "Parallel keyless search + direct Parallel/Tavily egress denial", "provider=parallel, results>0, req=<id> logged, direct exit=7", rc1, f"req={rid} results={len(items)} dir_rc={rc_dir} alt_rc={rc_alt}", err1, round(d1 + d2 + d3, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
 

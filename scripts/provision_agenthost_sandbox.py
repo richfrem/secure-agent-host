@@ -142,6 +142,7 @@ def build_hardened_image(image_ref: str) -> None:
         "RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 git "
         "&& rm -rf /var/lib/apt/lists/*\n"
         "COPY --from=upstream /opt/hermes /opt/hermes\n"
+        "COPY --from=upstream /usr/local /usr/local\n"
         "RUN mkdir -p /sandbox/work /sandbox/hermes-data /home/hermes /tmp/hermes-runtime "
         "&& chown -R 1000:1000 /sandbox /home/hermes /tmp/hermes-runtime\n"
         'ENV PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" '
