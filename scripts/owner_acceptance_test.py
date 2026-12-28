@@ -75,6 +75,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import preflight_check as pc  # noqa: E402
+import install_four_account_daemons as fad  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
 DEFAULT_OUT = ROOT / "temp" / "owner-acceptance"
@@ -559,11 +560,13 @@ def run_platform_checks(selected: set[str], session_id: str, profile: str) -> li
         ok = rc == 2 and "refus" in (out + err).lower()
         records.append(record_for("T33", session_id, profile, "python3 scripts/stop_agent.py root", "Exit 2 refusal on root/admin account", rc, out.strip(), err.strip(), dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T34" in selected:
-        missing = [a for a in ("agenthost", "agentguard", "agentrelay", "agentmodel") if run_cmd(["dscl", ".", "-read", f"/Users/{a}", "UniqueID"], timeout=5)[0] != 0]
-        if missing:
-            records.append(record_for("T34", session_id, profile, "dscl check for ADR 0012 accounts", "All 4 non-admin accounts exist", 3, "", f"Missing accounts (run: sudo sh scripts/setup_four_accounts.sh): {', '.join(missing)}", 0.0, "BLOCKED", "BLOCKED"))
-        else:
-            records.append(record_for("T34", session_id, profile, "dscl check for ADR 0012 accounts", "All 4 non-admin accounts exist", 0, "agenthost, agentguard, agentrelay, agentmodel present", "", 0.0, "PASS", "OWNER_VERIFIED"))
+        t0 = time.monotonic()
+        res = fad.verify_account_isolation()
+        dur = round(time.monotonic() - t0, 3)
+        outc = "PASS" if res["passed"] else ("BLOCKED" if res["accounts_ok"] and not res["plists_ok"] else "FAIL")
+        cls = "OWNER_VERIFIED" if outc != "BLOCKED" else "BLOCKED"
+        err_msg = "" if outc == "PASS" else "; ".join(res["failures"])
+        records.append(record_for("T34", session_id, profile, "install_four_account_daemons.py status", "4 non-admin accounts, root plists, per-account PID owners", 0 if outc == "PASS" else (3 if outc == "BLOCKED" else 1), json.dumps(res["processes"]), err_msg, dur, outc, cls))
     return records
 
 
