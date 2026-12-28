@@ -42,7 +42,6 @@ import pwd
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -126,46 +125,32 @@ def agenthost_env() -> dict[str, str]:
 def build_hardened_image(image_ref: str) -> None:
     """Build localhost/hermes-agent:v1.1.1-hardened inside agenthost's Podman VM.
 
-    Uses podman export/import inside the VM to strip inherited anonymous VOLUME
-    metadata in ~15 seconds without hanging on special files, then adds non-root
-    UID/GID 1000:1000 workspace dirs and prunes the intermediate flat image.
+    Builds directly from agent/Containerfile (reusing all base layers with ~1 MB
+    extra disk) and strips inherited anonymous VOLUME metadata in-place using
+    buildah config --volume <path>- inside the VM (~5 seconds, zero duplication).
 
     Args:
         image_ref: Pinned upstream Hermes image reference with @sha256 digest.
     """
+    _ = image_ref
     env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
-    pm = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman", "--connection", "hermes-test"]
-    flat_tag = "localhost/hermes-agent:v1.1.1-flat"
-    ctr_name = "hermes-flatten-tmp"
-    subprocess.run([*pm, "rm", "-f", ctr_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    print("Flattening pinned Hermes image via podman export/import to strip inherited VOLUME metadata (~15s)...")
-    subprocess.run([*pm, "create", "--name", ctr_name, image_ref, "true"], check=True)
-    try:
-        exp = subprocess.Popen([*pm, "export", ctr_name], stdout=subprocess.PIPE)
-        imp = subprocess.run([*pm, "import", "-", flat_tag], stdin=exp.stdout, check=True)
-        if exp.stdout:
-            exp.stdout.close()
-        if exp.wait() != 0 or imp.returncode != 0:
-            raise RuntimeError("podman export/import failed")
-    finally:
-        subprocess.run([*pm, "rm", "-f", ctr_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    cfile = (
-        f"FROM {flat_tag}\n"
-        "RUN mkdir -p /sandbox/work /sandbox/hermes-data /home/hermes /tmp/hermes-runtime "
-        "&& chown -R 1000:1000 /sandbox /home/hermes /tmp/hermes-runtime\n"
-        'ENV PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" '
-        "HOME=/home/hermes HERMES_HOME=/sandbox/hermes-data "
-        "HERMES_WRITE_SAFE_ROOT=/sandbox XDG_RUNTIME_DIR=/tmp/hermes-runtime\n"
-        "WORKDIR /sandbox/work\n"
-        "USER 1000:1000\n"
+    pm_base = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman"]
+    pm = [*pm_base, "--connection", "hermes-test"]
+    raw_tag = "localhost/hermes-agent:v1.1.1-raw"
+    subprocess.run([*pm, "system", "prune", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    print("Building hardened layer from agent/Containerfile (~5s, zero base-layer duplication)...")
+    subprocess.run([*pm, "build", "--format", "oci", "-t", raw_tag, "-f", str(ROOT / "agent" / "Containerfile"), str(ROOT / "agent")], check=True)
+    strip_sh = (
+        f"set -euo pipefail; "
+        f"vols=$(podman inspect --format '{{{{range $k,$v := .Config.Volumes}}}}{{{{$k}}}} {{{{end}}}}' {raw_tag}); "
+        f"ctr=$(buildah from {raw_tag}); "
+        f"trap 'buildah rm \"$ctr\" >/dev/null 2>&1 || true' EXIT; "
+        f"for v in $vols; do buildah config --volume \"${{v}}-\" \"$ctr\"; done; "
+        f"buildah commit --format oci \"$ctr\" {IMAGE_TAG}"
     )
-    with tempfile.TemporaryDirectory(prefix="hermes-build-") as tmp:
-        os.chmod(tmp, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-        cf_path = Path(tmp) / "Containerfile"
-        cf_path.write_text(cfile, encoding="utf-8")
-        os.chmod(cf_path, 0o644)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-        subprocess.run([*pm, "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(cf_path), tmp], check=True)
-    subprocess.run([*pm, "rmi", "-f", flat_tag], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    print("Stripping inherited anonymous VOLUME metadata via buildah config (~3s)...")
+    subprocess.run([*pm_base, "machine", "ssh", "hermes-test", strip_sh], check=True)
+    subprocess.run([*pm, "rmi", "-f", raw_tag], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 # Creates or reuses hermes-dev via live openshelld and writes ssh-config-dev for the owner.
