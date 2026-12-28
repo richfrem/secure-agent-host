@@ -99,6 +99,8 @@ class FourAccountDaemonTests(unittest.TestCase):
         self.assertIn("listen 127.0.0.1:9443 ssl;", conf)
         self.assertIn("absolute_redirect off;", conf)
         self.assertIn("port_in_redirect off;", conf)
+        self.assertIn('crossorigin="use-credentials"', conf)
+        self.assertIn("r.crossOrigin=`use-credentials`", conf)
         self.assertNotIn("0.0.0.0", conf)
         self.assertIn("auth_request /oauth2/auth;", conf)
         self.assertIn("location ^~ /api/host-terminal { return 403; }", conf)
