@@ -1,6 +1,6 @@
 # Plugins
 
-APM packages of skills for setting up and running this host. They run on the owner's computer, never inside the agent's VM. The only files that go in are Hermes's two add-ons ([0020](../architecture/decisions/0020-hermes-files-in-one-skill.md)).
+APM packages of skills for setting up and running this host. They run on the owner's computer, never inside the agent's VM.
 
 | Plugin | Looks after |
 | :--- | :--- |

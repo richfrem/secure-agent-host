@@ -23,7 +23,7 @@ Key Input Dependencies:
     - agent/hermes-policy.yaml (OpenShell sandbox policy)
     - hermes_backup.py in the managing-hermes-data skill, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
-    - The two add-ons in that skill's assets/sandbox/, copied into the sandbox
+    - agent/hermes_controlled_web_plugin/ and agent/hermes_owner_workspace_plugin/, copied into the sandbox
     - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
 
 Output:
@@ -59,9 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
-HERMES_SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"  # the owner's data tools, and the two add-ons Hermes gets
-PLUGINS = {"controlled_web": ROOT / HERMES_SKILL / "assets" / "sandbox" / "hermes_controlled_web_plugin",
-           "owner_workspace": ROOT / HERMES_SKILL / "assets" / "sandbox" / "hermes_owner_workspace_plugin"}
+HERMES_SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"  # the owner's data tools
+PLUGINS = {"controlled_web": ROOT / "agent" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "agent" / "hermes_owner_workspace_plugin"}
 POLICY = ROOT / "agent" / "hermes-policy.yaml"
 AGENTHOST_BASE = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
 IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"

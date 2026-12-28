@@ -9,7 +9,7 @@ Usage Examples:
     python3 tests/test_owner_workspace_plugin.py
 
 Key Input Dependencies:
-    - assets/sandbox/hermes_owner_workspace_plugin/
+    - agent/hermes_owner_workspace_plugin/
     - Python standard library only
 
 Key Functions:
@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-FOLDER = Path(__file__).resolve().parents[1] / "assets" / "sandbox" / "hermes_owner_workspace_plugin"
+FOLDER = Path(__file__).resolve().parents[1] / "agent" / "hermes_owner_workspace_plugin"
 SPEC = importlib.util.spec_from_file_location("owner_workspace", FOLDER / "__init__.py", submodule_search_locations=[str(FOLDER)])
 plugin = importlib.util.module_from_spec(SPEC)
 sys.modules["owner_workspace"] = plugin

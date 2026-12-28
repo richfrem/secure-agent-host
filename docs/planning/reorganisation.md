@@ -1,11 +1,12 @@
 # Scripts and skills: what goes where
 
-Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-hermes-files-in-one-skill.md)). Progress is on the [status board](status.md).
+Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-where-hermes-files-live.md)). Progress is on the [status board](status.md).
 
 | Files | Place |
 | :--- | :--- |
 | Parts that run, safety controls, the stop script, and the tools that install or start the host | `scripts/`, with their tests in `tests/`. They must work without a skill or an assistant |
-| Everything particular to Hermes: export, backup, restore, timers, and its two add-ons | The `managing-hermes-data` skill, with their tests |
+| The owner's side of Hermes's data: export, backup, restore and timers | The `managing-hermes-data` skill, with their tests |
+| Hermes's two add-ons, which run inside the sandbox | `agent/`, with their test in `tests/` |
 | Rules that the export and the code review both need | `scripts/content_rules.py`, one copy |
 
 ## Still to do

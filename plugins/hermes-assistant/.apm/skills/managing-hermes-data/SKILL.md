@@ -66,4 +66,3 @@ The timers run an installed copy of the reviewed scripts. After a change is merg
 - [daily-use.md](references/daily-use.md): set-up, timers, results, and what to type in the chat
 - [restoring-backups.md](references/restoring-backups.md): what a backup holds, proving it, restoring, and when it fails
 - [moving-the-data.md](references/moving-the-data.md): the data's part of a move to another Mac
-- `assets/sandbox/`: Hermes's two add-ons, web access and the owner's chat commands. The host's `provision_agenthost_sandbox.py --configure-only` puts them in the sandbox
