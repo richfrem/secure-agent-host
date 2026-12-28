@@ -135,7 +135,7 @@ class AgentAccounts(unittest.TestCase):
 
     def test_the_plan_has_the_same_names(self) -> None:
         """Checks the script against the plan, when the project is here."""
-        plan = next((p / "implementation/plan.md" for p in Path(__file__).resolve().parents if (p / "implementation/plan.md").is_file()), None)
+        plan = next((p / "docs/planning/plan.md" for p in Path(__file__).resolve().parents if (p / "docs/planning/plan.md").is_file()), None)
         if not plan:
             self.skipTest("this skill is installed without the project")
         text = plan.read_text(encoding="utf-8")

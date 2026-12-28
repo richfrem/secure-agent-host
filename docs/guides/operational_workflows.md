@@ -1,6 +1,6 @@
 # Operational Workflows
 
-**Status**: The assistant, its export and backups are in use on the development Mac: see [persistence and migration](../guides/persistence_and_migration.md). For code tasks, only the emergency stop and the copy scripts are built and tested · **Date**: 2026-12-28
+**Status**: The assistant, its export and backups are in use on the development Mac: see [persistence and migration](persistence_and_migration.md). For code tasks, only the emergency stop and the copy scripts are built and tested · **Date**: 2026-12-28
 
 Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (schema v2) and `openshell` CLI `v0.1.14`+ ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Check each one on the version you install. `NAME` is the sandbox.
 

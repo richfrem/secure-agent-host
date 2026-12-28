@@ -10,7 +10,7 @@
 
 For the short version, read [the design on one page](../ARCHITECTURE.md).
 
-Read in this order. Each file answers one question. These files describe the full target; [the build order](design.md#3-build-order) says what comes first, and the [plan](../implementation/plan.md) has the steps.
+Read in this order. Each file answers one question. These files describe the full target; [the build order](design.md#3-build-order) says what comes first, and the [plan](../docs/planning/plan.md) has the steps.
 
 | File | Question | Changes |
 | :--- | :--- | :--- |
@@ -30,7 +30,7 @@ Read in this order. Each file answers one question. These files describe the ful
 **The main design runs on one computer.** Everything outside `variants/` is complete without a second one. A variant lists only what it changes, and the main design never depends on it.
 
 **Conventions**
-- These files describe the design as it should be. What is built and tested is on the [status board](../implementation/status.md), and why things changed is in `decisions/`.
+- These files describe the design as it should be. What is built and tested is on the [status board](../docs/planning/status.md), and why things changed is in `decisions/`.
 - If two files disagree, the one higher in the table wins, except that `technology_matrix.md` always wins on products.
 - Product names are decided in `technology_matrix.md` and explained in `decisions/`. `threat_model.md` names them only to say what enforces a control.
 - Diagram sources are in `diagrams/*.mermaid`, plus `diagrams/overview.svg`, which is placed by hand. Edit the source, never the PNG, then re-render it.
@@ -55,7 +55,7 @@ Read in this order. Each file answers one question. These files describe the ful
 | What Hermes keeps, and how it is exported and backed up | [image](diagrams/flow_persistence.png) · [source](diagrams/flow_persistence.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
 | A hijacked agent tries to leak data | [image](diagrams/flow_blocked_leak.png) · [source](diagrams/flow_blocked_leak.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
 
-These show the design. What has actually been tested so far is in the [progress diagram](../implementation/rehearsal/progress.png).
+These show the design. What has actually been tested so far is in the [progress diagram](../docs/results/rehearsal/progress.png).
 
 To re-render one, from this folder: `mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b white`. If `mmdc` can't find a browser, set `PUPPETEER_EXECUTABLE_PATH` to your Chrome binary.
 

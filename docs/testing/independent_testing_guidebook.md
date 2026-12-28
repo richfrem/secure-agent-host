@@ -98,7 +98,7 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
   sudo python3 scripts/install_four_account_daemons.py stop
   sudo python3 scripts/install_four_account_daemons.py uninstall
   ```
-- **Emergency stop (multi-account real host):** `python3 scripts/stop_agent.py <account>` (see [operational_workflows.md](../../implementation/operations/operational_workflows.md) and [ADR 0012](../../architecture/decisions/0012-four-accounts.md)).
+- **Emergency stop (multi-account real host):** `python3 scripts/stop_agent.py <account>` (see [operational_workflows.md](../guides/operational_workflows.md) and [ADR 0012](../../architecture/decisions/0012-four-accounts.md)).
 
 ---
 
@@ -296,6 +296,6 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35
 
 **Next morning:** the briefing has the topic from step 5.
 
-**Once, when nothing is running:** [restart the Mac and check](../../implementation/guides/persistence_and_migration.md#after-a-restart-of-the-mac).
+**Once, when nothing is running:** [restart the Mac and check](../guides/persistence_and_migration.md#after-a-restart-of-the-mac).
 
 **To undo it all:** [decision 0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md#undo).

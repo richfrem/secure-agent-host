@@ -10,7 +10,7 @@ Approved architecture documents, decision records (`architecture/decisions/`) an
 
 Apply this decision order consistently: **upstream reuse → existing approved technology → configuration → minimal custom integration → new technology only as a last resort**.
 
-1. Read the technology matrix, the decision records, `implementation/status.md` and the owner's setup notes.
+1. Read the technology matrix, the decision records, `docs/planning/status.md` and the owner's setup notes.
 2. Inspect pinned upstream capabilities (e.g., Hermes and OpenShell source code) before proposing custom implementations.
 3. List each approved component the work touches. Check that it is installed and that this computer meets its published requirements: chip, memory, operating system and version.
 4. If the work introduces any new technology, dependency, external service, SaaS API, search provider, SDK, runtime or external trust relationship not covered by an `Accepted` ADR (even with zero new containers or local packages), STOP before implementing: draft a `PROPOSED` ADR with alternatives, privacy/billing/security impact and rollback plan, and wait for explicit owner approval.
@@ -27,7 +27,7 @@ If columns 1 and 2 differ in any row, STOP and follow section 2. If the document
 2. Tell the owner at the **top** of a message of its own: what is blocked, the evidence, what it means for the design, and the options with their costs. Waiting is always one of the options.
 3. Ask one direct question: "Do you approve using X in place of Y for Z?"
 4. Wait. Continue only work that doesn't depend on the answer.
-5. If approved, record it in `architecture/decisions/` and `implementation/status.md` BEFORE using it.
+5. If approved, record it in `architecture/decisions/` and `docs/planning/status.md` BEFORE using it.
 
 ## 3. What Counts as Approval
 
@@ -38,7 +38,7 @@ Approval names the substitute, the component it replaces and the purpose. It cov
 - A yes to a message that mentioned the substitute without saying it replaces an approved component.
 - The substitute being installed already, or being called practice, rehearsal or temporary.
 - An agent's own earlier note, decision record, script or summary.
-- An implementation request that names a new technology, external service or trust relationship when no `Accepted` ADR exists yet (must pause at the ADR checkpoint first).
+- An docs request that names a new technology, external service or trust relationship when no `Accepted` ADR exists yet (must pause at the ADR checkpoint first).
 
 ## 4. Reporting Results
 

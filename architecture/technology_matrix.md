@@ -2,7 +2,7 @@
 
 What each part does, and the product that does it. This is the only list of products in this architecture, so change it here first.
 
-- **Built and tested so far:** [status board](../implementation/status.md)
+- **Built and tested so far:** [status board](../docs/planning/status.md)
 - **Why a product was chosen:** [decisions](decisions/)
 - **Cost, pros and cons of each outside product:** [options](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/options.md)
 
@@ -23,7 +23,7 @@ What each part does, and the product that does it. This is the only list of prod
 | Log | Records each decision, outside the VMs | OpenShell event log (OCSF) | None |
 | **Agent and model** | | | |
 | Agent | Does the work and serves the native browser chat app (`dist-webapp` on `127.0.0.1:9120`). Untrusted and replaceable | Hermes Agent `v1.1.1` ([0007](decisions/0007-local-model-and-hermes.md), [0018](decisions/0018-remote-hermes-browser-access.md)) | Goose, or [another that passes](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/choosing-an-agent.md) |
-| Local model | Answers the agent, without the internet | To be chosen. First candidate: Qwen4-35B-A3B ([what it must do](../implementation/guides/local_model.md)) | Cloud model |
+| Local model | Answers the agent, without the internet | To be chosen. First candidate: Qwen4-35B-A3B ([what it must do](../docs/guides/local_model.md)) | Cloud model |
 | Model server | The program that runs the local model: loads its file and answers requests. Requires a key and local-only binding (`architecture/baseline.json`, no automatic fallback) | **Splash** on Apple M3+ Macs (preferred); **`llama-server`** (`llama.cpp`) on earlier Apple Silicon Macs (dev) and Linux hosts ([0013](decisions/0013-model-server-and-its-key.md), [0015](decisions/0015-authenticated-inference-profiles.md)). Plain Ollama is not approved | Another locally authenticated server approved by ADR |
 | Request checker | The only way to the model. Refuses content it doesn't recognise | Our own relay, in Python ([0006](decisions/0006-model-relay.md)) | Made-up or public files only |
 | Controlled web gateway | Read-only public HTTPS fetch & single-provider Parallel keyless search (`mcp.parallel.ai/mcp`) in Zone 2 (enabled by default on startup, `--offline` override, SSRF/redirect/deadline/quota-capped; direct internet stays denied) | `scripts/web_gateway.py` ([0016](decisions/0016-controlled-read-only-web-gateway.md), [0017](decisions/0017-controlled-web-search-parallel-keyless.md)) | Isolated Scout MicroVM |

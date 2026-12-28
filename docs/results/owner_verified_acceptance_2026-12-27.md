@@ -180,7 +180,7 @@ Inspection of [scripts/model_relay.py](../../scripts/model_relay.py#L67-L75) (`s
 ## 8. Historical Record Preservation & Remaining Unverified Gaps
 
 ### Historical Record Preserved
-Prior unauthorized Ollama substitutions (Dec 25–27), Python mock unit tests (`tests/test_start_model.py`), and overstated green diagram claims remain permanently recorded in [implementation/rehearsal/test-log.jsonl](../../implementation/rehearsal/test-log.jsonl) (append-only). Today's legitimate `mac-apple-silicon-dev` owner-verified evidence **does not** erase or retroactively validate those events.
+Prior unauthorized Ollama substitutions (Dec 25–27), Python mock unit tests (`tests/test_start_model.py`), and overstated green diagram claims remain permanently recorded in [implementation/rehearsal/test-log.jsonl](rehearsal/test-log.jsonl) (append-only). Today's legitimate `mac-apple-silicon-dev` owner-verified evidence **does not** erase or retroactively validate those events.
 
 ### Remaining Unverified Architecture Components (`NOT_TESTED` / `BLOCKED`)
 - **Splash (`incoai/splash`)** on compatible Apple M3+ hardware (`mac-m3plus-splash`): `BLOCKED` / `NOT_TESTED`.
@@ -193,8 +193,8 @@ Prior unauthorized Ollama substitutions (Dec 25–27), Python mock unit tests (`
 
 ## 9. Supporting Sanitized Evidence
 
-- [Sanitized evidence bundle](../../implementation/rehearsal/evidence/2026-12-27-owner-verified-mac-dev.json) (credential-free summary of verified runtime identity, probes, and run IDs)
-- [Independent Testing Guidebook](INDEPENDENT-TESTING-GUIDEBOOK.md) (reusable procedures for future owner verification sessions)
+- [Sanitized evidence bundle](evidence/2026-12-27-owner-verified-mac-dev.json) (credential-free summary of verified runtime identity, probes, and run IDs)
+- [Independent Testing Guidebook](../testing/independent_testing_guidebook.md) (reusable procedures for future owner verification sessions)
 
 ---
 

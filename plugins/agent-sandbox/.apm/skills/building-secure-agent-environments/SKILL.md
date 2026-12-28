@@ -30,7 +30,7 @@ The guide for the whole process, from choosing products to looking after the fin
 
 ## Quick start
 
-`FOLDER` keeps the practice results. In the secure-agent-host project it is `implementation/rehearsal`, and the scripts find it by themselves. Anywhere else, use any folder outside a repository: a few tests come with that project, and the checklist says which.
+`FOLDER` keeps the practice results. In the secure-agent-host project it is `docs/results/rehearsal`, and the scripts find it by themselves. Anywhere else, use any folder outside a repository: a few tests come with that project, and the checklist says which.
 
 ```bash
 python3 scripts/phases.py                           # the whole process, and where the owner is in it

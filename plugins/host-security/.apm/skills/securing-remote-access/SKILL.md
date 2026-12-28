@@ -7,7 +7,7 @@ description: "Sets up and tests owner-only remote access to a computer through a
 
 Lets the owner reach their computer from outside, and nobody else.
 
-**Status: draft.** This skill has no commands of its own. In the `secure-agent-host` project, the way in to a sandboxed agent is built: use only the commands in its `implementation/guides/remote_access.md`. For anything else, the steps below are a plan: say so, and don't make up commands.
+**Status: draft.** This skill has no commands of its own. In the `secure-agent-host` project, the way in to a sandboxed agent is built: use only the commands in its `docs/guides/remote_access.md`. For anything else, the steps below are a plan: say so, and don't make up commands.
 
 ## Contents
 

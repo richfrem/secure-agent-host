@@ -81,7 +81,7 @@ Never copy a pass, key, certificate or the sandbox itself. They are tied to the 
 
 1. **Harden the new Mac**, starting with the [checks](discovery_and_hardening.md). Set it up as new. Don't use Migration Assistant, which would carry over old keys and settings
 2. **Build the host**: [the new Mac checklist](remote_access.md#setting-up-a-new-mac-fresh-bring-up-checklist). If the Mac can run Splash, the model server changes. That is approved in [decision 0015](../../architecture/decisions/0015-authenticated-inference-profiles.md) but has **never been run**, so its own tests come first. Start with `llama-server`, and change one thing at a time
-3. **Prove the empty host**: `start_environment.py --remote-status`, then the [acceptance tests](../../docs/testing/INDEPENDENT-TESTING-GUIDEBOOK.md)
+3. **Prove the empty host**: `start_environment.py --remote-status`, then the [acceptance tests](../testing/independent_testing_guidebook.md)
 4. **On the old Mac**, pause the jobs, then make the last backup:
    ```bash
    python3 scripts/hermes_backup.py create --label moving --rehearse

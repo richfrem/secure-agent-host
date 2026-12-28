@@ -11,7 +11,7 @@ Usage Examples:
 
 Key Input Dependencies:
     - architecture/terminology.json, the list of zones, labels and segments
-    - The diagrams: architecture/**/*.mermaid, architecture/**/*.svg and implementation/rehearsal/progress.svg
+    - The diagrams: architecture/**/*.mermaid, architecture/**/*.svg and docs/results/rehearsal/progress.svg
     - ARCHITECTURE.md and architecture/information_systems_architecture.md
     - plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/assets/stages.json, read as the build checklist
     - Python standard library only: json, re, unittest, pathlib
@@ -34,7 +34,7 @@ ZONES = json.loads((ROOT / "architecture/terminology.json").read_text())["zones"
 LABELS = {label for zone in ZONES for label in zone["labels"]}
 SEGMENTS = {name for zone in ZONES for name in zone.get("segments", [])}
 DIAGRAMS = [*(ROOT / "architecture").rglob("*.mermaid"), *(ROOT / "architecture").rglob("*.svg"),
-            ROOT / "implementation/rehearsal/progress.svg"]
+            ROOT / "docs/results/rehearsal/progress.svg"]
 
 
 # Checks the diagrams and documents against the one shared terminology file.
@@ -55,7 +55,7 @@ class Terminology(unittest.TestCase):
 
     def test_progress_picture_has_every_box_and_line_the_checklist_colours(self) -> None:
         """Proves the progress picture has each box and arrow the checklist names, exactly once."""
-        text = (ROOT / "implementation/rehearsal/progress.svg").read_text()
+        text = (ROOT / "docs/results/rehearsal/progress.svg").read_text()
         skill = ROOT / "plugins/agent-sandbox/.apm/skills/building-secure-agent-environments"
         for name, stage in json.loads((skill / "assets/stages.json").read_text()).items():
             for part in [*stage["boxes"], *(f"a{n}" for n in stage["arrows"])]:

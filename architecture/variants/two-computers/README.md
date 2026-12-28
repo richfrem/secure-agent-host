@@ -85,13 +85,13 @@ How to do it *(all spikes)*:
 
 ## Where MFA fits
 
-MFA is at the front door, the Guard. Without it, nobody reaches the agent, or the model through the agent. Details are in [remote access](../../../implementation/guides/remote_access.md#settle-first).
+MFA is at the front door, the Guard. Without it, nobody reaches the agent, or the model through the agent. Details are in [remote access](../../../docs/guides/remote_access.md#settle-first).
 
 The agent computer can't do MFA when it calls the model, so that link relies on the network rule and a key. Someone who takes over the agent computer could therefore use the model. They would get computing time, not my files, unless the model server itself has a flaw.
 
 ## Extra tests
 
-These are on top of every test in the [plan](../../../implementation/plan.md), and follow the same [test rules](../../threat_model.md#what-counts-as-a-test).
+These are on top of every test in the [plan](../../../docs/planning/plan.md), and follow the same [test rules](../../threat_model.md#what-counts-as-a-test).
 
 | From | Try | Expected |
 | :--- | :--- | :--- |

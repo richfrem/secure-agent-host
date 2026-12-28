@@ -12,7 +12,7 @@ Purpose:
 
 Usage Examples:
     cd plugins/agent-sandbox/.apm/skills/building-secure-agent-environments
-    python3 scripts/progress.py test agent --folder "../../../../../implementation/rehearsal"
+    python3 scripts/progress.py test agent --folder "../../../../../docs/results/rehearsal"
 
     To prepare, after the owner agrees to about 1.4 GB (3.9 GB on disk), in a small Podman machine that shares no folders:
     podman machine init hermes-test --cpus 4 --memory 4096 --disk-size 20 --volume ""

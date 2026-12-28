@@ -8,7 +8,7 @@
 
 Purpose:
     Automates the repeatable independent security acceptance tests documented in
-    docs/testing/INDEPENDENT-TESTING-GUIDEBOOK.md while reusing scripts/preflight_check.py
+    docs/testing/independent_testing_guidebook.md while reusing scripts/preflight_check.py
     and scripts/verify_inference_runtime.py. Produces timestamped, sanitized JSON/Markdown
     evidence bundles without modifying architecture, policies, or live services.
     Never uses mocks in live mode, never auto-approves unknown binary fingerprints, and

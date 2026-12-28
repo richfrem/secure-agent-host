@@ -2,14 +2,14 @@
 """Test that a direct push to main is refused, with a throwaway project and a throwaway remote.
 
 Purpose:
-    Proves that scripts/refuse_direct_push.sh stops every way of pushing to main, including a commit that is already
+    Proves that scripts/refuse_direct_push.py stops every way of pushing to main, including a commit that is already
     on the remote under another branch, and that pushing other branches still works.
 
 Usage Examples:
     python3 tests/test_refuse_direct_push.py
 
 Key Input Dependencies:
-    - scripts/refuse_direct_push.sh
+    - scripts/refuse_direct_push.py
     - git. Nothing is sent over the network
 
 Key Functions:
@@ -25,7 +25,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parents[1] / "scripts/refuse_direct_push.sh"
+HOOK = Path(__file__).resolve().parents[1] / "scripts/refuse_direct_push.py"
 
 
 # Each test has its own remote folder, so the real project is never pushed.

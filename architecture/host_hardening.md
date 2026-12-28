@@ -1,6 +1,6 @@
 # Host Hardening: Mac
 
-**Applies to**: any Mac that hosts the agent, including one that is also an everyday computer. On another system the threats are the same but the settings differ: see [using another platform](technology_architecture.md#6-using-another-platform). How to check a Mac and the routers is in [discovery and hardening](../implementation/guides/discovery_and_hardening.md).
+**Applies to**: any Mac that hosts the agent, including one that is also an everyday computer. On another system the threats are the same but the settings differ: see [using another platform](technology_architecture.md#6-using-another-platform). How to check a Mac and the routers is in [discovery and hardening](../docs/guides/discovery_and_hardening.md).
 
 This protects the Mac itself, not only the agent setup. It covers two things:
 
@@ -71,7 +71,7 @@ Lockdown Mode is for people likely to be targeted by spyware. It limits some fea
 | Other sharing | Screen, file and AirPlay sharing off unless used | System Settings, General, Sharing |
 | Open ports | Nothing unexplained listening on `*` | `lsof -nP -iTCP -sTCP:LISTEN` |
 | Outgoing connections | Optional, after stage 2: an alert when a new app connects out, such as LuLu. It helps me notice things; it isn't part of the envelope | A new app triggers an alert |
-| Home routers | Updated, no open ports, remote admin and UPnP off. Steps are in [remote access and home routers](../implementation/guides/remote_access.md#part-1-routers-do-this-now) | An outside scan finds no open ports |
+| Home routers | Updated, no open ports, remote admin and UPnP off. Steps are in [remote access and home routers](../docs/guides/remote_access.md#part-1-routers-do-this-now) | An outside scan finds no open ports |
 | Public Wi-Fi | Prefer a phone hotspot. Never click through a certificate warning | Habit |
 
 A VPN hides traffic from the local network. It doesn't stop malware or phishing.
@@ -159,7 +159,7 @@ The agent's VMs, the Guard, the request checker and the local model each get the
 
 ## 6. Reaching the Mac remotely
 
-Setup steps and tests: [remote access](../implementation/guides/remote_access.md).
+Setup steps and tests: [remote access](../docs/guides/remote_access.md).
 
 - Private network only. No router port forwarding.
 - Access rules allow my devices to reach the Guard, and nothing else on the Mac.

@@ -6,7 +6,7 @@
 
 Every step of the practice build, in order: what it is, why it's needed, how to run it and how to undo it. It uses only a tiny model, made-up keys and made-up files. A pass shows that the parts work on this Mac. It doesn't approve them for real use.
 
-![Progress](progress.png)
+![Progress](../results/rehearsal/progress.png)
 
 The zones are the ones in the [data zones diagram](../../architecture/diagrams/data_zones.png). In this rehearsal:
 
@@ -40,22 +40,22 @@ python3 scripts/phases.py confirm PHASE
 See where you are, or be walked through the steps:
 
 ```sh
-python3 scripts/progress.py show --folder ../../../../../implementation/rehearsal
+python3 scripts/progress.py show --folder ../../../../../docs/results/rehearsal
 ```
 ```sh
-python3 scripts/progress.py guide --folder ../../../../../implementation/rehearsal
+python3 scripts/progress.py guide --folder ../../../../../docs/results/rehearsal
 ```
 
 To test one step, put its name in place of STEP. Only a real pass turns a box green:
 
 ```sh
-python3 scripts/progress.py test STEP --folder ../../../../../implementation/rehearsal
+python3 scripts/progress.py test STEP --folder ../../../../../docs/results/rehearsal
 ```
 
 After changing a part, clear its result and every result built on it, then test them again:
 
 ```sh
-python3 scripts/progress.py changed STEP --folder ../../../../../implementation/rehearsal
+python3 scripts/progress.py changed STEP --folder ../../../../../docs/results/rehearsal
 ```
 
 A result counts only on the computer that made it. It also stops counting when its test, or a script it checks, changes. `show` lists what doesn't count and why.
@@ -63,13 +63,13 @@ A result counts only on the computer that made it. It also stops counting when i
 After any change, test everything again. This runs every unit test and every step that needs no person, one after another, in about 2 minutes. The VM must be running:
 
 ```sh
-python3 scripts/regression.py --folder ../../../../../implementation/rehearsal
+python3 scripts/regression.py --folder ../../../../../docs/results/rehearsal
 ```
 
 For my own steps, use the tick boxes. The tests worth running are already ticked, with the reason. It then explains and runs them one at a time. From the project's folder:
 
 ```sh
-sh scripts/run_tests.sh
+python3 scripts/run_tests.py
 ```
 
 Every run adds a line with its date and result to `test-log.jsonl`. The log keeps the last pass even after a later failure. It holds no test output, because that can show names and addresses.

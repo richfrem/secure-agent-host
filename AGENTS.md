@@ -1,24 +1,24 @@
 # AGENTS.md
 
 ## Overview
-Secure Agent Host is the design and build plan for running a capable self-hosted AI agent on a personal computer without giving it the computer. A Mac is the worked example. The product is **the envelope** around the agent: its own VM, one guarded way out, real keys kept outside, and owner review of its work. The agent inside is untrusted and replaceable. The project also covers protecting the host from everyday threats, and remote access for the owner with everyone else blocked; NEVER treat it as only securing a local model. The repo holds the design, plus the skills, scripts and tests of a rehearsal with made-up data. The real host isn't built; see [README.md](README.md) for current status.
+Secure Agent Host is the design and build plan for running a capable self-hosted AI agent on a personal computer without giving it the computer. A Mac is the worked example. The product is **the envelope** around the agent: its own VM, one guarded way out, real keys kept outside, and owner review of its work. The agent inside is untrusted and replaceable. The project also covers protecting the host from everyday threats, and remote access for the owner with everyone else blocked; NEVER treat it as only securing a local model. The repo holds the design, plus the skills, scripts and tests of a rehearsal with made-up data. Hermes runs on a development Mac; the production host isn't built. See [README.md](README.md) for current status.
 
 ## Architecture & Layout
 - [ARCHITECTURE.md](ARCHITECTURE.md): the whole design on one page. Read it first. Keep it short, and update it when the overview diagram changes.
 - [architecture/](architecture/README.md): why, what and how. Its README gives the reading order and which file wins when two disagree.
-- [implementation/](implementation/README.md): the status board, the plan with its stages and gates, guides, daily operations and the rehearsal. ALWAYS read [status.md](implementation/status.md) before starting work. Move the line when work starts or finishes, and NEVER repeat test results there.
+- [docs/](docs/README.md): `guides/` (set up, start, use, back up), `testing/` (how to test), `results/` (what happened, written by scripts) and `planning/` (status and plan). Put a new document in the folder that fits, and NEVER start another top-level folder for documents. ALWAYS read [status.md](docs/planning/status.md) before starting work. Move the line when work starts or finishes, and NEVER repeat test results there.
 - [plugins/](plugins/README.md): APM plugins with skills for setting up and running the host. Some are still stubs, and each plugin's README gives the status; NEVER describe a stub as working, and NEVER install them inside the agent's VM.
 - The superseded design, research and old reviews were removed on 2026-12-25. They aren't part of this repo. NEVER bring them back into a tracked file, because they hold household details.
 - Companion folder, outside this repo: `~/Projects/new-macbook-setup`. It holds everything about the owner's own Macs: models, memory, plans for each one, and the local model runbook. NEVER put those details here. Its `README.md` summarises hardening and remote access from here; ALWAYS keep the two in step.
 - Companion folder, outside this repo: `~/Projects/hobby-projects/device-security-scan`. It owns the home router checklists and the smart-device inventory. NEVER copy its results, weaknesses, router or device brands, network layout, device names, addresses or household details into this repo, because it is on GitHub.
 - `agent/Containerfile`: the agent's exact release (pinned by version and SHA-256 fingerprint), watched by Dependabot. NEVER use a floating tag such as `latest`, and NEVER merge an update without the steps in the skill's [looking-after.md](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/looking-after.md#updating-the-agent).
-- `scripts/` and `tests/`: the stop script, request checker, model relay and commit checks, which must work without a skill or an assistant, with their tests and the diagram checks. A skill's own scripts and tests stay in that skill's folder; the copy-in and copy-out scripts are in `transferring-agent-work`. Read [rehearsal_guide.md](implementation/rehearsal/rehearsal_guide.md) for what has been tried.
+- `scripts/` and `tests/`: the stop script, request checker, model relay and commit checks, which must work without a skill or an assistant, with their tests and the diagram checks. A skill's own scripts and tests stay in that skill's folder; the copy-in and copy-out scripts are in `transferring-agent-work`. Read [rehearsal_guide.md](docs/testing/rehearsal_guide.md) for what has been tried.
 
 ## Core Commands
 **Testing.** Check what is due first. It shows each test's last pass, why to repeat it, and the last full regression:
 
 ```bash
-sh scripts/run_tests.sh --list
+python3 scripts/run_tests.py --list
 ```
 
 | When | Run | Who |
@@ -26,7 +26,7 @@ sh scripts/run_tests.sh --list
 | While editing a script | `regression.py --quick`: unit tests, about 20 seconds | Assistant |
 | After any change to a script, test, rule or setting, and ALWAYS before a commit or merge that includes one | `regression.py`: the full regression, about 6 minutes. The trial VM must be running | Assistant |
 | After updating OpenShell, Nginx, oauth2-proxy, Tailscale, Python or macOS | The full regression, then the owner's tests for that part | Both |
-| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `sh scripts/run_tests.sh`: tick boxes, then one test at a time | Owner, in Terminal |
+| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 scripts/run_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
 | Only documents changed | `regression.py --quick`, because some tests compare the guides with the scripts | Assistant |
 
 ```bash
@@ -35,14 +35,14 @@ python3 plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/scr
 
 - NEVER call a change working, or merge it, while something shows Failed. Say which tests were not run.
 - If the VM is off, ask the owner to start it with `trial_vm.py start`. It needs a password, so NEVER do it for them.
-- Every run is added to `implementation/rehearsal/test-log.jsonl`, full regressions included. Commit it with the change. NEVER edit it by hand.
+- Every run is added to `docs/results/rehearsal/test-log.jsonl`, full regressions included. Commit it with the change. NEVER edit it by hand.
 - The page with every check is `temp/regression/report.html`.
 
-**Checks before each commit.** Gitleaks looks for keys, and `scripts/check_private_words.py` looks for household details. `scripts/refuse_direct_push.sh` refuses a push straight to `main`; ALWAYS use a branch and a pull request. Turn them on once in each copy of the project:
+**Checks before each commit.** Gitleaks looks for keys, and `scripts/check_private_words.py` looks for household details. `scripts/refuse_direct_push.py` refuses a push straight to `main`; ALWAYS use a branch and a pull request. Turn them on once in each copy of the project:
 
 ```bash
 pre-commit install
-ln -s ../../scripts/refuse_direct_push.sh .git/hooks/pre-push
+ln -sf ../../scripts/refuse_direct_push.py .git/hooks/pre-push
 ```
 
 - NEVER skip them with `--no-verify`. If one stops a commit, fix the text. If it is wrong, ask the owner.
@@ -76,12 +76,12 @@ cd architecture && mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b wh
 - NEVER make the design depend on one agent product.
 - ALWAYS keep `architecture/` general: no owner's computer model, memory size, router or account. Those NEVER go anywhere in this repo: Macs go in `new-macbook-setup`, the home and network in `device-security-scan`. Mac-specific sections are welcome when they are labelled and apply to any Mac.
 - Product choices MUST be made in [technology_matrix.md](architecture/technology_matrix.md), with significant ones recorded in [decisions/](architecture/decisions/). Supersede decision records; DO NOT rewrite them.
-- `architecture/` describes the design as it is now. NEVER add status lines, dates of change, test results or what something replaced there, except in `decisions/`. Progress goes in [status.md](implementation/status.md).
+- `architecture/` describes the design as it is now. NEVER add status lines, dates of change, test results or what something replaced there, except in `decisions/`. Progress goes in [status.md](docs/planning/status.md).
 - ALWAYS check current sources before stating product versions, features or security advisories; this field changes quickly.
 
 **Build**
 - ALWAYS do discovery before hardening: check read-only, record the result, get approval, fix one thing, then check again.
-- ALWAYS follow the order in the [plan](implementation/plan.md), including its throwaway early test, and stop at any gate that fails.
+- ALWAYS follow the order in the [plan](docs/planning/plan.md), including its throwaway early test, and stop at any gate that fails.
 - NEVER describe a control as working until its test has passed; designed and tested are different claims.
 - NEVER commit real keys, tokens or personal data, or put a real key or the relay's real pass inside a VM. Only `scripts/model_relay.py` holds the model's real key.
 - NEVER let the local model server listen on the network, only inside the computer (`127.0.0.1` or a private socket). NEVER use one that needs no key, such as plain Ollama, for real work. The local model stays in Zone 1.
@@ -91,9 +91,10 @@ cd architecture && mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b wh
 - Every script and test MUST start with a header (purpose, usage, inputs and a list of its functions) and keep its functions short, commented and typed. `tests/test_conventions.py` checks this; when it fails, fix the script, NEVER the check.
 
 **Docs**
+- Name documents in lower case with underscores, such as `remote_access.md`. Put a date last, as `_2026-12-27`. Only `README.md`, `ARCHITECTURE.md`, `AGENTS.md` and `CLAUDE.md` are upper case, because tools and people look for those names. Decision records keep `0001-short-title.md`.
 - Write in plain, short language. The owner MUST be able to understand and maintain this alone.
 - ALWAYS use the zone and part names in [terminology.json](architecture/terminology.json). Change a name there first, then in the diagrams and documents.
-- NEVER edit a diagram PNG; edit the `.mermaid` source, re-render, and commit both. `architecture/diagrams/overview.svg` is placed by hand; [architecture/README.md](architecture/README.md) has its render command. The progress picture's source is `implementation/rehearsal/progress.svg`; after editing it, run the skill's `progress.py draw --folder implementation/rehearsal`.
+- NEVER edit a diagram PNG; edit the `.mermaid` source, re-render, and commit both. `architecture/diagrams/overview.svg` is placed by hand; [architecture/README.md](architecture/README.md) has its render command. The progress picture's source is `docs/results/rehearsal/progress.svg`; after editing it, run the skill's `progress.py draw --folder docs/results/rehearsal`.
 - When a design change affects several files, ALWAYS update them together, including diagrams and the README.
 
 ## On-Demand Skills & Reference Index
@@ -102,7 +103,8 @@ cd architecture && mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b wh
 - Read [technology_architecture.md](architecture/technology_architecture.md) when working on VMs, networks or required settings.
 - Read [host_hardening.md](architecture/host_hardening.md) when working on the Mac itself.
 - Use the `reviewing-home-routers` skill when opening, checking or troubleshooting a home router. It is installed globally with APM; its source is in `device-security-scan/plugins/home-network`.
-- Read [discovery_and_hardening.md](implementation/guides/discovery_and_hardening.md) when checking or fixing the Mac or routers. It has the method. Results are in `device-security-scan/devices/`, starting with `this-mac.md`.
-- Read [remote_access.md](implementation/guides/remote_access.md) when working on remote access, routers, VPNs or open ports.
-- Read [operational_policy_matrix.md](implementation/operations/operational_policy_matrix.md) when deciding what the agent may do.
-- Read [local_model.md](implementation/guides/local_model.md) when connecting a local model.
+- Read [discovery_and_hardening.md](docs/guides/discovery_and_hardening.md) when checking or fixing the Mac or routers. It has the method. Results are in `device-security-scan/devices/`, starting with `this-mac.md`.
+- Read [remote_access.md](docs/guides/remote_access.md) when working on remote access, routers, VPNs or open ports.
+- Read [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) when deciding what the agent may do.
+- Read [persistence_and_migration.md](docs/guides/persistence_and_migration.md) when working on Hermes's data, backups, the workspace or a move to another Mac.
+- Read [local_model.md](docs/guides/local_model.md) when connecting a local model.
