@@ -139,7 +139,23 @@ def build_hardened_image(image_ref: str) -> None:
     raw_tag = "localhost/hermes-agent:v1.1.1-raw"
     subprocess.run([*pm, "system", "prune", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     print("Building hardened layer from agent/Containerfile (~5s, zero base-layer duplication)...")
-    subprocess.run([*pm, "build", "--format", "oci", "-t", raw_tag, "-f", str(ROOT / "agent" / "Containerfile"), str(ROOT / "agent")], check=True)
+    ah_pw = pwd.getpwnam("agenthost")
+    ctx_dir = AGENTHOST_BASE / "tmp" / "hermes-ctx"
+    ctx_dir.mkdir(parents=True, exist_ok=True)
+    os.chown(ctx_dir, ah_pw.pw_uid, ah_pw.pw_gid)
+    os.chmod(ctx_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    cf_dst = ctx_dir / "Containerfile"
+    cf_dst.write_bytes((ROOT / "agent" / "Containerfile").read_bytes())
+    os.chown(cf_dst, ah_pw.pw_uid, ah_pw.pw_gid)
+    os.chmod(cf_dst, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    try:
+        subprocess.run([*pm, "build", "--format", "oci", "-t", raw_tag, "-f", str(cf_dst), str(ctx_dir)], check=True)
+    finally:
+        cf_dst.unlink(missing_ok=True)
+        try:
+            ctx_dir.rmdir()
+        except OSError:
+            pass
     strip_sh = (
         f"set -euo pipefail; "
         f"vols=$(podman inspect --format '{{{{range $k,$v := .Config.Volumes}}}}{{{{$k}}}} {{{{end}}}}' {raw_tag}); "
