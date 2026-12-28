@@ -94,10 +94,13 @@ def listener_records(port: int) -> list[dict[str, Any]]:
     Returns:
         List of dicts with pid, command, user, and address keys.
     """
-    out = subprocess.run(
-        ["/usr/sbin/lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-F", "pcLn"],
-        capture_output=True, text=True, timeout=10, check=False,
-    ).stdout
+    try:
+        out = subprocess.run(
+            ["/usr/sbin/lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-F", "pcLn"],
+            capture_output=True, text=True, timeout=10, check=False,
+        ).stdout
+    except FileNotFoundError:
+        return []
     records: list[dict[str, Any]] = []
     cur: dict[str, Any] = {}
     for line in out.splitlines():

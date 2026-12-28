@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Provision the hardened Hermes sandbox inside agenthost's dedicated Podman VM.
+
+  sudo python3 scripts/provision_agenthost_sandbox.py
+  sudo python3 scripts/provision_agenthost_sandbox.py --recreate
+
+Purpose:
+    Builds the volume-stripped, non-root (UID/GID 1000:1000) Hermes image pinned in
+    agent/Containerfile inside agenthost's isolated Podman machine (hermes-test),
+    creates the hermes-dev sandbox via live openshelld (127.0.0.1:18771), writes
+    temp/llama-server-trial/ssh-config-dev for the owner, and deploys Hermes config,
+    the native controlled_web plugin, web_research.py, and scoped relay/web passes
+    (never the real llama-server backend key).
+
+Usage Examples:
+    sudo python3 scripts/provision_agenthost_sandbox.py
+    sudo python3 scripts/provision_agenthost_sandbox.py --recreate
+
+Key Input Dependencies:
+    - agent/Containerfile (pinned nousresearch/hermes-agent@sha256:... image)
+    - temp/llama-server-trial/hermes-policy-ip.yaml (OpenShell sandbox policy)
+    - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
+    - scripts/hermes_controlled_web_plugin/{__init__.py,plugin.yaml}
+    - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
+
+Output:
+    Creates running hermes-dev sandbox under agenthost and updates ssh-config-dev.
+
+Key Functions:
+    pinned_agent_image() - Read the exact pinned FROM digest from agent/Containerfile.
+    agenthost_env() - Return the isolated XDG/HOME/TMPDIR environment for agenthost.
+    build_hardened_image() - Build volume-stripped UID 1000 Hermes image inside agenthost VM.
+    ensure_sandbox() - Create or reuse hermes-dev via live openshelld mTLS CLI.
+    configure_sandbox() - Deploy Hermes config, controlled_web plugin, web_research.py, and scoped passes.
+    main() - CLI entry point for four-account sandbox provisioning.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import pwd
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+TRIAL = ROOT / "temp" / "podman-sandbox-trial"
+LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
+OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
+PLUGIN_DIR = ROOT / "scripts" / "hermes_controlled_web_plugin"
+AGENTHOST_BASE = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
+IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"
+SANDBOX_NAME = "hermes-dev"
+
+HERMES_CONFIG_YAML = """model:
+  default: qwen-tiny
+  provider: custom
+  base_url: http://host.openshell.internal:18085/v1
+tools:
+  tool_search:
+    enabled: "off"
+toolsets:
+  - file
+  - terminal
+  - controlled_web
+plugins:
+  entries:
+    controlled-web:
+      enabled: true
+max_turns: 8
+"""
+
+WEB_RESEARCH_PY = """#!/usr/bin/env python3
+import http.client, json, pathlib, sys, urllib.parse
+if len(sys.argv) < 3 or sys.argv[1] not in ("fetch", "search"):
+    sys.exit("usage: web_research.py <fetch|search> <url_or_query>")
+mode, arg = sys.argv[1], " ".join(sys.argv[2:])
+token = pathlib.Path("/sandbox/hermes-data/web-gateway.pass").read_text().strip()
+path = f"/fetch?url={urllib.parse.quote(arg, safe='')}" if mode == "fetch" else f"/search?q={urllib.parse.quote(arg, safe='')}"
+conn = http.client.HTTPConnection("host.openshell.internal", 18086, timeout=20)
+conn.request("GET", path, headers={"Authorization": f"Bearer {token}"})
+resp = conn.getresponse()
+body = resp.read().decode("utf-8", errors="replace")
+if resp.status != 200:
+    print(body, file=sys.stderr)
+    sys.exit(1)
+print(body)
+"""
+
+
+# Reads the exact Dependabot-pinned image@sha256 reference from agent/Containerfile.
+def pinned_agent_image() -> str:
+    """Extract the pinned FROM image reference from agent/Containerfile.
+
+    Returns:
+        Image reference string (e.g. 'nousresearch/hermes-agent:v1.1.1@sha256:...').
+    """
+    text = (ROOT / "agent" / "Containerfile").read_text(encoding="utf-8")
+    match = re.search(r"^FROM\s+(\S+@sha256:[0-9a-f]{64})", text, re.MULTILINE)
+    if not match:
+        raise RuntimeError("No pinned FROM image@sha256 found in agent/Containerfile")
+    return match.group(1)
+
+
+# Returns the isolated HOME, TMPDIR, and XDG environment used by agenthost's LaunchDaemon.
+def agenthost_env() -> dict[str, str]:
+    """Build the isolated environment matching com.secureagenthost.openshelld.
+
+    Returns:
+        Environment dictionary for running podman as agenthost.
+    """
+    return {
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+        "HOME": "/Users/agenthost",
+        "TMPDIR": str(AGENTHOST_BASE / "tmp"),
+        "XDG_CONFIG_HOME": str(AGENTHOST_BASE / "xdg-config"),
+        "XDG_DATA_HOME": str(AGENTHOST_BASE / "xdg-data"),
+        "XDG_STATE_HOME": str(AGENTHOST_BASE / "xdg-state"),
+    }
+
+
+# Builds the volume-stripped, non-root UID/GID 1000:1000 Hermes image inside agenthost's VM.
+def build_hardened_image(image_ref: str) -> None:
+    """Build localhost/hermes-agent:v1.1.1-hardened inside agenthost's Podman VM.
+
+    Args:
+        image_ref: Pinned upstream Hermes image reference with @sha256 digest.
+    """
+    cfile = (
+        f"FROM {image_ref} AS upstream\n"
+        "FROM scratch\n"
+        "COPY --from=upstream / /\n"
+        "RUN mkdir -p /sandbox/work /sandbox/hermes-data /home/hermes /tmp/hermes-runtime "
+        "&& chown -R 1000:1000 /sandbox /home/hermes /tmp/hermes-runtime\n"
+        'ENV PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" '
+        "HOME=/home/hermes HERMES_HOME=/sandbox/hermes-data "
+        "HERMES_WRITE_SAFE_ROOT=/sandbox XDG_RUNTIME_DIR=/tmp/hermes-runtime\n"
+        "WORKDIR /sandbox/work\n"
+        "USER 1000:1000\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="hermes-build-") as tmp:
+        os.chmod(tmp, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+        cf_path = Path(tmp) / "Containerfile"
+        cf_path.write_text(cfile, encoding="utf-8")
+        os.chmod(cf_path, 0o644)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+        env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
+        cmd = [
+            "/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args,
+            "/opt/homebrew/bin/podman", "--connection", "hermes-test",
+            "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(cf_path), tmp,
+        ]
+        subprocess.run(cmd, check=True)
+
+
+# Creates or reuses hermes-dev via live openshelld and writes ssh-config-dev for the owner.
+def ensure_sandbox(recreate: bool, owner_uid: int, owner_gid: int) -> Path:
+    """Create hermes-dev via openshelld (127.0.0.1:18771) and write ssh-config-dev.
+
+    Args:
+        recreate: When True, delete any existing hermes-dev sandbox first.
+        owner_uid: Invoking owner's numeric UID for ssh-config-dev ownership.
+        owner_gid: Invoking owner's numeric GID for ssh-config-dev ownership.
+
+    Returns:
+        Path to the updated ssh-config-dev file.
+    """
+    env = {
+        **os.environ,
+        "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
+        "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
+        "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
+    }
+    lst = subprocess.run([str(OSHELL_BIN), "sandbox", "list"], capture_output=True, text=True, env=env, check=False)
+    exists = SANDBOX_NAME in lst.stdout
+    if exists and recreate:
+        subprocess.run([str(OSHELL_BIN), "sandbox", "delete", SANDBOX_NAME], env=env, check=False)
+        exists = False
+    if not exists:
+        policy = LLAMA_DIR / "hermes-policy-ip.yaml"
+        subprocess.run(
+            [
+                str(OSHELL_BIN), "sandbox", "create", "--name", SANDBOX_NAME,
+                "--from", IMAGE_TAG, "--policy", str(policy), "--detach", "--", "sleep", "infinity",
+            ],
+            env=env, check=True,
+        )
+    ssh_cfg = LLAMA_DIR / "ssh-config-dev"
+    cfg = subprocess.run([str(OSHELL_BIN), "sandbox", "ssh-config", SANDBOX_NAME], capture_output=True, text=True, env=env, check=True)
+    ssh_cfg.write_text(cfg.stdout, encoding="utf-8")
+    os.chown(ssh_cfg, owner_uid, owner_gid)
+    os.chmod(ssh_cfg, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    return ssh_cfg
+
+
+# Deploys Hermes config, native controlled_web plugin, web_research.py, and scoped passes via SSH.
+def configure_sandbox(ssh_cfg: Path) -> None:
+    """Configure Hermes, controlled_web plugin, and scoped passes inside hermes-dev.
+
+    Args:
+        ssh_cfg: Path to the OpenShell-generated SSH config for hermes-dev.
+    """
+    relay_pass = (AGENTHOST_BASE / "relay-pass.key").read_text(encoding="utf-8").strip()
+    web_pass = (AGENTHOST_BASE / "web-pass.key").read_text(encoding="utf-8").strip()
+    env = {
+        **os.environ,
+        "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
+        "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
+        "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
+    }
+    ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}"]
+    subprocess.run([*ssh, "mkdir -p /sandbox/hermes-data/plugins/controlled_web /sandbox/work"], env=env, check=True)
+    uploads = [
+        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML, "600"),
+        ("/sandbox/hermes-data/.env", f"OPENAI_API_KEY={relay_pass}\n", "600"),
+        ("/sandbox/hermes-data/web-gateway.pass", f"{web_pass}\n", "600"),
+        ("/sandbox/hermes-data/plugins/controlled_web/__init__.py", (PLUGIN_DIR / "__init__.py").read_text(encoding="utf-8"), "644"),
+        ("/sandbox/hermes-data/plugins/controlled_web/plugin.yaml", (PLUGIN_DIR / "plugin.yaml").read_text(encoding="utf-8"), "644"),
+        ("/sandbox/work/web_research.py", WEB_RESEARCH_PY, "755"),
+    ]
+    for remote_path, content, mode in uploads:
+        subprocess.run([*ssh, f"cat > {remote_path} && chmod {mode} {remote_path}"], input=content, text=True, env=env, check=True)
+
+
+# CLI entry point requiring root so agenthost's Podman VM and 0600 scoped keys are accessible.
+def main(argv: Optional[list[str]] = None) -> int:
+    """Build hardened Hermes image in agenthost's VM and configure hermes-dev.
+
+    Args:
+        argv: Optional CLI argument list for testing.
+
+    Returns:
+        Exit code 0 on success, 1 on error.
+    """
+    parser = argparse.ArgumentParser(description="Provision hardened hermes-dev inside agenthost's Podman VM.")
+    parser.add_argument("--recreate", action="store_true", help="delete and recreate existing hermes-dev sandbox")
+    args = parser.parse_args(argv)
+    if os.geteuid() != 0:
+        print("ERROR: run with sudo: sudo python3 scripts/provision_agenthost_sandbox.py", file=sys.stderr)
+        return 1
+    sudo_user = os.environ.get("SUDO_USER", "")
+    pw = pwd.getpwnam(sudo_user) if sudo_user else pwd.getpwuid(os.getuid())
+    image_ref = pinned_agent_image()
+    print(f"Building {IMAGE_TAG} from pinned {image_ref} inside agenthost's Podman VM...")
+    build_hardened_image(image_ref)
+    print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
+    ssh_cfg = ensure_sandbox(args.recreate, pw.pw_uid, pw.pw_gid)
+    print(f"Configuring Hermes, controlled_web plugin, and scoped passes in {SANDBOX_NAME}...")
+    configure_sandbox(ssh_cfg)
+    print(f"READY: {SANDBOX_NAME} provisioned under agenthost (SSH config: {ssh_cfg}).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

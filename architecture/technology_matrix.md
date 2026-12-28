@@ -13,7 +13,7 @@ What each part does, and the product that does it. This is the only list of prod
 | **Host** | | | |
 | Computer | Runs everything, with one VM for each sandbox | A Mac with Apple silicon ([other platforms](technology_architecture.md#6-using-another-platform)) | Linux with KVM |
 | Firewall | Blocks connections coming in | macOS firewall, with stealth mode | None |
-| Separate account | Keeps the VMs and OpenShell away from my own files | Standard macOS user, never an administrator | None |
+| Four separate accounts | Separates local model, relay/web gateway, Guard, and OpenShell/Podman from the owner's files and each other | Four non-admin macOS accounts (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) with `0700` homes, launched by root-owned `launchd` System Daemons ([0012](decisions/0012-four-accounts.md)) | None |
 | **Envelope** | | | |
 | Gateway | Starts and stops the sandboxes, keeps the rules and keys, and passes on my tasks | `openshelld` (`ai-openshell/desktop` matched to `ai-openshell/openshell` `v0.1.14`+, schema v2) | [See the fallback](design.md#if-stage-1-fails) |
 | Sandbox runtime | Locks the agent in | **Production target:** OpenShell MicroVM driver (`openshell-driver-vm`) on Linux with KVM (`ai-openshell/packages` + `sandbox-kernels`). **Integration trial only:** Podman driver (`openshell-driver-podman`) on Apple Silicon ([0014](decisions/0014-upstream-openshelld-podman-trial.md)) | Wait for upstream macOS MicroVM driver |

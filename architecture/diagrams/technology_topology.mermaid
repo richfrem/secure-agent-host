@@ -18,19 +18,20 @@ flowchart TB
       end
     subgraph ZONE2["Zone 2: Management"]
       subgraph IN["Guard segment"]
-        NG["<b>Nginx</b><br/>Reverse proxy, the front door<br/><i>Receives every request,<br/>opens only on a yes</i>"]
-        OP["<b>oauth2-proxy</b><br/>Sign-in checker<br/><i>Says yes or no: signed in,<br/>with the owner role?</i>"]
+        NG["<b>Nginx (agentguard)</b><br/>Reverse proxy, the front door<br/><i>Receives every request,<br/>opens only on a yes</i>"]
+        OP["<b>oauth2-proxy (agentguard)</b><br/>Sign-in checker<br/><i>Says yes or no: signed in,<br/>with the owner role?</i>"]
         NG <-->|"signed in?"| OP
       end
       subgraph USR["OpenShell segment"]
-        GW["<b>OpenShell gateway</b><br/>openshelld (schema v2)<br/><i>Starts and stops sandboxes,<br/>keeps the rules and keys.<br/>Has its own account</i>"]
-        SUP["<b>OpenShell supervisor</b><br/>Outgoing proxy<br/><i>The only way out: checks the<br/>destination, adds a pass, logs it</i>"]
+        GW["<b>OpenShell gateway (agenthost)</b><br/>openshelld (schema v2)<br/><i>Starts and stops sandboxes,<br/>keeps the rules and keys.<br/>Runs as agenthost</i>"]
+        SUP["<b>OpenShell supervisor (agenthost)</b><br/>Outgoing proxy<br/><i>The only way out: checks the<br/>destination, adds a pass, logs it</i>"]
       end
-      CHK["<b>Request checker</b><br/>My own script<br/><i>The only way to the model:<br/>refuses anything unknown,<br/>adds the real key</i>"]
+      CHK["<b>Request checker &amp; model relay (agentrelay)</b><br/>scripts/model_relay.py<br/><i>The only way to the model:<br/>refuses anything unknown,<br/>adds the real key</i>"]
+      WGW["<b>Controlled web gateway (agentrelay)</b><br/>scripts/web_gateway.py<br/><i>Read-only HTTPS fetch &amp;<br/>Parallel keyless search;<br/>SSRF &amp; quota enforced</i>"]
     end
     subgraph OWN["Zone 1: Restricted"]
-      LLM["<b>Local model</b><br/>Splash (M3+) or llama-server (M1+/Linux)<br/><i>Authenticated, answers the agent and me,<br/>inside this computer</i>"]
-      FILES["<b>My files and passwords</b><br/><i>The agent never reaches these</i>"]
+      LLM["<b>Local model (agentmodel)</b><br/>Splash (M3+) or llama-server (M1+/Linux)<br/><i>Authenticated, answers the agent and me,<br/>inside this computer</i>"]
+      FILES["<b>My files and passwords (owner)</b><br/><i>The agent never reaches these</i>"]
     end
   end
   NG -->|"signed-in owner only"| GW
@@ -46,8 +47,10 @@ flowchart TB
   A ~~~ FILES
   A ~~~ LLM
   SUP -->|"chat requests only,<br/>with a pass"| CHK
+  SUP -->|"controlled web fetch &amp;<br/>Parallel search, with a pass"| WGW
   CHK -->|"clean request"| LLM
   CHK -->|"optional cloud model,<br/>with the real key"| NET
+  WGW -->|"Parallel keyless MCP &amp;<br/>public HTTPS GET only"| NET
   NET <-->|"allowlist only"| SUP
   style IN fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
   style USR fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
