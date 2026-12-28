@@ -12,4 +12,4 @@ Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-whe
 ## Still to do
 
 - Try the `running-agent-sandboxes` skill in `agent-sandbox` on a real task. It is written, and calls the programs in `scripts/`; it doesn't hold them.
-- `test_work_with_vm.py` runs scripts inside the `transferring-agent-work` skill, which [0021](../../architecture/decisions/0021-where-scripts-live.md) doesn't allow. Fix it as its own change.
+- Fix the known issues listed in [0021](../../architecture/decisions/0021-where-scripts-live.md), each as its own change.

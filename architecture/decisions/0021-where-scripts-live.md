@@ -17,12 +17,24 @@ Extends [0020](0020-where-hermes-files-live.md), which settled this for Hermes. 
 
 ## Existing exceptions
 
-| Where | What it does | State |
-| :--- | :--- | :--- |
-| `scripts/provision_agenthost_sandbox.py` | Runs the backup script in the `managing-hermes-data` skill before recreating the sandbox | Allowed by 0020 |
-| `test_work_with_vm.py` in `building-secure-agent-environments` | Runs scripts in the `transferring-agent-work` skill | Known issue, to fix later |
+**Allowed.** 0020 lets the project's programs use the `managing-hermes-data` skill for backups and timer checks:
 
-Only these two were looked for and recorded. The skills haven't all been audited against this rule.
+| Program in `scripts/` | What it uses the skill for |
+| :--- | :--- |
+| `provision_agenthost_sandbox.py` | Backs Hermes up before recreating the sandbox, and restores it |
+| `start_environment.py` | Says whether the export and backup timers are late |
+| `owner_acceptance_test.py` | Checks the timers and the newest backup |
+
+**Known issues, to fix later.** These don't meet the rules above:
+
+| Where | Problem |
+| :--- | :--- |
+| `scripts/run_tests.py` | Only starts `choose_tests.py` inside `building-secure-agent-environments` |
+| `building-secure-agent-environments` | `test_work_with_vm.py` runs scripts in `transferring-agent-work`, and `assets/stages.json` runs that skill's test and watches its scripts |
+| `transferring-agent-work` | Needs the project's `content_rules.py`, and its `SKILL.md` doesn't say it needs the project |
+| `building-secure-agent-environments` | Loads the project's Guard, relay and checker code, and its `SKILL.md` doesn't clearly say it needs the project |
+
+`managing-hermes-data` also needs the project's `content_rules.py`, and says it needs the project. These were found by searching the scripts and skills for paths and imports, not by a full audit. The project's `tests/` were not checked.
 
 ## What this costs
 

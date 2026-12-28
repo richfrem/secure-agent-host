@@ -40,7 +40,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 ## To do, in order
 
 - [ ] Make the OpenShell programs, `gateway.toml` and certificates reproducible. They exist only in the untracked `temp/` folder, so a new Mac can't be built from this repository alone
-- [ ] Stop `test_work_with_vm.py` reaching into the `transferring-agent-work` skill ([0021](../../architecture/decisions/0021-where-scripts-live.md))
+- [ ] Fix the known issues between scripts and skills ([0021](../../architecture/decisions/0021-where-scripts-live.md))
 - [ ] Check memory and persona files for changes at start. Approval alone doesn't stop a hijacked agent
 - [ ] Check and harden the host Mac and the routers: [plan, stage 0](plan.md#stage-0-discover-then-harden)
 - [ ] On the production host: create the four accounts. Done on the development Mac only
