@@ -106,21 +106,46 @@ Not before the envelope passes its tests. See the [build order](../../architectu
    sudo python3 scripts/install_four_account_daemons.py revoke-sessions
    ```
 
-### Daily Operations (Start, Stop, Status, Revoke)
+### Daily Operations (Start, Phone Access, Workspace Sync, Stop, Revoke)
 
-All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) have `RunAtLoad = true` and start automatically after a Mac reboot once FileVault is unlocked.
+All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) have `RunAtLoad = true` and auto-start after a Mac reboot once FileVault is unlocked.
 
+#### Start & verify for phone access
+1. **Check that all 7 daemons and Tailscale Serve are running:**
+   ```bash
+   cd ~/Projects/hobby-projects/secure-agent-host
+   python3 scripts/start_environment.py --remote-status
+   ```
+2. **Only if LaunchDaemons shows `FAIL` (e.g. after you previously ran `stop`):**
+   ```bash
+   sudo python3 scripts/install_four_account_daemons.py start
+   ```
+3. **Only if Tailscale Serve shows `FAIL` (e.g. if you turned Serve off):**
+   ```bash
+   tailscale serve --bg http://127.0.0.1:9444
+   ```
+4. **On your phone:** Turn **Tailscale** on, open Safari, and open the `https://<host>.ts.net/` URL printed by step 1.
+
+#### Workspace sync, export, and backup (owner-initiated)
 ```bash
-# 1. Check all 7 daemons + Tailscale Serve + private HTTPS URL
-python3 scripts/start_environment.py --remote-status
+cd ~/Projects/hobby-projects/secure-agent-host
+# Push your curated projects-index.json + capture_idea.py into Hermes:
+python3 scripts/hermes_workspace_sync.py push-index
 
-# 2. Start or restart all 7 daemons (if stopped)
-sudo python3 scripts/install_four_account_daemons.py start
+# Export Hermes inbox/projects/briefings/handoffs to your workspace (Unicode-scanned):
+python3 scripts/hermes_workspace_sync.py export
 
-# 3. Stop all 7 daemons (cuts off browser, sandbox, and model immediately)
+# Create a consistent SQLite + workspace backup snapshot in <workspace>/backups/:
+python3 scripts/hermes_workspace_sync.py backup
+```
+
+#### Stop & emergency session revocation
+```bash
+cd ~/Projects/hobby-projects/secure-agent-host
+# Stop all 7 daemons (cuts off browser, sandbox, and model immediately):
 sudo python3 scripts/install_four_account_daemons.py stop
 
-# 4. Revoke all active browser sessions immediately (rotates cookie.secret & restarts oauth2-proxy)
+# Revoke all active browser sessions immediately (rotates cookie.secret & restarts oauth2-proxy):
 sudo python3 scripts/install_four_account_daemons.py revoke-sessions
 ```
 
