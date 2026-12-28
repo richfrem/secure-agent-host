@@ -6,7 +6,7 @@ One line for each piece of work. Move a line when its state changes, and add the
 
 ![Rehearsal progress](../results/rehearsal/progress.png)
 
-Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 scripts/run_tests.py --list`.
+Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list`.
 
 ## In progress
 

@@ -19,7 +19,7 @@ Secure Agent Host is the design and build plan for running a capable self-hosted
 **Testing.** Check what is due first. It shows each test's last pass, why to repeat it, and the last full regression:
 
 ```bash
-python3 scripts/run_tests.py --list
+python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list
 ```
 
 | When | Run | Who |
@@ -27,7 +27,7 @@ python3 scripts/run_tests.py --list
 | While editing a script | `regression.py --quick`: unit tests, about 20 seconds | Assistant |
 | After any change to a script, test, rule or setting, and ALWAYS before a commit or merge that includes one | `regression.py`: the full regression, about 6 minutes. The trial VM must be running | Assistant |
 | After updating OpenShell, Nginx, oauth2-proxy, Tailscale, Python or macOS | The full regression, then the owner's tests for that part | Both |
-| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 scripts/run_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
+| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
 | Only documents changed | `regression.py --quick`, because some tests compare the guides with the scripts | Assistant |
 
 ```bash
