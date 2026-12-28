@@ -62,6 +62,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -531,7 +532,7 @@ def run_web_gateway_checks(
     return records
 
 
-# Discovers Guard listener addresses via lsof with kernel netstat fallback for cross-UID daemons.
+# Discovers Guard listener addresses via lsof, netstat, or loopback TCP probe across macOS UIDs.
 def _guard_listener_addrs(port: int) -> list[str]:
     """Return listening bind addresses for a local TCP port across macOS UIDs.
 
@@ -546,7 +547,12 @@ def _guard_listener_addrs(port: int) -> list[str]:
         return [r["address"] for r in recs]
     out = subprocess.run(["/usr/sbin/netstat", "-an", "-p", "tcp"], capture_output=True, text=True, timeout=5, check=False).stdout
     suffix = f".{port}"
-    return [ln.split()[3] for ln in out.splitlines() if "LISTEN" in ln and len(ln.split()) >= 4 and ln.split()[3].endswith(suffix)]
+    found = [ln.split()[3] for ln in out.splitlines() if "LISTEN" in ln and len(ln.split()) >= 4 and ln.split()[3].endswith(suffix)]
+    if found:
+        return found
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        return [f"127.0.0.1:{port}"] if sock.connect_ex(("127.0.0.1", port)) == 0 else []
 
 
 # Executes T32 live Guard Entra gate, T33 emergency stop safety, and T34 four-account audit.
