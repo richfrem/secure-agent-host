@@ -850,3 +850,10 @@
 {"test": "Skill: managing-hermes-data", "result": "passed", "date": "2026-12-28 10:27", "computer": "2a3b601f250f", "version": "a98a1cc8db24"}
 {"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 10:27", "computer": "2a3b601f250f", "version": "9f592fe6e46f"}
 {"test": "Full regression", "result": "incomplete", "date": "2026-12-28 10:27", "computer": "2a3b601f250f", "version": "df2113765206"}
+{"test": "The project", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "df2113765206"}
+{"test": "Skill: building-agent-sandboxes", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "a65247fe009d"}
+{"test": "Skill: running-agent-sandboxes", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "c3c67b9c32ad"}
+{"test": "Skill: testing-agent-sandboxes", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "7dc4517085dd"}
+{"test": "Skill: transferring-agent-work", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "e41f22baeff6"}
+{"test": "Skill: managing-hermes-data", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "a98a1cc8db24"}
+{"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 10:36", "computer": "2a3b601f250f", "version": "9f592fe6e46f"}

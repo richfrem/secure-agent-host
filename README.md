@@ -87,7 +87,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [remote_access.md](docs/guides/remote_access.md) | Connecting from outside, and home router settings |
 | [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) | What the agent may do |
 | [operational_workflows.md](docs/guides/operational_workflows.md) | Daily use and emergency stop |
-| [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-agent-sandboxes`, which guides the whole process. Its practice run and the Mac audit are in use. The rest are drafts or stubs |
+| [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-agent-sandboxes` to set up, `testing-agent-sandboxes` to test and `running-agent-sandboxes` to start and stop. The practice run and the Mac audit are in use. The rest are drafts or stubs |
 | `scripts/`, `tests/` | The stop script, the request checker with its relay, the script that starts the model, the commit checks, and their tests |
 
 Details of the owner's own computers, home and network are kept outside this repo.
