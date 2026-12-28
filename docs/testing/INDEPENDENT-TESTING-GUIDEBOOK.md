@@ -83,7 +83,18 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
   ```bash
   kill "$(cat temp/llama-server-trial/live-relay.pid)" "$(cat temp/llama-server-trial/live-llama.pid)"
   ```
-- **Emergency stop (multi-account real host):** `python3 scripts/stop_agent.py <account>` (see [operational_workflows.md](../../implementation/operations/operational_workflows.md)).
+- **Four-account ADR 0012 lifecycle (`launchd`, zero passwordless `sudo`):**
+  ```bash
+  # One-time install (copies immutable root:wheel scripts & plists, provisions 0700 state dirs):
+  sudo python3 scripts/install_four_account_daemons.py install
+  sudo python3 scripts/install_four_account_daemons.py start
+  # Verify accounts, root plists, and live PID ownership:
+  python3 scripts/install_four_account_daemons.py status
+  # Stop or remove LaunchDaemons:
+  sudo python3 scripts/install_four_account_daemons.py stop
+  sudo python3 scripts/install_four_account_daemons.py uninstall
+  ```
+- **Emergency stop (multi-account real host):** `python3 scripts/stop_agent.py <account>` (see [operational_workflows.md](../../implementation/operations/operational_workflows.md) and [ADR 0012](../../architecture/decisions/0012-four-accounts.md)).
 
 ---
 
@@ -161,6 +172,9 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T29` | `--non-interactive --test T29` | `$SB 'python3 /sandbox/work/web_research.py fetch https://169.254.169.254/...'` + `POST` + recovery | `403 ssrf_non_public_ip_blocked`, `405`, then `200` recovery | `OWNER_VERIFIED` (`403`/`405`/`200`) | `results.json` | Proves live SSRF, upload block, and post-denial recovery |
 | `T30` | `--non-interactive --test T30` | Hermes top-level tool defs + `registry.dispatch("web_fetch", ...)` | `web_fetch` top-level (not deferred) + HTTP `200`, `req=<id>` in `live-web-gateway.log` | `OWNER_VERIFIED` (`ca8433c84075` `web_search` invocation `PASS`; `73d3c2bf211b` `web_fetch` `AGENT_VERIFIED`) | `results.json` | Requires `tools.tool_search.enabled: "off"` in `config.yaml` |
 | `T31` | `--non-interactive --test T31` | `start_environment.py --test-web-search "Python 3.13 release date"` + direct curl probes | `provider=parallel`, `results>0`, nonce-framed, `req=<id>` logged, direct Parallel/Tavily `exit 7` | `AGENT_VERIFIED` (`req=66b22a0d7edf` + 10/10 queries + `fa45b8ec875d` autonomous) | `results.json` | Awaiting owner's independent Terminal run to promote to `OWNER_VERIFIED` |
+| `T32` | `--non-interactive --test T32` | `curl -sk -D - https://localhost:9443/` & `/oauth2/start?rd=/` | `302` → `login.microsoftonline.com` (verified via `urlsplit`), loopback-only `9443`/`4180` | `AGENT_VERIFIED` (`PID 92358`/`92355`, `PASS`) | `results.json` | Interactive Entra passkey sign-in verified separately in browser |
+| `T33` | `--non-interactive --test T33` | `python3 scripts/stop_agent.py root` | Exit `2` refusal on root/admin/self | `AGENT_VERIFIED` (`PASS`) | `results.json` | Proves fail-closed account refusal; live 4-account stop tested after cutover |
+| `T34` | `--non-interactive --test T34` | `python3 scripts/install_four_account_daemons.py status` | 4 non-admin `0700` accounts, `root:wheel` plists, live PIDs owned by designated accounts | `BLOCKED` (4 accounts `OWNER_VERIFIED`; LaunchDaemon `sudo` cutover pending) | `results.json` | See [ADR 0012](../../architecture/decisions/0012-four-accounts.md) for `launchd` lifecycle and compromise matrix |
 
 ---
 

@@ -70,8 +70,9 @@ from typing import Any, Callable, Optional
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
-import owner_acceptance_test as oat  # noqa: E402
 import guard_service as gs  # noqa: E402
+import install_four_account_daemons as fad  # noqa: E402
+import owner_acceptance_test as oat  # noqa: E402
 import preflight_check as pc  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
@@ -184,6 +185,8 @@ def collect_readiness(
     hermes_up = ps_rc == 0 and "hermes-dev" in ps_out
     sup_up = ps_rc == 0 and "openshell-supervisor" in ps_out
     auth_st, _, auth_outc = oat.eval_http_auth(model_port, "/v1/chat/completions", {"model": "qwen-tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 2}, "", 401) if inf["state"].startswith("REUSE") else (0, "", "BLOCKED")
+    acct_audit = fad.verify_account_isolation(listeners_fn=listeners_fn, proc_fn=proc_fn)
+    guard_st = gs.guard_status()
     rows = [
         ("Architecture profile", "READY" if pre["status"] == "PASS" else pre["status"], f"{profile} ({backend}, fallback=false)"),
         ("Podman machine (hermes-test)", "READY" if pm_up else "STOPPED", "running (dev trial only, not MicroVM)" if pm_up else "not running"),
@@ -196,8 +199,8 @@ def collect_readiness(
         ("Loaded model", "READY" if model_path.is_file() and inf["state"].startswith("REUSE") else "NOT_VERIFIED", f"{model_path.name} ({model_path.stat().st_size if model_path.is_file() else 0} bytes)"),
         ("Runtime authentication", "READY" if auth_outc == "PASS" else ("FAILED" if auth_st == 200 else "NOT_VERIFIED"), f"direct unauthenticated probe -> HTTP {auth_st}" if auth_st else "backend not listening"),
         ("Listener bindings", "READY" if all(s.get("address", "127.0.0.1:").startswith("127.0.0.1:") for s in (inf, rel, gw) if s["state"] != "ABSENT") else "FAILED", "127.0.0.1 loopback only"),
-        ("Service-account ownership", "NOT_VERIFIED", f"single personal account ({inf.get('user') or 'n/a'}); ADR 0012 4-account isolation not implemented"),
-        ("Guard integration", "NOT_CONFIGURED", "Tailscale/Entra/Nginx not wired to live openshelld in dev profile"),
+        ("Service-account ownership", "READY" if acct_audit["passed"] else "NOT_VERIFIED", "4 ADR 0012 accounts active" if acct_audit["passed"] else f"single account ({inf.get('user') or 'n/a'}); LaunchDaemons pending sudo install"),
+        ("Guard integration", "READY" if guard_st["ready"] else "STOPPED", f"Nginx PID {guard_st['nginx_pid']} (9443) -> oauth2-proxy PID {guard_st['checker_pid']} (4180) -> 18771" if guard_st["ready"] else "not running"),
     ]
     return {"preflight": pre, "services": {"inference": inf, "relay": rel, "gateway": gw, "podman_up": pm_up, "hermes_up": hermes_up}, "rows": rows}
 
