@@ -29,15 +29,15 @@
     .box rect { fill: #dbe9f9; stroke: #6a8fb8 }
     #K4 rect, #AGENT rect { fill: #ffffff; stroke: #999999; stroke-dasharray: 4 4 } #K4 text, #AGENT text { fill: #666666 }
     /* STATUS: written by progress.py, don't edit below this line */
-    #K1 rect, #VM rect, #GATE rect, #SIGNIN rect, #MFA rect, #WORK rect, #TUNNEL rect, #STOP rect, #RULES rect, #KEYS rect { fill: #2e9e4f; stroke: #1b6b33 }
-    #K1 text, #VM text, #GATE text, #SIGNIN text, #MFA text, #WORK text, #TUNNEL text, #STOP text, #RULES text, #KEYS text { fill: #ffffff }
-    #K2 rect, #MODEL rect, #CHECK rect, #NGINX rect, #OAUTH rect, #AGENT rect { fill: #ffd966; stroke: #b38f00 }
-    #K2 text, #MODEL text, #CHECK text, #NGINX text, #OAUTH text, #AGENT text { fill: #222222 }
+    #K1 rect, #VM rect, #GATE rect, #MODEL rect, #CHECK rect, #SIGNIN rect, #MFA rect, #WORK rect, #NGINX rect, #OAUTH rect, #TUNNEL rect, #STOP rect, #RULES rect, #KEYS rect, #AGENT rect { fill: #2e9e4f; stroke: #1b6b33 }
+    #K1 text, #VM text, #GATE text, #MODEL text, #CHECK text, #SIGNIN text, #MFA text, #WORK text, #NGINX text, #OAUTH text, #TUNNEL text, #STOP text, #RULES text, #KEYS text, #AGENT text { fill: #ffffff }
+    #K2 rect { fill: #ffd966; stroke: #b38f00 }
+    #K2 text { fill: #222222 }
     #K3 rect { fill: #e6e6e6; stroke: #999999 }
     #K3 text { fill: #222222 }
     #K5 rect { fill: #c0392b; stroke: #7b241c }
     #K5 text { fill: #ffffff }
-    #a2, #a3, #a4, #a5, #a7, #a9, #a11, #a13, #a16, #a17 { stroke: #2e9e4f; stroke-width: 4 }
+    #a2, #a3, #a4, #a5, #a6, #a7, #a8, #a9, #a11, #a13, #a15, #a16, #a17 { stroke: #2e9e4f; stroke-width: 4 }
   </style>
   <rect width="1600" height="1174" fill="#ffffff"/>
 

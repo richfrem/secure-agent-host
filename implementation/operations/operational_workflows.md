@@ -1,6 +1,6 @@
 # Operational Workflows
 
-**Status**: Proposed. Only the emergency stop and the copy scripts are built and tested · **Date**: 2026-12-25
+**Status**: The assistant, its export and backups are in use on the development Mac: see [persistence and migration](../guides/persistence_and_migration.md). For code tasks, only the emergency stop and the copy scripts are built and tested · **Date**: 2026-12-28
 
 Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (schema v2) and `openshell` CLI `v0.1.14`+ ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Check each one on the version you install. `NAME` is the sandbox.
 
@@ -60,7 +60,9 @@ If it may have reached the Mac, follow [host hardening section 7](../../architec
 
 | When | Do |
 | :--- | :--- |
-| New project, or weekly | Delete the sandbox and create a new one. Copy out any work first |
+| Weekly | `workspace_schedule.py status`. Read what was refused |
+| Monthly | `hermes_backup.py rehearse` on the newest backup |
+| New code project | Use a new sandbox, not the assistant's. Copy out any work first. Never delete the assistant's sandbox by hand: use `provision_agenthost_sandbox.py --recreate`, which backs it up |
 | Weekly | Skim blocked requests and cost. Check that the protected log copy is up to date |
 | When a GitHub alert arrives | Read it. For a critical OpenShell flaw, stop using the agent until it is updated |
 | Monthly | Check advisories for the agent and other tools; update macOS |

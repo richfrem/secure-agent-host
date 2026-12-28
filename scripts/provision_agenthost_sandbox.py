@@ -2,15 +2,17 @@
 """Provision the hardened Hermes sandbox inside agenthost's dedicated Podman VM.
 
   sudo python3 scripts/provision_agenthost_sandbox.py
-  sudo python3 scripts/provision_agenthost_sandbox.py --recreate
+  sudo python3 scripts/provision_agenthost_sandbox.py --recreate   (backs up first, restores after)
 
 Purpose:
     Builds the volume-stripped, non-root (UID/GID 1000:1000) Hermes image pinned in
     agent/Containerfile inside agenthost's isolated Podman machine (hermes-test),
     creates the hermes-dev sandbox via live openshelld (127.0.0.1:18771), writes
     temp/llama-server-trial/ssh-config-dev for the owner, and deploys Hermes config,
-    the native controlled_web plugin, web_research.py, and scoped relay/web passes
-    (never the real llama-server backend key).
+    the controlled_web and owner_workspace plugins, web_research.py, the overnight and
+    morning jobs, and scoped relay/web passes (never the real llama-server backend key).
+    Deleting a sandbox destroys everything Hermes knows, so --recreate first makes a
+    backup and proves that it restores. If either fails, nothing is deleted.
 
 Usage Examples:
     sudo python3 scripts/provision_agenthost_sandbox.py
@@ -18,9 +20,10 @@ Usage Examples:
 
 Key Input Dependencies:
     - agent/Containerfile (pinned nousresearch/hermes-agent@sha256:... image)
-    - temp/llama-server-trial/hermes-policy-ip.yaml (OpenShell sandbox policy)
+    - agent/hermes-policy.yaml (OpenShell sandbox policy)
+    - scripts/hermes_backup.py, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
-    - scripts/hermes_controlled_web_plugin/{__init__.py,plugin.yaml}
+    - scripts/hermes_controlled_web_plugin/ and scripts/hermes_owner_workspace_plugin/
     - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
 
 Output:
@@ -31,8 +34,13 @@ Key Functions:
     agenthost_env() - Return the isolated XDG/HOME/TMPDIR environment for agenthost.
     resolve_public_url() - Resolve the HTTPS public_url for Hermes native reverse-proxy auth.
     build_hardened_image() - Build volume-stripped UID 1000 Hermes image inside agenthost VM.
+    host_timezone() - Return the Mac's time zone name.
+    run_backup_tool() - Run hermes_backup.py as the owner.
+    sandbox_exists() - Ask OpenShell whether a sandbox exists, and stop if it can't say.
+    delete_sandbox() - Delete a sandbox and make sure it is gone.
     ensure_sandbox() - Create or reuse hermes-dev via live openshelld mTLS CLI.
-    configure_sandbox() - Deploy Hermes config, controlled_web plugin, web_research.py, and scoped passes.
+    sandbox_files() - List every file to put in the sandbox, with its permissions.
+    configure_sandbox() - Deploy Hermes config, controlled_web plugin, web_research.py, jobs and scoped passes.
     main() - CLI entry point for four-account sandbox provisioning.
 """
 from __future__ import annotations
@@ -43,6 +51,7 @@ import pwd
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -50,7 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
-PLUGIN_DIR = ROOT / "scripts" / "hermes_controlled_web_plugin"
+PLUGINS = {"controlled_web": ROOT / "scripts" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "scripts" / "hermes_owner_workspace_plugin"}
+POLICY = ROOT / "agent" / "hermes-policy.yaml"
 AGENTHOST_BASE = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
 IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"
 SANDBOX_NAME = "hermes-dev"
@@ -67,7 +77,13 @@ webapp:
   enabled: true
   host: 127.0.0.1
   port: 9120
-{webapp_public_url_line}platform_toolsets:
+{webapp_public_url_line}timezone: {timezone}
+memory:
+  write_approval: true
+auxiliary:
+  title_generation:
+    model_upgrade_enabled: false
+platform_toolsets:
   cli:
     - file
     - terminal
@@ -76,6 +92,7 @@ webapp:
     - session_search
     - todo
     - cronjob
+    - owner-workspace
   api_server:
     - file
     - terminal
@@ -84,6 +101,7 @@ webapp:
     - session_search
     - todo
     - cronjob
+    - owner-workspace
 agent:
   disabled_toolsets:
     - desktop_ui
@@ -99,6 +117,7 @@ plugins:
       allow_tool_override: true
   enabled:
     - controlled-web
+    - owner-workspace
   disabled: []
 model_overrides:
   custom:
@@ -129,7 +148,8 @@ fi
 nohup env \\
   HOME=/sandbox/hermes-data \\
   HERMES_HOME=/sandbox/hermes-data \\
-  HERMES_TUI_TOOLSETS=file,terminal,web,memory,session_search,todo,cronjob \\
+  HERMES_TUI_TOOLSETS=file,terminal,web,memory,session_search,todo,cronjob,owner-workspace \\
+  HERMES_TIMEZONE={timezone} \\
   HERMES_DASHBOARD_SESSION_TOKEN=file:/sandbox/hermes-data/webapp-session.key \\
   /opt/hermes/.venv/bin/hermes gateway run > /sandbox/hermes-data/webapp.log 2>&1 </dev/null &
 echo "$!" > /sandbox/hermes-data/webapp.pid
@@ -142,6 +162,24 @@ while [ "$i" -lt 50 ]; do
   i=$((i + 1))
 done
 exit 1
+"""
+
+# Hermes runs these on a schedule without the model. Each one only calls the owner_workspace plugin.
+JOB_PY = """import os, runpy, sys
+os.environ["HERMES_TIMEZONE"] = "{timezone}"
+tool = "/sandbox/hermes-data/plugins/owner_workspace/workspace_tools.py"
+sys.argv = [tool, "{job}"]
+runpy.run_path(tool, run_name="__main__")
+"""
+JOBS = {"overnight-research": "research-queue", "morning-briefing": "briefing"}
+
+# Adds a missing job only, so one that the owner paused, changed or restored stays as it is.
+ADD_JOBS_SH = """set -eu
+export HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data
+H=/opt/hermes/.venv/bin/hermes
+rm -f /sandbox/work/bin/capture_idea.py
+grep -q '"overnight-research"' $HERMES_HOME/cron/jobs.json 2>/dev/null || $H cron create '0 2 * * *' --name overnight-research --script overnight-research.py --no-agent --deliver local --catch-up on --timezone {timezone}
+grep -q '"morning-briefing"' $HERMES_HOME/cron/jobs.json 2>/dev/null || $H cron create '0 6 * * *' --name morning-briefing --script morning-briefing.py --no-agent --deliver local --catch-up on --timezone {timezone}
 """
 
 WEB_RESEARCH_PY = """#!/usr/bin/env python3
@@ -229,8 +267,7 @@ def build_hardened_image(image_ref: str) -> None:
     """
     env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
     pm = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman", "--connection", "hermes-test"]
-    subprocess.run([*pm, "rmi", "-f", "localhost/hermes-agent:v1.1.1-raw"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    subprocess.run([*pm, "system", "prune", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    # NEVER use `podman system prune` here. It deletes stopped containers, and a stopped sandbox holds all of Hermes's data.
     cfile = (
         f"FROM {image_ref} AS upstream\n"
         "FROM docker.io/library/debian:bookworm-slim\n"
@@ -267,17 +304,94 @@ def build_hardened_image(image_ref: str) -> None:
     subprocess.run([*pm, "image", "prune", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
+def host_timezone() -> str:
+    """Return the Mac's time zone name.
+
+    Returns:
+        A name such as Europe/Paris, or UTC when it can't be read.
+    """
+    name = os.path.realpath("/etc/localtime").partition("zoneinfo/")[2]
+    return name if re.fullmatch(r"[A-Za-z0-9_+/-]{1,64}", name) else "UTC"
+
+
+def run_backup_tool(owner: str, *args: str) -> str:
+    """Run hermes_backup.py as the owner.
+
+    Args:
+        owner: The owner's account name. Backups belong to the owner, never to root.
+        args: The script's arguments.
+
+    Returns:
+        What it printed.
+
+    Raises:
+        RuntimeError: When it fails.
+    """
+    done = subprocess.run(["/usr/bin/sudo", "-H", "-u", owner, sys.executable, str(ROOT / "scripts" / "hermes_backup.py"), *args],
+                          stdout=subprocess.PIPE, text=True, check=False)
+    print(done.stdout, end="")
+    if done.returncode:
+        raise RuntimeError(f"hermes_backup.py {args[0]} failed")
+    return done.stdout
+
+
+def sandbox_exists(env: dict[str, str]) -> bool:
+    """Ask OpenShell whether a sandbox exists, and stop if it can't say.
+
+    Args:
+        env: The environment for the OpenShell client.
+
+    Returns:
+        True when hermes-dev exists.
+
+    Raises:
+        CalledProcessError: When OpenShell doesn't answer. No answer must never be read as "no sandbox".
+    """
+    listed = subprocess.run([str(OSHELL_BIN), "sandbox", "list"], capture_output=True, text=True, env=env, check=True)
+    return any(line.split()[:1] == [SANDBOX_NAME] for line in listed.stdout.splitlines())
+
+
+# The backup is made and restored into a scratch folder before anything is deleted.
+def delete_sandbox(env: dict[str, str], owner: str, discard_data: bool) -> str:
+    """Delete a sandbox and make sure it is gone.
+
+    Args:
+        env: The environment for the OpenShell client.
+        owner: The owner's account name.
+        discard_data: True only when the owner asked to lose the data, for a sandbox too broken to back up.
+
+    Returns:
+        The backup's path, or an empty string when the data was discarded.
+
+    Raises:
+        RuntimeError: When the backup fails or the sandbox is still there. After a failed backup, nothing was deleted.
+    """
+    backup = ""
+    if not discard_data:
+        said = run_backup_tool(owner, "create", "--label", "before-recreate", "--rehearse")
+        found = re.search(r"^Backed up: (/.+\.tar) \(", said, re.MULTILINE)
+        if not found:
+            raise RuntimeError("the backup tool didn't name its file")
+        backup = found.group(1)
+    subprocess.run([str(OSHELL_BIN), "sandbox", "delete", SANDBOX_NAME], env=env, check=True)
+    for _ in range(60):
+        if not sandbox_exists(env):
+            return backup
+        time.sleep(1)
+    raise RuntimeError(f"{SANDBOX_NAME} is still there after a minute. The backup is {backup or 'none'}")
+
+
 # Creates or reuses hermes-dev via live openshelld and writes ssh-config-dev for the owner.
-def ensure_sandbox(recreate: bool, owner_uid: int, owner_gid: int) -> Path:
+def ensure_sandbox(recreate: bool, owner: pwd.struct_passwd, discard_data: bool = False) -> tuple[Path, str]:
     """Create hermes-dev via openshelld (127.0.0.1:18771) and write ssh-config-dev.
 
     Args:
-        recreate: When True, delete any existing hermes-dev sandbox first.
-        owner_uid: Invoking owner's numeric UID for ssh-config-dev ownership.
-        owner_gid: Invoking owner's numeric GID for ssh-config-dev ownership.
+        recreate: When True, back up and delete any existing hermes-dev sandbox first.
+        owner: The invoking owner's account.
+        discard_data: When True, delete without a backup.
 
     Returns:
-        Path to the updated ssh-config-dev file.
+        The path of ssh-config-dev, and the backup to restore, if any.
     """
     env = {
         **os.environ,
@@ -285,45 +399,73 @@ def ensure_sandbox(recreate: bool, owner_uid: int, owner_gid: int) -> Path:
         "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
         "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
     }
-    lst = subprocess.run([str(OSHELL_BIN), "sandbox", "list"], capture_output=True, text=True, env=env, check=False)
-    exists = SANDBOX_NAME in lst.stdout
+    exists, backup = sandbox_exists(env), ""
     if exists and recreate:
-        subprocess.run([str(OSHELL_BIN), "sandbox", "delete", SANDBOX_NAME], env=env, check=False)
+        backup = delete_sandbox(env, owner.pw_name, discard_data)
         exists = False
     if not exists:
-        policy = LLAMA_DIR / "hermes-policy-ip.yaml"
         subprocess.run(
             [
                 str(OSHELL_BIN), "sandbox", "create", "--name", SANDBOX_NAME,
-                "--from", IMAGE_TAG, "--policy", str(policy), "--detach", "--", "sleep", "infinity",
+                "--from", IMAGE_TAG, "--policy", str(POLICY), "--detach", "--", "sleep", "infinity",
             ],
             env=env, check=True,
         )
     ssh_cfg = LLAMA_DIR / "ssh-config-dev"
     cfg = subprocess.run([str(OSHELL_BIN), "sandbox", "ssh-config", SANDBOX_NAME], capture_output=True, text=True, env=env, check=True)
     ssh_cfg.write_text(cfg.stdout, encoding="utf-8")
-    os.chown(ssh_cfg, owner_uid, owner_gid)
+    os.chown(ssh_cfg, owner.pw_uid, owner.pw_gid)
     os.chmod(ssh_cfg, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
     kh = TRIAL / "xdg-config" / "openshell" / "known_hosts" / "trial-podman" / f"openshell-{SANDBOX_NAME}.default"
     if kh.is_file():
-        os.chown(kh, owner_uid, owner_gid)
-    return ssh_cfg
+        os.chown(kh, owner.pw_uid, owner.pw_gid)
+    return ssh_cfg, backup
 
 
-# Deploys Hermes config, native controlled_web plugin, web_research.py, and scoped passes via SSH.
-def configure_sandbox(ssh_cfg: Path, public_url: Optional[str] = None) -> None:
-    """Configure Hermes, controlled_web plugin, and scoped passes inside hermes-dev.
+# Only scoped passes are in here. The model's real key stays with agentrelay.
+def sandbox_files(relay_pass: str, web_pass: str, webapp_token: str, public_url: str, timezone: str) -> list[tuple[str, str, str]]:
+    """List every file to put in the sandbox, with its permissions.
+
+    Args:
+        relay_pass: The pass for the request checker.
+        web_pass: The pass for the web gateway.
+        webapp_token: The Webapp's session token, or an empty string.
+        public_url: The private https:// address, or an empty string.
+        timezone: The owner's time zone.
+
+    Returns:
+        (path, content, permissions) for each file.
+    """
+    home = "/sandbox/hermes-data"
+    pub_line = f"  public_url: {public_url}\n" if public_url else ""
+    files = [
+        (f"{home}/config.yaml", HERMES_CONFIG_YAML.format(relay_pass=relay_pass, webapp_public_url_line=pub_line, timezone=timezone), "600"),
+        (f"{home}/.env", f"CUSTOM_API_KEY={relay_pass}\nOPENAI_API_KEY={relay_pass}\n", "600"),
+        (f"{home}/web-gateway.pass", f"{web_pass}\n", "600"),
+        ("/sandbox/work/web_research.py", WEB_RESEARCH_PY, "755"),
+        (f"{home}/start-webapp.sh", START_WEBAPP_SH.replace("{timezone}", timezone), "700"),
+    ]
+    files += [(f"{home}/plugins/{name}/{path.name}", path.read_text(encoding="utf-8"), "644")
+              for name, folder in PLUGINS.items() for path in sorted(folder.iterdir()) if path.suffix in (".py", ".yaml")]
+    files += [(f"{home}/scripts/{name}.py", JOB_PY.replace("{timezone}", timezone).replace("{job}", job), "600") for name, job in JOBS.items()]
+    return files + ([(f"{home}/webapp-session.key", f"{webapp_token}\n", "600")] if webapp_token else [])
+
+
+# Puts every file in place, stops Hermes, restores a backup if there is one, then starts Hermes and adds missing jobs.
+def configure_sandbox(ssh_cfg: Path, public_url: Optional[str] = None, owner: str = "", backup: str = "") -> None:
+    """Configure Hermes, its plugins, jobs and scoped passes inside hermes-dev.
 
     Args:
         ssh_cfg: Path to the OpenShell-generated SSH config for hermes-dev.
         public_url: Optional HTTPS public URL for Hermes native reverse-proxy auth gate.
+        owner: The owner's account name, needed with a backup.
+        backup: A backup to restore, or an empty string.
     """
-    relay_pass = (AGENTHOST_BASE / "relay-pass.key").read_text(encoding="utf-8").strip()
-    web_pass = (AGENTHOST_BASE / "web-pass.key").read_text(encoding="utf-8").strip()
-    webapp_token_file = AGENTHOST_BASE / "webapp-session.key"
-    webapp_token = webapp_token_file.read_text(encoding="utf-8").strip() if webapp_token_file.is_file() else ""
-    resolved_pub = resolve_public_url(public_url)
-    pub_line = f"  public_url: {resolved_pub}\n" if resolved_pub else ""
+    keys = {name: (AGENTHOST_BASE / name).read_text(encoding="utf-8").strip() if (AGENTHOST_BASE / name).is_file() else ""
+            for name in ("relay-pass.key", "web-pass.key", "webapp-session.key")}
+    if not keys["relay-pass.key"] or not keys["web-pass.key"]:
+        raise RuntimeError("the relay or web pass is missing. Run install_four_account_daemons.py install first")
+    timezone = host_timezone()
     env = {
         **os.environ,
         "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
@@ -331,29 +473,22 @@ def configure_sandbox(ssh_cfg: Path, public_url: Optional[str] = None) -> None:
         "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
     }
     ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}.default"]
-    subprocess.run([*ssh, "mkdir -p /sandbox/hermes-data/plugins/controlled_web /sandbox/work"], env=env, check=True)
-    uploads = [
-        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML.format(relay_pass=relay_pass, webapp_public_url_line=pub_line), "600"),
-        ("/sandbox/hermes-data/.env", f"CUSTOM_API_KEY={relay_pass}\nOPENAI_API_KEY={relay_pass}\n", "600"),
-        ("/sandbox/hermes-data/web-gateway.pass", f"{web_pass}\n", "600"),
-        ("/sandbox/hermes-data/plugins/controlled_web/__init__.py", (PLUGIN_DIR / "__init__.py").read_text(encoding="utf-8"), "644"),
-        ("/sandbox/hermes-data/plugins/controlled_web/plugin.yaml", (PLUGIN_DIR / "plugin.yaml").read_text(encoding="utf-8"), "644"),
-        ("/sandbox/work/web_research.py", WEB_RESEARCH_PY, "755"),
-        ("/sandbox/hermes-data/start-webapp.sh", START_WEBAPP_SH, "700"),
-    ]
-    if webapp_token:
-        uploads.append(("/sandbox/hermes-data/webapp-session.key", f"{webapp_token}\n", "600"))
-    for remote_path, content, mode in uploads:
-        subprocess.run([*ssh, f"cat > {remote_path} && chmod {mode} {remote_path}"], input=content, text=True, env=env, check=True)
-    if webapp_token:
-        stop_old = (
-            "python3 -c 'import os,pathlib,signal; skip={1,os.getpid(),os.getppid()}; "
-            "[os.kill(int(p.parent.name),signal.SIGTERM) for p in pathlib.Path(\"/proc\").glob(\"[0-9]*/cmdline\") "
-            "if int(p.parent.name) not in skip and \"HERMES_SITE\" in p.read_bytes().decode(\"utf-8\",\"ignore\") "
-            "and \"gateway\" in p.read_bytes().decode(\"utf-8\",\"ignore\")]' 2>/dev/null || true; "
-            "sleep 1; /sandbox/hermes-data/start-webapp.sh"
-        )
-        subprocess.run([*ssh, stop_old], env=env, check=True)
+    files = sandbox_files(keys["relay-pass.key"], keys["web-pass.key"], keys["webapp-session.key"], resolve_public_url(public_url), timezone)
+    folders = " ".join(sorted({os.path.dirname(path) for path, _, _ in files}))
+    subprocess.run([*ssh, f"mkdir -p {folders}"], env=env, check=True)
+    for remote_path, content, mode in files:
+        subprocess.run([*ssh, f"umask 077; cat > {remote_path} && chmod {mode} {remote_path}"], input=content, text=True, env=env, check=True)
+    if backup:
+        run_backup_tool(owner, "restore", backup, "--yes")
+    stop_old = (
+        "python3 -c 'import os,pathlib,signal; skip={1,os.getpid(),os.getppid()}; "
+        "[os.kill(int(p.parent.name),signal.SIGTERM) for p in pathlib.Path(\"/proc\").glob(\"[0-9]*/cmdline\") "
+        "if int(p.parent.name) not in skip and \"HERMES_SITE\" in p.read_bytes().decode(\"utf-8\",\"ignore\") "
+        "and \"gateway\" in p.read_bytes().decode(\"utf-8\",\"ignore\")]' 2>/dev/null || true; "
+        "sleep 1; "
+    )
+    start = "/sandbox/hermes-data/start-webapp.sh; " if keys["webapp-session.key"] else ""
+    subprocess.run([*ssh, stop_old + start + ADD_JOBS_SH.replace("{timezone}", timezone)], env=env, check=True)
 
 
 # CLI entry point requiring root so agenthost's Podman VM and 0600 scoped keys are accessible.
@@ -367,7 +502,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         Exit code 0 on success, 1 on error.
     """
     parser = argparse.ArgumentParser(description="Provision hardened hermes-dev inside agenthost's Podman VM.")
-    parser.add_argument("--recreate", action="store_true", help="delete and recreate existing hermes-dev sandbox")
+    parser.add_argument("--recreate", action="store_true", help="back up, delete, create again and restore")
+    parser.add_argument("--discard-data", action="store_true", help="with --recreate: LOSE all of Hermes's data, for a sandbox too broken to back up")
     parser.add_argument("--configure-only", action="store_true", help="skip image build/create and only deploy config/plugin/passes")
     parser.add_argument("--public-url", default=None, help="HTTPS public_url for Hermes native reverse-proxy auth gate")
     args = parser.parse_args(argv)
@@ -375,7 +511,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("ERROR: run with sudo: sudo python3 scripts/provision_agenthost_sandbox.py", file=sys.stderr)
         return 1
     sudo_user = os.environ.get("SUDO_USER", "")
-    pw = pwd.getpwnam(sudo_user) if sudo_user else pwd.getpwuid(os.getuid())
+    if not sudo_user or sudo_user == "root":
+        print("ERROR: run it with sudo from your own account, so that backups belong to you.", file=sys.stderr)
+        return 1
+    backup = ""
     if args.configure_only:
         ssh_cfg = LLAMA_DIR / "ssh-config-dev"
     else:
@@ -383,9 +522,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"Building {IMAGE_TAG} from pinned {image_ref} inside agenthost's Podman VM...")
         build_hardened_image(image_ref)
         print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
-        ssh_cfg = ensure_sandbox(args.recreate, pw.pw_uid, pw.pw_gid)
-    print(f"Configuring Hermes, controlled_web plugin, and scoped passes in {SANDBOX_NAME}...")
-    configure_sandbox(ssh_cfg, public_url=args.public_url)
+        ssh_cfg, backup = ensure_sandbox(args.recreate, pwd.getpwnam(sudo_user), args.discard_data)
+    print(f"Configuring Hermes, its plugins, jobs and scoped passes in {SANDBOX_NAME}...")
+    configure_sandbox(ssh_cfg, public_url=args.public_url, owner=sudo_user, backup=backup)
     print(f"READY: {SANDBOX_NAME} provisioned under agenthost (SSH config: {ssh_cfg}).")
     return 0
 

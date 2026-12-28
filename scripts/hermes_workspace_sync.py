@@ -1,434 +1,535 @@
 #!/usr/bin/env python3
-"""Owner-initiated workspace export, project-index sync, and backup/restore for Hermes.
+"""Bring Hermes's finished work out to the owner's folder, and send the approved project list in.
 
   python3 scripts/hermes_workspace_sync.py init --workspace ~/Projects/hermes-workspace
   python3 scripts/hermes_workspace_sync.py push-index
   python3 scripts/hermes_workspace_sync.py export
-  python3 scripts/hermes_workspace_sync.py backup
-  python3 scripts/hermes_workspace_sync.py restore /path/to/hermes-snapshot.tar.gz
 
 Purpose:
-    Provides controlled, host-initiated synchronization between the isolated Hermes
-    sandbox (hermes-dev) and a configurable owner-accessible workspace directory
-    outside any Git repository. Preserves four-account isolation (ADR 0012): runs as
-    the owner via OpenShell SSH rather than granting agenthost or the sandbox any
-    bind mount or path to the owner's home or Projects directory. Scans all exported
-    Markdown/text files for hidden Unicode/bidi control characters before writing.
+    Runs as the owner, on the Mac. The sandbox never gets a path to the owner's files (ADR 0012, ADR 0019).
+    Everything that comes out is treated as hostile: only plain-text documents in known folders pass, within
+    size limits, and never a file that could run or give instructions to another tool or agent. A file the owner
+    has edited is never overwritten: Hermes's version is put beside it. Replaced versions are kept.
+    Backups are a separate job: scripts/hermes_backup.py. Running this by itself is scripts/workspace_schedule.py.
 
 Usage Examples:
     python3 scripts/hermes_workspace_sync.py init --workspace ~/Projects/hermes-workspace
-    python3 scripts/hermes_workspace_sync.py push-index
-    python3 scripts/hermes_workspace_sync.py export
-    python3 scripts/hermes_workspace_sync.py backup
-    python3 scripts/hermes_workspace_sync.py restore ~/Projects/hermes-workspace/backups/<file>.tar.gz
+    python3 scripts/hermes_workspace_sync.py --sandbox hermes-rehearsal export
 
 Key Input Dependencies:
-    - ~/.config/secure-agent-host/workspace.json (configurable workspace destination)
-    - temp/llama-server-trial/ssh-config-dev and temp/podman-sandbox-trial/xdg-*
-    - Python standard library only
+    - ~/.config/secure-agent-host/workspace.json, which holds the owner's folder locations
+    - The owner's OpenShell client settings in temp/podman-sandbox-trial/ and temp/upstream-build/bin/openshell
+    - copy_out.py in the transferring-agent-work skill, for its lists of risky names and hidden characters
+    - Python 3.12 or later, standard library only
 
 Output:
-    Manages <workspace>/{projects-index.json,inbox,projects,briefings,handoffs,backups}.
+    WORKSPACE/{inbox,projects,research,briefings,handoffs}, and STATE/{exported.json,versions/}.
 
 Key Functions:
-    resolve_workspace_dir() - Resolve configurable workspace directory from CLI, env, or config.
-    save_workspace_config() - Persist workspace_dir in ~/.config/secure-agent-host/workspace.json (0600).
-    init_workspace() - Create workspace folders and starter projects-index.json if absent.
-    find_hidden_chars() - Detect hidden bidi or zero-width control characters in exported text.
-    _ssh_cmd() - Build owner SSH command and XDG environment for hermes-dev.
-    push_project_index() - Copy projects-index.json and deterministic capture_idea.py into hermes-dev.
-    _safe_extract_export() - Safely extract exported sandbox files with path and Unicode checks.
-    export_workspace() - Stream /sandbox/work outputs from hermes-dev with path and Unicode checks.
-    backup_sandbox() - Create a consistent SQLite + workspace tar.gz snapshot in <workspace>/backups.
-    restore_sandbox() - Restore a previously created snapshot archive into hermes-dev.
-    main() - CLI entry point for init, push-index, export, backup, and restore.
+    load_config() - Read the owner's folder locations.
+    resolve_workspace_dir() - Find the workspace folder.
+    state_dir() - Find the protected folder for records, versions and backups.
+    write_atomic() - Replace a file in one step, never through a link.
+    save_workspace_config() - Save the workspace location for later runs.
+    check_index() - List what is wrong with a project list.
+    init_workspace() - Create the workspace folders and a first project list.
+    sandbox_ssh() - Build the command that runs a program inside a sandbox.
+    push_project_index() - Send the approved project list into the sandbox.
+    name_problem() - Say why a returned name isn't allowed.
+    content_problem() - Say why a returned file's content isn't allowed.
+    Limited.__init__() - Wrap a stream with a size limit.
+    Limited.read() - Read, and refuse to pass the limit.
+    read_export() - Read the returned archive without unpacking it.
+    digest() - Return a file's fingerprint.
+    keep_version() - Keep a copy of a file that is about to be replaced.
+    place_file() - Put one file in the workspace without losing the owner's edits.
+    place_all() - Put every accepted file in the workspace.
+    export_workspace() - Fetch, check and place Hermes's work.
+    main() - Read the command line and run one action.
 """
 from __future__ import annotations
 
 import argparse
-import io
+import fcntl
+import hashlib
 import json
 import os
+import re
+import secrets
 import subprocess
 import sys
 import tarfile
-from datetime import datetime, timezone
+import tempfile
+import time
+from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any, Optional
+from typing import IO, Any, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "plugins" / "agent-sandbox" / ".apm" / "skills" / "transferring-agent-work" / "scripts"))
+import copy_out  # noqa: E402
+
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
-SSH_CFG = ROOT / "temp" / "llama-server-trial" / "ssh-config-dev"
+OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
 CONFIG_FILE = Path.home() / ".config" / "secure-agent-host" / "workspace.json"
-SANDBOX_HOST = "openshell-hermes-dev.default"
-EXPORT_SUBDIRS = ("inbox", "projects", "briefings", "handoffs")
-WORKSPACE_SUBDIRS = (*EXPORT_SUBDIRS, "backups")
-HIDDEN_CODEPOINTS = frozenset({
-    0x200B, 0x200C, 0x200D, 0x200E, 0x200F,
-    0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
-    0x2066, 0x2067, 0x2068, 0x2069,
-})
-
-STARTER_PROJECT_INDEX = {
-    "version": 1,
-    "projects": [
-        {
-            "name": "Secure Agent Host",
-            "slug": "secure-agent-host",
-            "description": "Self-hosted hardened AI agent envelope, remote access, and local inference.",
-            "aliases": ["hermes-host", "agent-host", "openshell"],
-        },
-    ],
-}
-
-CAPTURE_IDEA_PY = """#!/usr/bin/env python3
-import argparse, datetime, json, pathlib, re, sys
-
-WORK = pathlib.Path("/sandbox/work")
-INDEX = WORK / "projects-index.json"
+SANDBOX = "hermes-dev"
+EXPORT_SUBDIRS = ("inbox", "projects", "research", "briefings", "handoffs")
+ALLOWED_TYPES = {".md", ".txt", ".csv", ".json", ".jsonl"}
+MAX_FILE, MAX_TOTAL, MAX_FILES, MAX_DEPTH, KEEP_VERSIONS = 2 * 2**20, 64 * 2**20, 5000, 8, 20
+FROM_HERMES = ".from-hermes"
+SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+# An emoji made of several joined together uses a zero-width joiner. That is ordinary phone text, not a disguise.
+JOINED_EMOJI = re.compile("(?<=[\U0001F000-\U0001FAFF\u2600-\u27BF\ufe0f])\u200d(?=[\U0001F000-\U0001FAFF\u2600-\u27BF])")
+STARTER_PROJECT_INDEX = {"version": 1, "projects": [{
+    "name": "Secure Agent Host", "slug": "secure-agent-host", "aliases": ["hermes-host", "agent-host", "openshell"],
+    "description": "Self-hosted hardened AI agent envelope, remote access, and local inference."}]}
 
 
-def _slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "untitled"
+class TooBig(Exception):
+    """The sandbox sent more than the limit."""
 
 
-def _match_project(query: str) -> str:
-    if not query or not INDEX.is_file():
-        return ""
-    q = query.strip().lower()
-    data = json.loads(INDEX.read_text(encoding="utf-8"))
-    for p in data.get("projects", []):
-        names = [p.get("name", ""), p.get("slug", ""), *(p.get("aliases") or [])]
-        if any(q == n.lower() or q in n.lower() for n in names if n):
-            return p.get("slug") or _slugify(p.get("name", ""))
-    return _slugify(query)
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Deterministic idea & project note capture.")
-    ap.add_argument("--idea", required=True, help="Exact verbatim idea text")
-    ap.add_argument("--summary", default="", help="Short categorized summary")
-    ap.add_argument("--project", default="", help="Project name or alias")
-    ap.add_argument("--kind", choices=("inbox", "project", "briefing", "handoff"), default="inbox")
-    args = ap.parse_args()
-    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    day = ts[:10]
-    slug = _match_project(args.project)
-    if args.kind == "project" and slug:
-        dst = WORK / "projects" / slug / "notes.md"
-    elif args.kind == "briefing":
-        dst = WORK / "briefings" / f"{day}-briefing.md"
-    elif args.kind == "handoff":
-        dst = WORK / "handoffs" / f"{day}-{slug or 'general'}-handoff.md"
-    else:
-        dst = WORK / "inbox" / f"{day}-ideas.md"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    entry = f"\\n## {ts}" + (f" [{slug}]" if slug else "") + "\\n"
-    if args.summary:
-        entry += f"**Summary:** {args.summary}\\n\\n"
-    entry += f"**Original wording:**\\n> {args.idea}\\n"
-    with dst.open("a", encoding="utf-8") as fh:
-        fh.write(entry)
-    print(f"SAVED:{dst}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-"""
-
-
-# Resolves the owner's configurable workspace directory from CLI, env, or workspace.json.
-def resolve_workspace_dir(
-    explicit: Optional[Path] = None,
-    config_file: Path = CONFIG_FILE,
-) -> Path:
-    """Resolve the owner-accessible workspace directory.
+def load_config(config_file: Path = CONFIG_FILE) -> dict[str, str]:
+    """Read the owner's folder locations.
 
     Args:
-        explicit: Optional --workspace CLI override.
-        config_file: Path to the local workspace.json config file.
+        config_file: The settings file.
 
     Returns:
-        Resolved Path to the owner's workspace directory.
+        The settings, or an empty dictionary when there is no file.
     """
-    if explicit is not None:
-        return explicit.expanduser().resolve()
-    env_dir = os.environ.get("HERMES_WORKSPACE_DIR", "").strip()
-    if env_dir:
-        return Path(env_dir).expanduser().resolve()
-    if config_file.is_file():
-        data = json.loads(config_file.read_text(encoding="utf-8"))
-        val = str(data.get("workspace_dir", "")).strip()
-        if val:
-            return Path(val).expanduser().resolve()
-    return (Path.home() / "Projects" / "hermes-workspace").resolve()
+    return json.loads(config_file.read_text(encoding="utf-8")) if config_file.is_file() else {}
 
 
-# Persists the owner's workspace path in ~/.config/secure-agent-host/workspace.json (0600).
+def resolve_workspace_dir(explicit: Optional[Path] = None, config_file: Path = CONFIG_FILE) -> Path:
+    """Find the workspace folder.
+
+    Args:
+        explicit: The folder from the command line, if any.
+        config_file: The settings file.
+
+    Returns:
+        The command line's folder, HERMES_WORKSPACE_DIR, the saved one, or the default, in that order.
+    """
+    chosen = explicit or os.environ.get("HERMES_WORKSPACE_DIR", "").strip() or load_config(config_file).get("workspace_dir")
+    return Path(chosen or Path.home() / "Projects" / "hermes-workspace").expanduser().resolve()
+
+
+def state_dir(config_file: Path = CONFIG_FILE) -> Path:
+    """Find the protected folder for records, versions and backups.
+
+    Args:
+        config_file: The settings file.
+
+    Returns:
+        The folder, created so that only the owner can open it. It is never inside the workspace.
+    """
+    chosen = load_config(config_file).get("state_dir") or Path.home() / "Library" / "Application Support" / "secure-agent-host"
+    path = Path(chosen).expanduser().resolve()
+    path.mkdir(parents=True, exist_ok=True)
+    os.chmod(path, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    return path
+
+
+# A new file is written beside the old one and then renamed, so a crash leaves one or the other, never half.
+def write_atomic(path: Path, content: bytes, mode: int = 0o600) -> None:
+    """Replace a file in one step, never through a link.
+
+    Args:
+        path: The file to write. Its folder is created when missing.
+        content: The bytes.
+        mode: The file's permissions. Nothing written here is ever runnable.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{secrets.token_hex(8)}.tmp")
+    handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    try:
+        with os.fdopen(handle, "wb") as out:
+            out.write(content)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def save_workspace_config(workspace_dir: Path, config_file: Path = CONFIG_FILE) -> None:
-    """Persist workspace_dir in the owner's local config file with 0600 permissions.
+    """Save the workspace location for later runs.
 
     Args:
-        workspace_dir: Owner-accessible workspace directory to save.
-        config_file: Target JSON configuration file path.
+        workspace_dir: The workspace folder.
+        config_file: The settings file. Its other settings are kept.
     """
-    config_file.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps({"workspace_dir": str(workspace_dir)}, indent=2) + "\n"
-    config_file.write_text(payload, encoding="utf-8")
-    os.chmod(config_file, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    settings = {**load_config(config_file), "workspace_dir": str(workspace_dir)}
+    write_atomic(config_file, (json.dumps(settings, indent=2) + "\n").encode())
 
 
-# Creates workspace subdirectories and a starter projects-index.json without touching Git.
-def init_workspace(workspace_dir: Path, config_file: Path = CONFIG_FILE) -> Path:
-    """Initialize the configurable workspace layout and starter projects-index.json.
+# The sandbox turns a slug into a folder name and matches ideas by alias, so both must be safe and unique.
+def check_index(data: Any) -> list[str]:
+    """List what is wrong with a project list.
 
     Args:
-        workspace_dir: Target owner-accessible workspace directory.
-        config_file: Local config file where workspace_dir is persisted.
+        data: The parsed projects-index.json.
 
     Returns:
-        Path to the initialized workspace directory.
+        One line for each problem, or an empty list.
     """
-    workspace_dir.mkdir(parents=True, exist_ok=True)
-    for sub in WORKSPACE_SUBDIRS:
-        (workspace_dir / sub).mkdir(parents=True, exist_ok=True)
-    idx = workspace_dir / "projects-index.json"
-    if not idx.is_file():
-        idx.write_text(json.dumps(STARTER_PROJECT_INDEX, indent=2) + "\n", encoding="utf-8")
+    if not isinstance(data, dict) or not isinstance(data.get("projects"), list):
+        return ["it must be an object with a 'projects' list"]
+    problems, owners = [], {}
+    for number, item in enumerate(data["projects"], 1):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not SLUG.fullmatch(str(item.get("slug", ""))):
+            problems.append(f"project {number} needs a name, and a slug of lower-case letters, digits and hyphens")
+            continue
+        aliases = item.get("aliases") or []
+        if not isinstance(aliases, list) or not all(isinstance(a, str) and a.strip() for a in aliases):
+            problems.append(f"{item['slug']}: aliases must be a list of words")
+            continue
+        for name in {n.strip().lower() for n in (item["name"], item["slug"], *aliases)}:
+            if owners.setdefault(name, number) != number:
+                problems.append(f"'{name}' is used by two projects, so a match would be a guess")
+    return problems
+
+
+def init_workspace(workspace_dir: Path, config_file: Path = CONFIG_FILE) -> Path:
+    """Create the workspace folders and a first project list.
+
+    Args:
+        workspace_dir: The workspace folder.
+        config_file: The settings file.
+
+    Returns:
+        The workspace folder.
+    """
+    for name in EXPORT_SUBDIRS:
+        (workspace_dir / name).mkdir(parents=True, exist_ok=True)
+    index = workspace_dir / "projects-index.json"
+    if not index.exists():
+        write_atomic(index, (json.dumps(STARTER_PROJECT_INDEX, indent=2) + "\n").encode())
     save_workspace_config(workspace_dir, config_file)
     return workspace_dir
 
 
-# Scans exported text for hidden Unicode bidi or zero-width control characters.
-def find_hidden_chars(text: str) -> list[str]:
-    """Return formatted hex codepoints for any hidden bidi or zero-width characters.
+# Asks OpenShell for the connection each time, so a recreated sandbox never leaves an old one in use.
+def sandbox_ssh(sandbox: str = SANDBOX) -> tuple[list[str], dict[str, str]]:
+    """Build the command that runs a program inside a sandbox.
 
     Args:
-        text: Decoded text content to inspect.
+        sandbox: The sandbox's name.
 
     Returns:
-        List of 'U+XXXX' strings for disallowed hidden characters found.
+        The start of the ssh command, and the environment to run it with.
+
+    Raises:
+        RuntimeError: When OpenShell doesn't know the sandbox or isn't running.
     """
-    found = sorted({f"U+{ord(ch):04X}" for ch in text if ord(ch) in HIDDEN_CODEPOINTS})
-    return found
+    env = {**os.environ, "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"), "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
+           "XDG_STATE_HOME": str(TRIAL / "xdg-state")}
+    done = subprocess.run([str(OSHELL_BIN), "sandbox", "ssh-config", sandbox], capture_output=True, text=True, env=env, timeout=60)
+    if done.returncode or not done.stdout.strip():
+        raise RuntimeError(f"OpenShell can't reach the sandbox {sandbox}: {done.stderr.strip()[:300]}")
+    config = state_dir() / f"ssh-{sandbox}.conf"
+    write_atomic(config, done.stdout.encode())
+    return ["ssh", "-o", "ConnectTimeout=20", "-F", str(config), f"openshell-{sandbox}.default"], env
 
 
-# Builds the owner SSH command and OpenShell XDG environment for hermes-dev.
-def _ssh_cmd(ssh_cfg: Path = SSH_CFG) -> tuple[list[str], dict[str, str]]:
-    """Return the SSH command prefix and XDG environment for hermes-dev.
+# The sandbox gets a checked copy, written out again, never the owner's file itself.
+def push_project_index(workspace_dir: Path, sandbox: str = SANDBOX) -> int:
+    """Send the approved project list into the sandbox.
 
     Args:
-        ssh_cfg: Path to the OpenShell-generated ssh-config-dev file.
+        workspace_dir: The workspace folder, which holds projects-index.json.
+        sandbox: The sandbox's name.
 
     Returns:
-        Tuple of (ssh_argv, env_dict).
+        0 when it was sent, 1 when the list has a problem.
     """
-    env = {
-        **os.environ,
-        "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
-        "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
-        "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
-    }
-    return ["ssh", "-F", str(ssh_cfg), SANDBOX_HOST], env
-
-
-# Copies projects-index.json and deterministic capture_idea.py into /sandbox/work.
-def push_project_index(workspace_dir: Path, ssh_cfg: Path = SSH_CFG) -> int:
-    """Push approved projects-index.json and capture_idea.py into hermes-dev.
-
-    Args:
-        workspace_dir: Owner's workspace directory containing projects-index.json.
-        ssh_cfg: Path to ssh-config-dev.
-
-    Returns:
-        0 on success, 1 on validation or transfer error.
-    """
-    idx = workspace_dir / "projects-index.json"
-    if not idx.is_file():
-        print(f"ERROR: missing {idx}; run `init` first.", file=sys.stderr)
+    try:
+        data = json.loads((workspace_dir / "projects-index.json").read_text(encoding="utf-8"))
+        problems = check_index(data)
+    except (OSError, ValueError) as error:
+        problems = [str(error)]
+    if problems:
+        print("NOT SENT. Fix projects-index.json:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 1
-    data = json.loads(idx.read_text(encoding="utf-8"))
-    if not isinstance(data.get("projects"), list):
-        print("ERROR: projects-index.json must contain a 'projects' list.", file=sys.stderr)
-        return 1
-    ssh, env = _ssh_cmd(ssh_cfg)
-    dirs = " ".join(f"/sandbox/work/{s}" for s in (*EXPORT_SUBDIRS, "bin"))
-    subprocess.run([*ssh, f"mkdir -p {dirs}"], env=env, check=True)
-    subprocess.run(
-        [*ssh, "cat > /sandbox/work/projects-index.json && chmod 644 /sandbox/work/projects-index.json"],
-        input=idx.read_text(encoding="utf-8"), text=True, env=env, check=True,
-    )
-    subprocess.run(
-        [*ssh, "cat > /sandbox/work/bin/capture_idea.py && chmod 755 /sandbox/work/bin/capture_idea.py"],
-        input=CAPTURE_IDEA_PY, text=True, env=env, check=True,
-    )
-    print(f"Synced projects-index.json ({len(data['projects'])} projects) and capture_idea.py to hermes-dev.")
+    ssh, env = sandbox_ssh(sandbox)
+    folders = " ".join(f"/sandbox/work/{name}" for name in EXPORT_SUBDIRS)
+    remote = f"set -eu; mkdir -p {folders}; cd /sandbox/work; cat > .index.tmp; mv .index.tmp projects-index.json"
+    subprocess.run([*ssh, remote], input=json.dumps(data, indent=2).encode(), env=env, check=True, timeout=60)
+    print(f"Sent the project list ({len(data['projects'])} projects) to {sandbox}.")
     return 0
 
 
-# Extracts a tar stream safely into workspace_dir while rejecting traversal, symlinks, and hidden chars.
-def _safe_extract_export(tar_bytes: bytes, workspace_dir: Path) -> tuple[int, list[str]]:
-    """Safely extract exported sandbox files into workspace_dir with Unicode scanning.
+# Names such as CLAUDE.md or .vscode would be obeyed by a tool the owner opens this folder with.
+def name_problem(name: str) -> str:
+    """Say why a returned name isn't allowed.
 
     Args:
-        tar_bytes: Raw tar archive bytes streamed from /sandbox/work.
-        workspace_dir: Destination owner workspace directory.
+        name: The path inside the archive.
 
     Returns:
-        Tuple of (exported_file_count, list_of_rejected_reasons).
+        A short reason, or an empty string when the name is fine.
     """
-    count = 0
-    rejected: list[str] = []
-    base = workspace_dir.resolve()
-    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tf:
-        for member in tf.getmembers():
-            if not member.isfile():
-                continue
-            rel = Path(member.name)
-            if rel.is_absolute() or ".." in rel.parts or not rel.parts or rel.parts[0] not in EXPORT_SUBDIRS:
-                rejected.append(f"disallowed_path:{member.name}")
-                continue
-            dst = (base / rel).resolve()
-            if not str(dst).startswith(str(base) + os.sep):
-                rejected.append(f"path_escape:{member.name}")
-                continue
-            fh = tf.extractfile(member)
-            if fh is None:
-                continue
-            raw = fh.read()
-            if dst.suffix.lower() in (".md", ".txt", ".json", ".yaml", ".yml", ".csv"):
-                hidden = find_hidden_chars(raw.decode("utf-8", errors="replace"))
-                if hidden:
-                    rejected.append(f"hidden_chars:{member.name}:{','.join(hidden)}")
-                    continue
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_bytes(raw)
+    parts = name.split("/")
+    if any(copy_out.hidden(c) or c in "\\\n\t:" for c in name):
+        return "unusual characters in the name"
+    if len(parts) < 2 or len(parts) > MAX_DEPTH or parts[0] not in EXPORT_SUBDIRS or any(p in ("", ".", "..") or p.startswith((".", "-")) for p in parts):
+        return "not in an approved folder"
+    if len(name) > 400 or Path(name).suffix.lower() not in ALLOWED_TYPES or FROM_HERMES in name.lower():
+        return "not an approved document type"
+    risky = [pattern for _, patterns in copy_out.RISKS for pattern in patterns.split()]
+    if any(fnmatchcase(part.lower(), pattern) for part in parts for pattern in risky):
+        return "a name that other tools or agents act on"
+    return ""
+
+
+def content_problem(content: bytes) -> str:
+    """Say why a returned file's content isn't allowed.
+
+    Args:
+        content: The file's bytes.
+
+    Returns:
+        A short reason, or an empty string when it is plain text with nothing hidden.
+    """
+    if not copy_out.is_text(content):
+        return "not plain text"
+    if content.startswith(b"#!"):
+        return "starts like a program"
+    text = JOINED_EMOJI.sub("", content.decode("utf-8"))
+    found = sorted({code for line in text.split("\n") for code in copy_out.disguising(line)})
+    return f"hidden characters {' '.join(found[:5])}" if found else ""
+
+
+# Without a limit, a hijacked agent could fill the Mac's memory or disk.
+class Limited:
+    """A stream that refuses to give more than a set number of bytes."""
+
+    def __init__(self, stream: IO[bytes], limit: int) -> None:
+        """Wrap a stream with a size limit.
+
+        Args:
+            stream: Where the bytes come from.
+            limit: The most bytes to allow.
+        """
+        self.stream, self.left = stream, limit
+
+    def read(self, size: int = -1) -> bytes:
+        """Read, and refuse to pass the limit.
+
+        Args:
+            size: How many bytes to read, or -1 for all.
+
+        Returns:
+            The bytes.
+
+        Raises:
+            TooBig: When the stream is longer than the limit.
+        """
+        data = self.stream.read(min(size, self.left + 1) if size >= 0 else self.left + 1)
+        self.left -= len(data)
+        if self.left < 0:
+            raise TooBig("more data than the limit")
+        return data
+
+
+# The archive is read one entry at a time and never unpacked. A link or special file is refused by its type.
+def read_export(stream: Any) -> tuple[dict[str, bytes], list[str]]:
+    """Read the returned archive without unpacking it.
+
+    Args:
+        stream: The archive's bytes.
+
+    Returns:
+        The accepted files by path, and one line for each refused entry.
+
+    Raises:
+        TooBig: When there are too many entries or bytes.
+        tarfile.TarError: When the archive is damaged or cut short.
+    """
+    files: dict[str, bytes] = {}
+    refused, seen, count = [], set(), 0
+    with tarfile.open(fileobj=stream, mode="r|") as archive:
+        for item in archive:
             count += 1
-    return count, rejected
+            if count > MAX_FILES:
+                raise TooBig(f"more than {MAX_FILES} entries")
+            name = item.name.removeprefix("./")
+            if item.isdir():
+                continue
+            why = "a link or special file" if not item.isreg() or item.issparse() else name_problem(name)
+            why = why or (f"larger than {MAX_FILE} bytes" if item.size > MAX_FILE else "")
+            why = why or ("the same name as another file on a Mac" if copy_out.fold(name) in seen else "")
+            content = b"" if why else archive.extractfile(item).read()
+            why = why or content_problem(content)
+            if why:
+                refused.append(f"{copy_out.shown(name)[:200]}: {why}")
+                continue
+            seen.add(copy_out.fold(name))
+            files[name] = content
+    return files, refused
 
 
-# Streams /sandbox/work/{inbox,projects,briefings,handoffs} out of hermes-dev into workspace_dir.
-def export_workspace(workspace_dir: Path, ssh_cfg: Path = SSH_CFG) -> int:
-    """Export Hermes-generated work from hermes-dev into the owner's workspace.
-
-    Args:
-        workspace_dir: Destination owner workspace directory.
-        ssh_cfg: Path to ssh-config-dev.
-
-    Returns:
-        0 on clean export, 1 if any file was rejected for hidden chars or bad paths.
-    """
-    ssh, env = _ssh_cmd(ssh_cfg)
-    remote = "cd /sandbox/work && tar -cf - " + " ".join(
-        f"$(test -d {s} && echo {s})" for s in EXPORT_SUBDIRS
-    ) + " 2>/dev/null || true"
-    proc = subprocess.run([*ssh, remote], capture_output=True, env=env, check=True)
-    if not proc.stdout:
-        print("No files found in /sandbox/work/{inbox,projects,briefings,handoffs}.")
-        return 0
-    count, rejected = _safe_extract_export(proc.stdout, workspace_dir)
-    print(f"Exported {count} file(s) to {workspace_dir}.")
-    for item in rejected:
-        print(f"BLOCKED: {item}", file=sys.stderr)
-    return 1 if rejected else 0
-
-
-# Creates a consistent SQLite + workspace tar.gz snapshot inside <workspace>/backups.
-def backup_sandbox(workspace_dir: Path, ssh_cfg: Path = SSH_CFG) -> Path:
-    """Snapshot Hermes databases, memories, cron, skills, and /sandbox/work to host backups.
+def digest(content: bytes) -> str:
+    """Return a file's fingerprint.
 
     Args:
-        workspace_dir: Owner workspace directory holding backups/.
-        ssh_cfg: Path to ssh-config-dev.
+        content: The file's bytes.
 
     Returns:
-        Path to the newly written 0600 tar.gz snapshot file.
+        Its SHA-256, in hex.
     """
-    ssh, env = _ssh_cmd(ssh_cfg)
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    bdir = workspace_dir / "backups"
-    bdir.mkdir(parents=True, exist_ok=True)
-    out_file = bdir / f"hermes-snapshot-{ts}.tar.gz"
-    remote_script = (
-        "set -eu; TD=$(mktemp -d /tmp/hbkp.XXXXXX); trap 'rm -rf \"$TD\"' EXIT; "
-        "python3 -c 'import pathlib,sqlite3,sys; d=pathlib.Path(sys.argv[1]); "
-        "[((s:=sqlite3.connect(p)), (t:=sqlite3.connect(d/p.name)), s.backup(t), t.close(), s.close()) "
-        "for p in [pathlib.Path(\"/sandbox/hermes-data/state.db\"), pathlib.Path(\"/sandbox/hermes-data/projects.db\"), "
-        "pathlib.Path(\"/sandbox/hermes-data/cron/executions.db\")] if p.is_file()]' \"$TD\"; "
-        "cp -a /sandbox/work \"$TD/work\"; "
-        "for p in memories cron skills; do test -d \"/sandbox/hermes-data/$p\" && cp -a \"/sandbox/hermes-data/$p\" \"$TD/$p\"; done; "
-        "tar -czf - -C \"$TD\" ."
-    )
-    proc = subprocess.run([*ssh, remote_script], capture_output=True, env=env, check=True)
-    out_file.write_bytes(proc.stdout)
-    os.chmod(out_file, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-    print(f"Backup saved: {out_file} ({out_file.stat().st_size} bytes)")
-    return out_file
+    return hashlib.sha256(content).hexdigest()
 
 
-# Restores a previously created snapshot archive into hermes-dev.
-def restore_sandbox(archive: Path, ssh_cfg: Path = SSH_CFG) -> int:
-    """Restore a tar.gz backup snapshot into hermes-dev.
+def keep_version(name: str, content: bytes, versions: Path) -> None:
+    """Keep a copy of a file that is about to be replaced.
 
     Args:
-        archive: Path to a hermes-snapshot-*.tar.gz archive created by backup_sandbox().
-        ssh_cfg: Path to ssh-config-dev.
+        name: The file's path inside the workspace.
+        content: What it holds now.
+        versions: The folder for old versions. The newest KEEP_VERSIONS of each file stay.
+    """
+    folder = versions / name
+    write_atomic(folder / f"{time.time_ns()}{Path(name).suffix}", content)
+    for old in sorted(folder.iterdir())[:-KEEP_VERSIONS]:
+        old.unlink()
+
+
+# The record holds the fingerprint of what was last placed. If the file on disk differs from it, the owner edited it.
+def place_file(name: str, content: bytes, workspace: Path, record: dict[str, str], versions: Path) -> str:
+    """Put one file in the workspace without losing the owner's edits.
+
+    Args:
+        name: The file's path inside the workspace.
+        content: Hermes's version.
+        workspace: The workspace folder.
+        record: The fingerprint last placed for each path. It is updated.
+        versions: The folder for old versions.
 
     Returns:
-        0 on success, 1 if archive is missing.
+        "same", "new", "updated", "conflict", or "refused" when a link in the workspace leads outside it.
     """
-    if not archive.is_file():
-        print(f"ERROR: backup archive not found: {archive}", file=sys.stderr)
-        return 1
-    ssh, env = _ssh_cmd(ssh_cfg)
-    remote = (
-        "set -eu; TD=$(mktemp -d /tmp/hrest.XXXXXX); trap 'rm -rf \"$TD\"' EXIT; "
-        "tar -xzf - -C \"$TD\"; "
-        "for f in state.db projects.db; do test -f \"$TD/$f\" && cp \"$TD/$f\" \"/sandbox/hermes-data/$f\"; done; "
-        "test -f \"$TD/executions.db\" && mkdir -p /sandbox/hermes-data/cron && cp \"$TD/executions.db\" /sandbox/hermes-data/cron/executions.db; "
-        "for d in memories cron skills; do test -d \"$TD/$d\" && cp -a \"$TD/$d\" /sandbox/hermes-data/; done; "
-        "test -d \"$TD/work\" && cp -a \"$TD/work/.\" /sandbox/work/"
-    )
-    subprocess.run([*ssh, remote], input=archive.read_bytes(), env=env, check=True)
-    print(f"Restored snapshot {archive.name} into hermes-dev.")
-    return 0
+    path, new, last = workspace / name, digest(content), record.get(name)
+    if new == last:
+        return "same"  # Hermes changed nothing, so an edited, moved or deleted copy is the owner's choice
+    if path.is_symlink() or not path.resolve().is_relative_to(workspace.resolve()) or path.is_dir():
+        return "refused"
+    now = path.read_bytes() if path.exists() else None
+    if now is not None and digest(now) not in (last, new):
+        beside = Path(name).with_name(f"{Path(name).stem}{FROM_HERMES}{Path(name).suffix}")
+        if FROM_HERMES in name:  # the owner edited that copy too, so keep both
+            beside = Path(name).with_name(f"{Path(name).stem}-{new[:8]}{Path(name).suffix}")
+            write_atomic(workspace / beside, content)
+        elif place_file(str(beside), content, workspace, record, versions) == "refused":
+            return "refused"
+        record[name] = new
+        return "conflict"
+    if now is not None and digest(now) != new:
+        keep_version(name, now, versions)
+    if now is None or digest(now) != new:
+        write_atomic(path, content)
+    record[name] = new
+    return "new" if now is None else "updated"
 
 
-# CLI entry point for owner-initiated workspace init, index sync, export, backup, and restore.
+# One export at a time. The record is saved even when a later file fails, so a rerun continues correctly.
+def place_all(files: dict[str, bytes], workspace: Path, state: Path) -> dict[str, list[str]]:
+    """Put every accepted file in the workspace.
+
+    Args:
+        files: The accepted files by path.
+        workspace: The workspace folder.
+        state: The protected folder for the record and old versions.
+
+    Returns:
+        The paths by what happened to them.
+    """
+    book, results = state / "exported.json", {}
+    with (state / "export.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        records = json.loads(book.read_text(encoding="utf-8")) if book.is_file() else {}
+        record = records.setdefault(str(workspace), {})
+        try:
+            for name in sorted(files):
+                try:
+                    result = place_file(name, files[name], workspace, record, state / "versions")
+                except (FileExistsError, NotADirectoryError):  # the owner has a file where this needs a folder
+                    result = "refused"
+                results.setdefault(result, []).append(name)
+        finally:
+            write_atomic(book, (json.dumps(records, indent=1) + "\n").encode())
+    return results
+
+
+# Nothing is placed until the whole archive has arrived and tar has reported success.
+def export_workspace(workspace_dir: Path, sandbox: str = SANDBOX) -> int:
+    """Fetch, check and place Hermes's work.
+
+    Args:
+        workspace_dir: The workspace folder.
+        sandbox: The sandbox's name.
+
+    Returns:
+        0 when everything was placed, 1 when something was refused, 2 when the transfer failed and nothing was placed.
+    """
+    ssh, env = sandbox_ssh(sandbox)
+    remote = ("set -eu; cd /sandbox/work; set --; for d in " + " ".join(EXPORT_SUBDIRS) + "; do if [ -d \"$d\" ]; then set -- \"$@\" \"$d\"; fi; done; "
+              "[ $# -gt 0 ] || { echo 'no work folders' >&2; exit 9; }; exec tar -cf - -- \"$@\"")
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen([*ssh, remote], stdout=subprocess.PIPE, stderr=errors, stdin=subprocess.DEVNULL, env=env)
+        try:
+            stream = Limited(process.stdout, MAX_TOTAL)
+            files, refused = read_export(stream)
+            while stream.read(65536):
+                pass
+            code = process.wait(timeout=60)
+        except (TooBig, tarfile.TarError, OSError, subprocess.TimeoutExpired) as error:
+            process.kill()
+            process.wait()
+            code, files, refused = -1, {}, [str(error)]
+        errors.seek(0)
+        said = copy_out.shown(errors.read(500).decode("utf-8", "replace").strip())
+    if code:
+        print(f"FAILED. Nothing was placed. {'; '.join(refused[:3])} {said}", file=sys.stderr)
+        return 2
+    results = place_all(files, workspace_dir, state_dir())
+    refused += [f"{name}: a link, or a file where a folder is needed, is in the way" for name in results.get("refused", [])]
+    print(f"Exported to {workspace_dir}: " + ", ".join(f"{len(results.get(k, []))} {k}" for k in ("new", "updated", "same", "conflict")) + f", {len(refused)} refused.")
+    for name in results.get("conflict", []):
+        print(f"CONFLICT: you edited {name}. Yours is unchanged. Hermes's version is beside it, with {FROM_HERMES} in its name.")
+    for line in refused:
+        print(f"REFUSED: {line}", file=sys.stderr)
+    return 1 if refused else 0
+
+
+# Exit 1 means something was refused, and 2 means nothing was moved.
 def main(argv: Optional[list[str]] = None) -> int:
-    """Parse CLI arguments and run workspace sync, backup, or restore actions.
+    """Read the command line and run one action.
 
     Args:
-        argv: Optional CLI argument list for testing.
+        argv: The arguments, for tests.
 
     Returns:
-        Exit code 0 on success, 1 on error.
+        The action's exit code.
     """
-    parser = argparse.ArgumentParser(description="Owner-initiated Hermes workspace sync, backup, and restore.")
-    parser.add_argument("--workspace", type=Path, default=None, help="Override configurable workspace directory")
-    sub = parser.add_subparsers(dest="cmd", required=True)
-    ip = sub.add_parser("init", help="Create workspace layout, starter projects-index.json, and save config")
-    ip.add_argument("--workspace", type=Path, default=None, dest="init_workspace", help="Configurable workspace directory")
-    sub.add_parser("push-index", help="Sync projects-index.json and capture_idea.py into hermes-dev")
-    sub.add_parser("export", help="Export /sandbox/work outputs to owner workspace with Unicode scan")
-    sub.add_parser("backup", help="Create consistent SQLite + workspace snapshot in <workspace>/backups")
-    rp = sub.add_parser("restore", help="Restore a snapshot archive into hermes-dev")
-    rp.add_argument("archive", type=Path, help="Path to hermes-snapshot-*.tar.gz")
+    parser = argparse.ArgumentParser(description="Bring Hermes's work out safely, and send the project list in.")
+    parser.add_argument("--workspace", type=Path, help="the workspace folder, instead of the saved one")
+    parser.add_argument("--sandbox", default=SANDBOX, help="the sandbox's name")
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("init", help="create the folders and save their location").add_argument("--workspace", type=Path, dest="init_workspace")
+    actions.add_parser("push-index", help="send projects-index.json into the sandbox")
+    actions.add_parser("export", help="bring finished work out")
     args = parser.parse_args(argv)
-    wdir = resolve_workspace_dir(getattr(args, "init_workspace", None) or args.workspace)
-    if args.cmd == "init":
-        init_workspace(wdir)
-        print(f"Initialized workspace: {wdir} (saved in {CONFIG_FILE})")
+    workspace = resolve_workspace_dir(getattr(args, "init_workspace", None) or args.workspace)
+    if args.action == "init":
+        print(f"Workspace ready: {init_workspace(workspace)}")
         return 0
-    if args.cmd == "push-index":
-        return push_project_index(wdir)
-    if args.cmd == "export":
-        return export_workspace(wdir)
-    if args.cmd == "backup":
-        backup_sandbox(wdir)
-        return 0
-    return restore_sandbox(args.archive)
+    try:
+        return (push_project_index if args.action == "push-index" else export_workspace)(workspace, args.sandbox)
+    except (RuntimeError, subprocess.SubprocessError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

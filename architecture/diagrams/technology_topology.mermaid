@@ -11,7 +11,7 @@ flowchart TB
   ID <-->|"who is this?"| OP
   subgraph MAC["One computer: the host (example: a Mac)"]
       subgraph HV["Zone 3: Sandbox"]
-        A["<b>VM 1: Agent</b><br/>Hermes v1.1.1 + native Webapp<br/>(127.0.0.1:9120, UID 1000)<br/><i>Does the work. Not trusted,<br/>holds no real keys</i>"]
+        A["<b>VM 1: Agent</b><br/>Hermes v1.1.1 + native Webapp<br/>(127.0.0.1:9120, UID 1000)<br/>conversations, memory, tasks, jobs<br/><i>Does the work. Not trusted,<br/>holds no real keys</i>"]
         S["<b>VM 2: Scout</b><br/><i>Reads web pages,<br/>then is thrown away</i>"]
         X["<b>VM 3: Exec</b><br/><i>Runs code,<br/>then is thrown away</i>"]
         C["<b>VM 4: Chat</b><br/><i>Only a chat page, to use<br/>the model without the agent<br/>(spike)</i>"]
@@ -32,6 +32,7 @@ flowchart TB
     subgraph OWN["Zone 1: Restricted"]
       LLM["<b>Local model (agentmodel)</b><br/>Splash (M3+) or llama-server (M1+/Linux)<br/><i>Authenticated, answers the agent and me,<br/>inside this computer</i>"]
       FILES["<b>My files and passwords (owner)</b><br/><i>The agent never reaches these</i>"]
+      WS["<b>Workspace and backups (owner)</b><br/>documents every 15 minutes, daily backup<br/><i>Fetched and checked by the owner's timers.<br/>Not a shared folder</i>"]
     end
   end
   NG -->|"signed-in owner only<br/>(HTTP + /api/ws, 18772)"| GW
@@ -45,6 +46,7 @@ flowchart TB
   SUP <--> X
   SUP <--> C
   A ~~~ FILES
+  GW -->|"documents and backups,<br/>only when the owner's side asks"| WS
   A ~~~ LLM
   SUP -->|"chat requests only,<br/>with a pass"| CHK
   SUP -->|"controlled web fetch &amp;<br/>Parallel search, with a pass"| WGW

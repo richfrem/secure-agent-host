@@ -42,6 +42,8 @@ The local model runs on the computer, outside the VM. A model is only a large fi
 
 **The agent's way out:** VM → OpenShell supervisor → the model or an approved site. The supervisor checks and logs each request, and blocks anything else. A model request then goes through the request checker, which refuses content it doesn't recognise and adds the real key. It is the only part that holds that key.
 
+**Notes and backups:** the host fetches the agent's documents on a timer, checks them, and keeps daily backups. The agent has no shared folder and can't start a transfer ([0019](architecture/decisions/0019-persistent-assistant-and-owner-workspace.md)).
+
 **Two ways to use the model:** through the agent, or by direct chat from a small VM of its own. Both go through the supervisor and the request checker ([0011](architecture/decisions/0011-two-ways-to-the-model.md)).
 
 ## Names that are easy to mix up

@@ -1,96 +1,57 @@
 {
   "model": {
     "result": "passed",
-    "date": "2026-12-26 20:22",
+    "date": "2026-12-28 08:15",
     "computer": "2a3b601f250f",
-    "version": "654b91080d60",
-    "expected_component": "splash",
-    "actual_component": "ollama",
-    "classification": "PARTIALLY_VERIFIED"
-  },
-  "checker": {
-    "result": "passed",
-    "date": "2026-12-26 20:22",
-    "computer": "2a3b601f250f",
-    "version": "392a6bc666fd"
+    "version": "654b91080d60"
   },
   "work": {
     "result": "passed",
-    "date": "2026-12-26 20:24",
+    "date": "2026-12-28 08:19",
     "computer": "2a3b601f250f",
     "version": "b5417d5d1123"
   },
   "ready": {
     "result": "passed",
-    "date": "2026-12-26 20:22",
+    "date": "2026-12-28 08:15",
     "computer": "2a3b601f250f",
     "version": "5300ed76cc31"
   },
   "account": {
     "result": "passed",
-    "date": "2026-12-26 20:22",
+    "date": "2026-12-28 08:15",
     "computer": "2a3b601f250f",
     "version": "5300ed76cc31"
   },
   "vm": {
     "result": "passed",
-    "date": "2026-12-26 20:22",
+    "date": "2026-12-28 08:15",
     "computer": "2a3b601f250f",
     "version": "5300ed76cc31"
   },
-  "jobs": {
-    "result": "passed",
-    "date": "2026-12-26 20:22",
-    "computer": "2a3b601f250f",
-    "version": "4e0cc38fe87f"
-  },
-  "hermesmodel": {
-    "result": "passed",
-    "date": "2026-12-26 20:24",
-    "computer": "2a3b601f250f",
-    "version": "6f97d28153a4",
-    "expected_component": "splash",
-    "actual_component": "ollama",
-    "classification": "PARTIALLY_VERIFIED"
-  },
   "join1": {
     "result": "passed",
-    "date": "2026-12-26 20:25",
+    "date": "2026-12-28 08:20",
     "computer": "2a3b601f250f",
     "version": "9920dfa6156b"
   },
   "join2": {
     "result": "passed",
-    "date": "2026-12-26 20:25",
+    "date": "2026-12-28 08:20",
     "computer": "2a3b601f250f",
     "version": "321ba877ff64"
   },
   "join3": {
     "result": "passed",
-    "date": "2026-12-26 20:26",
+    "date": "2026-12-28 08:21",
     "computer": "2a3b601f250f",
     "version": "382abda59ee0"
   },
-  "join4": {
-    "result": "passed",
-    "date": "2026-12-26 20:27",
-    "computer": "2a3b601f250f",
-    "version": "4e6aba9d8e3a"
-  },
   "join5": {
     "result": "passed",
-    "date": "2026-12-26 20:27",
+    "date": "2026-12-28 08:22",
     "computer": "2a3b601f250f",
     "version": "ca7ff94a6fd5"
-  },
-  "hermesvm": {
-    "result": "passed",
-    "date": "2026-12-26 20:31",
-    "computer": "2a3b601f250f",
-    "version": "e2521143de38",
-    "expected_component": "splash",
-    "actual_component": "ollama",
-    "classification": "PARTIALLY_VERIFIED"
   },
   "signin": {
     "result": "passed",
@@ -110,24 +71,6 @@
     "computer": "2a3b601f250f",
     "version": "92a7e1553434"
   },
-  "guard": {
-    "result": "passed",
-    "date": "2026-12-26 20:24",
-    "computer": "2a3b601f250f",
-    "version": "10454e6ef8c6"
-  },
-  "guardin": {
-    "result": "passed",
-    "date": "2026-12-26 16:44",
-    "computer": "2a3b601f250f",
-    "version": "f51537ebf2b5"
-  },
-  "guardout": {
-    "result": "passed",
-    "date": "2026-12-26 16:45",
-    "computer": "2a3b601f250f",
-    "version": "f51537ebf2b5"
-  },
   "tunnel": {
     "result": "passed",
     "date": "2026-12-26 16:49",
@@ -140,16 +83,46 @@
     "computer": "2a3b601f250f",
     "version": "9edad8b4be2b"
   },
+  "checker": {
+    "result": "passed",
+    "date": "2026-12-28 08:15",
+    "computer": "2a3b601f250f",
+    "version": "773fd223af84"
+  },
+  "jobs": {
+    "result": "passed",
+    "date": "2026-12-28 08:16",
+    "computer": "2a3b601f250f",
+    "version": "74ab9ac02c26"
+  },
+  "hermesmodel": {
+    "result": "passed",
+    "date": "2026-12-28 08:19",
+    "computer": "2a3b601f250f",
+    "version": "5d0455d4775e"
+  },
+  "guard": {
+    "result": "passed",
+    "date": "2026-12-28 08:19",
+    "computer": "2a3b601f250f",
+    "version": "4e83de26f158"
+  },
+  "join4": {
+    "result": "passed",
+    "date": "2026-12-28 08:22",
+    "computer": "2a3b601f250f",
+    "version": "b498ffbf0171"
+  },
   "together": {
     "result": "passed",
-    "date": "2026-12-26 20:28",
+    "date": "2026-12-28 08:23",
     "computer": "2a3b601f250f",
-    "version": "2fae1b377c1a"
+    "version": "e98a1b23a262"
   },
-  "agent": {
+  "hermesvm": {
     "result": "passed",
-    "date": "2026-12-26 17:19",
+    "date": "2026-12-28 08:28",
     "computer": "2a3b601f250f",
-    "version": "54b22d1cbaaf"
+    "version": "5ddaeda0dae7"
   }
 }

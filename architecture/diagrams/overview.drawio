@@ -374,7 +374,7 @@
         <mxCell id="b-stop" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="733" y="1021" width="26" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;checks what returns,&lt;br/&gt;backs up daily" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
         </mxCell>
         <mxCell id="MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) or llama-server,&lt;br/&gt;authenticated (agentmodel)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
@@ -513,7 +513,7 @@
         <mxCell id="ov-STOP" value="&lt;b&gt;Stop script&lt;/b&gt;&lt;br/&gt;ends OpenShell,&lt;br/&gt;the sandbox and&lt;br/&gt;related processes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="545" y="1030" width="205" height="102" as="geometry"/>
         </mxCell>
-        <mxCell id="ov-WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+        <mxCell id="ov-WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;checks what returns,&lt;br/&gt;backs up daily" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
         </mxCell>
         <mxCell id="ov-MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) / llama-server,&lt;br/&gt;authenticated (agentmodel)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
