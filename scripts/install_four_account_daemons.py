@@ -302,11 +302,11 @@ def _write_guard_assets(owner_home: Path, g_base: Path, g_uid: int, staff_gid: i
         tg.unpack(g_base)
     if not (g_base / "cookie.secret").is_file():
         atomic_write_file(g_base / "cookie.secret", base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
-    if not (g_base / "site.crt").is_file() or not (g_base / "site.key").is_file():
+    if not (g_base / "tls.crt").is_file() or not (g_base / "tls.key").is_file():
         tg.make_keys(g_base, "localhost")
     conf_text = tg.nginx_settings(g_base, 9443, 4180, 18771, "localhost")
     atomic_write_file(g_base / "nginx.conf", conf_text.encode("utf-8"), g_uid, staff_gid, 0o600)
-    for fname, fmode in (("oauth2-proxy", 0o700), ("cookie.secret", 0o600), ("site.key", 0o600), ("site.crt", 0o644)):
+    for fname, fmode in (("oauth2-proxy", 0o700), ("cookie.secret", 0o600), ("tls.key", 0o600), ("tls.crt", 0o644)):
         fpath = g_base / fname
         if fpath.is_file():
             os.chown(fpath, g_uid, staff_gid)
@@ -346,7 +346,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "  f\"--cookie-secret-file={base / 'cookie.secret'}\", '--http-address=127.0.0.1:4180',\n"
         "  '--redirect-url=https://localhost:9443/oauth2/callback', '--cookie-secure=true', '--cookie-samesite=lax',\n"
         "  '--scope=openid profile', '--oidc-email-claim=oid', '--oidc-groups-claim=roles', '--allowed-group=Agent.Owner',\n"
-        "  '--email-domain=*', '--code-challenge-method=S256', '--reverse-proxy=true', '--set-xauthrequest=true',\n"
+        "  '--email-domain=*', '--code-challenge-method=S256', '--reverse-proxy=true', '--trusted-proxy-ip=127.0.0.1/32', '--set-xauthrequest=true',\n"
         "]\n"
         "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
@@ -361,7 +361,6 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "  '--tls-cert', str(base / 'tls' / 'server' / 'tls.crt'),\n"
         "  '--tls-key', str(base / 'tls' / 'server' / 'tls.key'),\n"
         "  '--tls-client-ca', str(base / 'tls' / 'ca.crt'),\n"
-        "  '--data-dir', str(base / 'data'),\n"
         "]\n"
         "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
