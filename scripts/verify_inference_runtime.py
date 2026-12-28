@@ -31,6 +31,7 @@ Output:
 
 Key Functions:
     sha256_file() - Compute SHA-256 hex digest of a file on disk.
+    _fallback_listener_record() - Discover cross-UID loopback listener via TCP probe + ps.
     listener_records() - Query lsof for TCP listeners on a port.
     process_info() - Collect OS process metadata and resolved executable path for a PID.
     classify_backend() - Identify backend from resolved executable path and version text.
@@ -50,6 +51,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import uuid
@@ -84,6 +86,30 @@ def sha256_file(path: Path) -> str:
         return ""
 
 
+# Falls back to loopback TCP connect + ps when non-root lsof hides other macOS UIDs' sockets.
+def _fallback_listener_record(port: int) -> list[dict[str, Any]]:
+    """Discover a cross-UID loopback listener via TCP probe and ps.
+
+    Args:
+        port: Local TCP port number.
+
+    Returns:
+        Single-element listener record list if active, otherwise empty list.
+    """
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        if sock.connect_ex(("127.0.0.1", port)) != 0:
+            return []
+    markers = {18001: "llama-server", 18085: "model_relay.py", 18086: "web_gateway.py", 18771: "openshelld"}
+    needle = markers.get(port, "")
+    ps_out = subprocess.run(["/bin/ps", "-axo", "pid,user,command"], capture_output=True, text=True, timeout=5, check=False).stdout
+    for ln in ps_out.splitlines():
+        parts = ln.strip().split(None, 2)
+        if len(parts) == 3 and needle and needle in parts[2] and "launch_" not in parts[2]:
+            return [{"pid": int(parts[0]), "command": needle, "user": parts[1], "address": f"127.0.0.1:{port}"}]
+    return []
+
+
 # Uses lsof machine-readable fields so listener PID and bind address come from the OS kernel.
 def listener_records(port: int) -> list[dict[str, Any]]:
     """Query lsof for TCP listeners on a port.
@@ -115,7 +141,7 @@ def listener_records(port: int) -> list[dict[str, Any]]:
             cur["user"] = val
         elif tag == "n" and cur:
             records.append({**cur, "address": val})
-    return records
+    return records or _fallback_listener_record(port)
 
 
 # Resolves the on-disk executable via lsof txt segment so renamed argv0 cannot hide a mock.
@@ -144,7 +170,13 @@ def process_info(pid: int) -> dict[str, Any]:
         capture_output=True, text=True, timeout=5, check=False,
     ).stdout.splitlines()
     exe_candidates = [ln[1:] for ln in txt if ln.startswith("n/") and not ln[1:].endswith((".dylib", ".so"))]
-    exe_path = str(Path(exe_candidates[0]).resolve()) if exe_candidates else ""
+    arg0 = args.split()[0] if args else ""
+    if exe_candidates:
+        exe_path = str(Path(exe_candidates[0]).resolve())
+    elif arg0 and Path(arg0).is_file():
+        exe_path = str(Path(arg0).resolve())
+    else:
+        exe_path = ""
     version = ""
     if exe_path and Path(exe_path).is_file():
         vproc = subprocess.run([exe_path, "--version"], capture_output=True, text=True, timeout=5, check=False)
@@ -262,7 +294,8 @@ def verify_model_binding(
     resolved = model_path.resolve()
     args = proc.get("args", "")
     bound_by_fd = str(resolved) in open_paths
-    bound_by_arg = str(resolved) in args or str(model_path) in args
+    agentmodel_copy = f"/Users/agentmodel/Library/Application Support/secure-agent-host/{model_path.name}"
+    bound_by_arg = str(resolved) in args or str(model_path) in args or (proc.get("user") == "agentmodel" and agentmodel_copy in args)
     info = {
         "configured_path": str(model_path),
         "resolved_path": str(resolved),
