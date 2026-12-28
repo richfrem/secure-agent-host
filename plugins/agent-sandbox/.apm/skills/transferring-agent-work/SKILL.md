@@ -9,7 +9,7 @@ Gives the agent a copy of a project, and brings back only what the owner accepts
 
 **Status: draft.** Packing and review work, tested with made-up projects. Moving files into and out of the VM works in the practice run only, as a test (`test_work_with_vm.py` in `building-secure-agent-environments`). For real work it isn't built, and neither is `try-out`: say so, and don't make up commands.
 
-**Notes, research and briefings are a different job.** They leave by `scripts/hermes_workspace_sync.py` in the `secure-agent-host` project, on a timer, and are plain documents only. Never use it for code, and never use this skill to skip its refusals.
+**Notes, research and briefings are a different job.** Use the `managing-hermes-data` skill. They leave on a timer, and are plain documents only. Never use it for code, and never use this skill to skip its refusals.
 
 ## Contents
 

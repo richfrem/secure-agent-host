@@ -31,8 +31,8 @@ What each part does, and the product that does it. This is the only list of prod
 | Agent updates | Proposes each new release for me to test and approve | Release pinned in `agent/Containerfile`, watched by Dependabot ([how](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/looking-after.md#updating-the-agent)) | Check releases by hand |
 | **Owner's controls** | | | |
 | Work in and out | Copies files in, and shows me changes before I accept them | OpenShell upload and download, with our own scripts | By hand |
-| Documents out | Fetches the agent's notes on a timer. Plain documents only; never overwrites the owner's edits | `scripts/hermes_workspace_sync.py`, run by macOS `launchd` as the owner ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | By hand |
-| Backup and restore | Keeps the assistant's data, and proves a backup restores before a sandbox is deleted | Hermes's own `backup` and `import`, through `scripts/hermes_backup.py` ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | None |
+| Documents out | Fetches the agent's notes on a timer. Plain documents only; never overwrites the owner's edits | `plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py`, run by macOS `launchd` as the owner ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | By hand |
+| Backup and restore | Keeps the assistant's data, and proves a backup restores before a sandbox is deleted | Hermes's own `backup` and `import`, through `plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py` ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | None |
 | Stop script | Stops everything at once | Our own script | Stop the processes by hand |
 | Red Agent | Attacks the envelope to prove it holds | Our own scripted tests | None |
 

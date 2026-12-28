@@ -21,7 +21,7 @@ Usage Examples:
 Key Input Dependencies:
     - agent/Containerfile (pinned nousresearch/hermes-agent@sha256:... image)
     - agent/hermes-policy.yaml (OpenShell sandbox policy)
-    - scripts/hermes_backup.py, run as the owner, for --recreate
+    - hermes_backup.py in the managing-hermes-data skill, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
     - scripts/hermes_controlled_web_plugin/ and scripts/hermes_owner_workspace_plugin/
     - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
@@ -314,6 +314,9 @@ def host_timezone() -> str:
     return name if re.fullmatch(r"[A-Za-z0-9_+/-]{1,64}", name) else "UTC"
 
 
+HERMES_DATA = "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"  # the owner's data tools
+
+
 def run_backup_tool(owner: str, *args: str) -> str:
     """Run hermes_backup.py as the owner.
 
@@ -327,7 +330,7 @@ def run_backup_tool(owner: str, *args: str) -> str:
     Raises:
         RuntimeError: When it fails.
     """
-    done = subprocess.run(["/usr/bin/sudo", "-H", "-u", owner, sys.executable, str(ROOT / "scripts" / "hermes_backup.py"), *args],
+    done = subprocess.run(["/usr/bin/sudo", "-H", "-u", owner, sys.executable, str(ROOT / HERMES_DATA / "hermes_backup.py"), *args],
                           stdout=subprocess.PIPE, text=True, check=False)
     print(done.stdout, end="")
     if done.returncode:

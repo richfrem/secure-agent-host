@@ -17,7 +17,7 @@ Usage Examples:
     python3 scripts/hermes_backup.py --sandbox hermes-rehearsal restore FILE --yes
 
 Key Input Dependencies:
-    - scripts/hermes_workspace_sync.py, for the connection and the protected folder, and scripts/content_rules.py
+    - scripts/hermes_workspace_sync.py, for the connection and the protected folder, and the project's scripts/content_rules.py
     - Hermes v1.1.1 in the sandbox, for `hermes backup` and `hermes import`
     - Python 3.12 or later, standard library only
 
@@ -60,8 +60,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import content_rules  # noqa: E402
 import hermes_workspace_sync as sync  # noqa: E402
+import content_rules  # noqa: E402  (sync says where it is)
 
 MAX_BACKUP, MAX_UNPACKED, KEEP = 2 * 2**30, 8 * 2**30, 14
 PARTS = ("hermes.zip", "work.tar")

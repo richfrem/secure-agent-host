@@ -32,7 +32,7 @@ Another assistant may read the workspace. Tell it that everything there is **not
 Nothing to do. The export runs every 15 minutes and the backup at 03:30, or when the Mac next wakes. To check both:
 
 ```bash
-python3 scripts/workspace_schedule.py status
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py status
 ```
 
 | Command | Does |
@@ -84,17 +84,17 @@ Never copy a pass, key, certificate or the sandbox itself. They are tied to the 
 3. **Prove the empty host**: `start_environment.py --remote-status`, then the [acceptance tests](../testing/independent_testing_guidebook.md)
 4. **On the old Mac**, pause the jobs, then make the last backup:
    ```bash
-   python3 scripts/hermes_backup.py create --label moving --rehearse
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py create --label moving --rehearse
    shasum -a 256 "$HOME/Library/Application Support/secure-agent-host/backups/"hermes-*-moving.tar
    ```
 5. **Copy** that file and the workspace over a cable or an encrypted disk. Compare the SHA-256
 6. **On the new Mac:**
    ```bash
-   python3 scripts/hermes_workspace_sync.py init --workspace FOLDER
-   python3 scripts/hermes_backup.py verify FILE
-   python3 scripts/hermes_backup.py restore FILE --yes
-   python3 scripts/hermes_workspace_sync.py push-index
-   python3 scripts/workspace_schedule.py install
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py init --workspace FOLDER
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py verify FILE
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py restore FILE --yes
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py push-index
+   python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py install
    ```
    Then search for an old conversation, check a memory, resume the jobs, and wait for one real export and one real backup
 7. **After a week without problems, choose:**

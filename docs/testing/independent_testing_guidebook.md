@@ -267,15 +267,15 @@ About 20 minutes, in one go, after the change is merged. It covers [decision 001
 
 ```bash
 cd ~/Projects/hobby-projects/secure-agent-host
-python3 scripts/hermes_backup.py create --label before-0019 --rehearse
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py create --label before-0019 --rehearse
 # 1. The web gateway's new daily search limit
 sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
 sudo python3 scripts/install_four_account_daemons.py stop
 sudo python3 scripts/install_four_account_daemons.py start
 # 2. The plugin, tools, memory approval and jobs. Nothing is deleted
 sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
-python3 scripts/hermes_workspace_sync.py push-index
-python3 scripts/workspace_schedule.py install
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py push-index
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py install
 python3 scripts/start_environment.py --remote-status
 python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35 --test T36 --test T37 --test T38 --test T39
 ```
@@ -292,7 +292,7 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35
 | 6 | Ask for something long, then close Safari for a minute | It finished without you |
 | 7 | New conversation: "What did I say about a garden gate?" | It finds it |
 
-**On the Mac again:** `python3 scripts/hermes_workspace_sync.py export`, and read your ideas in the inbox folder. Edit one, export again, and check that your edit is still there.
+**On the Mac again:** `python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py export`, and read your ideas in the inbox folder. Edit one, export again, and check that your edit is still there.
 
 **Next morning:** the briefing has the topic from step 5.
 

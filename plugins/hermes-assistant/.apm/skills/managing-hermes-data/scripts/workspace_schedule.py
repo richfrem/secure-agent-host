@@ -15,7 +15,7 @@ Usage Examples:
     python3 scripts/workspace_schedule.py uninstall    # turn both off, keeping files and backups
 
 Key Input Dependencies:
-    - git, and the programs in RUNTIME as they are on origin/main. No skill is needed
+    - git, and the programs in RUNTIME as they are on origin/main. The installed copy needs neither this skill nor the project's branch
     - The project's temp/ folder, for the OpenShell program and settings. Moving the project means running install again
     - launchctl and osascript, which come with macOS
     - Python 3.12 or newer. Standard library only
@@ -68,7 +68,9 @@ JOBS: dict[str, dict[str, Any]] = {
 MESSAGES = {"look": "The workspace export left something out. Run workspace_schedule.py status.",
             "failed": "A Hermes export or backup failed. Run workspace_schedule.py status."}
 MAX_LOG = 500_000
-RUNTIME = ("workspace_schedule.py", "hermes_workspace_sync.py", "hermes_backup.py", "content_rules.py")
+SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+# Each installed program, and the folder in the project it comes from.
+RUNTIME = {"workspace_schedule.py": SKILL, "hermes_workspace_sync.py": SKILL, "hermes_backup.py": SKILL, "content_rules.py": "scripts"}
 REVIEWED = "origin/main"  # GitHub lets nothing onto it without a pull request and passing checks
 
 
@@ -164,7 +166,7 @@ def reviewed_files(project: Path, ref: str) -> tuple[str, dict[str, bytes]]:
             raise RuntimeError(f"git can't read {ref}: {done.stderr.decode('utf-8', 'replace').strip()[:300]}")
         return done.stdout
     commit = git("rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
-    return commit, {name: git("show", f"{commit}:scripts/{name}") for name in RUNTIME}
+    return commit, {name: git("show", f"{commit}:{folder}/{name}") for name, folder in RUNTIME.items()}
 
 
 # The new copy is complete before it replaces the old one, so a failure leaves the old one working.

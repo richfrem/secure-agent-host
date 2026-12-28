@@ -9,7 +9,7 @@ Usage Examples:
     python3 tests/test_hermes_backup.py
 
 Key Input Dependencies:
-    - scripts/hermes_backup.py, scripts/provision_agenthost_sandbox.py and scripts/workspace_schedule.py
+    - scripts/hermes_backup.py, the project's scripts/provision_agenthost_sandbox.py and scripts/workspace_schedule.py
     - Python standard library only
 
 Key Functions:
@@ -61,6 +61,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import hermes_backup as backup  # noqa: E402
+sys.path.append(str(backup.sync.ROOT / "scripts"))
 import provision_agenthost_sandbox as provision  # noqa: E402
 import workspace_schedule as schedule  # noqa: E402
 
@@ -307,10 +308,10 @@ class InstalledCopy(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         base = Path(temporary.name)
         self.state, self.project, agents = base / "state", base / "project", base / "agents"
-        for folder in (self.state, self.project / "scripts", agents):
+        for folder in (self.state, agents, *(self.project / place for place in set(schedule.RUNTIME.values()))):
             folder.mkdir(parents=True)
-        for name in schedule.RUNTIME:
-            (self.project / "scripts" / name).write_bytes((Path(schedule.__file__).parent / name).read_bytes())
+        for name, place in schedule.RUNTIME.items():
+            (self.project / place / name).write_bytes((schedule.sync.ROOT / place / name).read_bytes())
         self.git("init", "-q", "-b", "main")
         self.git("add", ".")
         self.git("commit", "-qm", "reviewed")
@@ -354,9 +355,9 @@ class InstalledCopy(unittest.TestCase):
     def test_it_runs_when_the_project_changes_branch(self) -> None:
         """Start every installed program with the project's own scripts gone."""
         folder = schedule.install_runtime(self.state, self.project)
-        for name in schedule.RUNTIME:
-            (self.project / "scripts" / name).unlink()
-        for name in schedule.RUNTIME[:3]:
+        for name, place in schedule.RUNTIME.items():
+            (self.project / place / name).unlink()
+        for name in list(schedule.RUNTIME)[:3]:
             done = subprocess.run([sys.executable, "-I", str(folder / name), "--help"], capture_output=True, text=True, cwd="/")
             self.assertEqual(done.returncode, 0, done.stderr)
         found = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(folder)!r}); import hermes_workspace_sync as s; print(s.ROOT)"],
@@ -378,7 +379,7 @@ class InstalledCopy(unittest.TestCase):
         """Replace nothing when the reviewed branch lacks a program."""
         folder = schedule.install_runtime(self.state, self.project)
         before = (folder / "installed.json").read_bytes()
-        self.git("rm", "-q", "scripts/hermes_backup.py")
+        self.git("rm", "-q", f"{schedule.SKILL}/hermes_backup.py")
         self.git("commit", "-qm", "gone")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         with self.assertRaises(RuntimeError):

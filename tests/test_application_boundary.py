@@ -15,7 +15,7 @@ Key Input Dependencies:
 
 Key Functions:
     code_without_header() - Return a script's code without its header and docstrings.
-    Boundary.test_the_application_never_uses_a_skill() - Refuse a path into plugins/, except the test chooser's.
+    Boundary.test_the_application_never_uses_a_skill() - Refuse a path into plugins/, except the test chooser's and the Hermes data tools.
     Boundary.test_the_application_starts_without_plugins() - Load every module from a copy that has no plugins/.
     Boundary.test_skills_hold_no_copy_of_the_application() - Refuse a function that exists in both places.
     Boundary.test_only_runtime_extensions_enter_the_sandbox() - Check where the sandbox's plugins come from.
@@ -33,6 +33,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # run_tests.py is a shortcut to the practice skill's test chooser. Nothing that runs or installs the host needs it.
 SHORTCUTS = {"run_tests.py"}
+# The owner chose to keep the Hermes data tools in their skill. These three may call them, and only them.
+DATA_TOOLS = "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+CALLERS = {"owner_acceptance_test.py", "provision_agenthost_sandbox.py", "start_environment.py"}
 SMALL = 4  # shorter functions, such as main(), may look alike by chance
 
 
@@ -57,10 +60,12 @@ class Boundary(unittest.TestCase):
     """Which way the dependencies point."""
 
     def test_the_application_never_uses_a_skill(self) -> None:
-        """Refuse a path into plugins/, except the test chooser's."""
+        """Refuse a path into plugins/, except the test chooser's and the Hermes data tools."""
         for path in sorted((ROOT / "scripts").glob("*.py")):
             if path.name not in SHORTCUTS:
                 code = code_without_header(path)[""]
+                if path.name in CALLERS:
+                    code = code.replace(DATA_TOOLS, "")
                 for word in ("'.apm'", ".apm/skills", "ROOT / 'plugins'", "plugins/agent-", "plugins/hermes-", "plugins/host-", "import copy_out", "import test_"):
                     self.assertNotIn(word, code, path.name)
 

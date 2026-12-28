@@ -77,7 +77,6 @@ import install_four_account_daemons as fad  # noqa: E402
 import owner_acceptance_test as oat  # noqa: E402
 import preflight_check as pc  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
-import workspace_schedule as schedule  # noqa: E402
 
 TRIAL_DIR = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
@@ -601,8 +600,12 @@ def print_remote_status() -> int:
     for fail in st.get("failures", []):
         print(f"  - {fail}")
     print(f"Tailscale Serve (tailnet only, Funnel OFF): {'PASS' if ts_ok else 'FAIL'} (funnel_on={funnel_on})")
-    state = schedule.sync.state_dir()
-    late = schedule.problems(state) + schedule.runtime_problems(state)
+    try:
+        schedule = oat.hermes_data()[1]
+        state = schedule.sync.state_dir()
+        late = schedule.problems(state) + schedule.runtime_problems(state)
+    except ImportError as error:
+        late = [f"can't check: the managing-hermes-data skill isn't in this project ({error.name})"]
     print(f"Workspace export and daily backup: {'PASS' if not late else 'FAIL'}")
     for line in late:
         print(f"  - {line}")

@@ -19,7 +19,7 @@ Usage Examples:
 Key Input Dependencies:
     - ~/.config/secure-agent-host/workspace.json, which holds the owner's folder locations
     - The owner's OpenShell client settings in temp/podman-sandbox-trial/ and temp/upstream-build/bin/openshell
-    - scripts/content_rules.py, for the lists of risky names and hidden characters
+    - The project's scripts/content_rules.py, for the lists of risky names and hidden characters
     - installed.json beside this file, in the timers' installed copy only. It names the project's folder
     - Python 3.12 or later, standard library only
 
@@ -68,7 +68,6 @@ from pathlib import Path
 from typing import IO, Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import content_rules  # noqa: E402
 
 
 # The timers run an installed copy, outside the project. The OpenShell program and settings stay in the project's temp/.
@@ -79,13 +78,28 @@ def project_folder(here: Path = Path(__file__).resolve().parent) -> Path:
         here: The folder that holds this script.
 
     Returns:
-        The folder named in installed.json when this is the timers' installed copy, otherwise the one above scripts/.
+        The folder named in installed.json when this is the timers' installed copy. Otherwise the project that holds
+        this skill, or the one SECURE_AGENT_HOST names.
+
+    Raises:
+        SystemExit: With code 2, before anything is done, when the project isn't there.
     """
     note = here / "installed.json"
-    return Path(json.loads(note.read_text(encoding="utf-8"))["project"]) if note.is_file() else here.parent
+    if note.is_file():
+        return Path(json.loads(note.read_text(encoding="utf-8"))["project"])
+    named = os.environ.get("SECURE_AGENT_HOST", "")
+    places = [*here.parents, *([Path(named).expanduser().resolve()] if named else [])]
+    found = next((p for p in places if (p / "architecture/baseline.json").is_file() and (p / "scripts/content_rules.py").is_file()), None)
+    if not found:
+        print("Nothing was done: this needs the secure-agent-host project. Set SECURE_AGENT_HOST to its folder.", file=sys.stderr)
+        raise SystemExit(2)
+    return found
 
 
 ROOT = project_folder()
+sys.path.append(str(ROOT / "scripts"))  # the installed copy has its own content_rules.py, found first
+import content_rules  # noqa: E402
+
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
 CONFIG_FILE = Path.home() / ".config" / "secure-agent-host" / "workspace.json"

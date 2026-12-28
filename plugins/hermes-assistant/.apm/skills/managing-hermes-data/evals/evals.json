@@ -1,0 +1,12 @@
+[
+  {"query": "back up hermes before I update it", "should_trigger": true},
+  {"query": "hermes lost its memory, can you get yesterday's back?", "should_trigger": true},
+  {"query": "why did the export say REFUSED?", "should_trigger": true},
+  {"query": "where are the notes hermes wrote last night?", "should_trigger": true},
+  {"query": "I bought a new mac, move my hermes conversations over", "should_trigger": true},
+  {"query": "add a project to the list hermes knows about", "should_trigger": true},
+  {"query": "review the code the agent changed before I accept it", "should_trigger": false},
+  {"query": "start hermes", "should_trigger": false},
+  {"query": "back up my photos to the ssd", "should_trigger": false},
+  {"query": "stop the agent right now", "should_trigger": false}
+]
