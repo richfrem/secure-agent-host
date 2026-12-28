@@ -47,6 +47,8 @@ Key Functions:
     run_web_search_test() - Independently verify controlled Parallel web search from hermes-dev without the model.
     sync_sandbox_web_pass() - Copy the disposable session gateway pass into hermes-dev (0600).
     _dispatch_quick_mode() - Dispatch non-startup operational modes (web gateway, guard, stop, chat, ask, logs).
+    _tailscale_serve_status() - Check private Tailscale Serve target, Funnel state, and MagicDNS site.
+    print_remote_status() - Print 7-daemon ADR 0012 status, Tailscale Serve status, and private remote URL.
     stop_environment() - Gracefully stop Guard, web gateway, openshelld, model relay, and llama-server.
     emergency_stop() - Immediately contain all agent-host processes (and 4-account stop_agent.py if present).
     _maybe_start_web_gateway() - Start default Parallel web gateway and Guard on normal startup unless offline.
@@ -562,6 +564,50 @@ def emergency_stop() -> int:
     return rc
 
 
+# Inspects live Tailscale Serve JSON state without mutating anything.
+def _tailscale_serve_status() -> tuple[bool, bool, str]:
+    """Check private Tailscale Serve target, Funnel state, and MagicDNS site.
+
+    Returns:
+        Tuple of (serve_ok, funnel_on, site_hostname).
+    """
+    ts_bin = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+    if not Path(ts_bin).is_file():
+        return False, False, ""
+    rc, out, _, _ = oat.run_cmd([ts_bin, "serve", "status", "--json"], timeout=8)
+    if rc != 0 or not out.strip() or out.strip() == "{}":
+        return False, False, ""
+    data = json.loads(out)
+    funnel_on = any(bool(v) for v in (data.get("AllowFunnel") or {}).values())
+    txt = json.dumps(data)
+    ts_ok = (not funnel_on) and ("127.0.0.1:9444" in txt or "localhost:9444" in txt)
+    site = next((k.split(":", 1)[0] for k in (data.get("Web") or {})), "")
+    return ts_ok, funnel_on, site
+
+
+# Reports live 7-daemon four-account status, private Tailscale Serve target, and browser URL.
+def print_remote_status() -> int:
+    """Print 7-daemon ADR 0012 status, Tailscale Serve status, and private remote URL.
+
+    Returns:
+        0 if all 7 daemons are running under their ADR 0012 accounts and Tailscale Serve
+        routes private HTTPS (Funnel OFF) to 127.0.0.1:9444, else 1.
+    """
+    st = fad.verify_account_isolation()
+    ts_ok, funnel_on, site = _tailscale_serve_status()
+    print(f"Four-account LaunchDaemons (7/7): {'PASS' if st['passed'] else 'FAIL'}")
+    for fail in st.get("failures", []):
+        print(f"  - {fail}")
+    print(f"Tailscale Serve (tailnet only, Funnel OFF): {'PASS' if ts_ok else 'FAIL'} (funnel_on={funnel_on})")
+    if site and ts_ok:
+        print(f"Remote Hermes URL (Tailscale VPN + Entra MFA required): https://{site}/")
+    elif not st["passed"]:
+        print("Next step: sudo python3 scripts/install_four_account_daemons.py start")
+    else:
+        print("Next step: tailscale serve --bg http://127.0.0.1:9444")
+    return 0 if (st["passed"] and ts_ok) else 1
+
+
 # Dispatches single-purpose operational flags without running full startup orchestration.
 def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
     """Dispatch non-startup operational modes (web gateway, guard, stop, chat, ask, logs).
@@ -572,6 +618,8 @@ def _dispatch_quick_mode(args: argparse.Namespace) -> Optional[int]:
     Returns:
         Exit code if a quick mode ran, or None to continue into startup/status mode.
     """
+    if args.remote_status:
+        return print_remote_status()
     if args.stop:
         return stop_environment()
     if args.emergency_stop:
@@ -632,6 +680,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--expected-sha256", default="", help="owner-approved backend executable SHA-256")
     parser.add_argument("--model-path", type=Path, default=DEFAULT_MODEL, help="expected local GGUF model path")
     parser.add_argument("--status", action="store_true", help="display component readiness without starting services")
+    parser.add_argument("--remote-status", action="store_true", help="display 7-daemon ADR 0012 + Tailscale Serve remote Hermes readiness")
     parser.add_argument("--chat", action="store_true", help="open interactive Hermes chat inside hermes-dev")
     parser.add_argument("--ask", help="submit one prompt to Hermes inside hermes-dev")
     parser.add_argument("--toolsets", default="file,terminal,web", help="Hermes toolsets for --chat and --ask (controlled-web plugin overrides web_search and adds web_fetch)")

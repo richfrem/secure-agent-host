@@ -1,6 +1,6 @@
 # Remote Access and Home Routers
 
-**Status**: Implemented for ADR 0012 four-account LaunchDaemons ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)); awaiting iPhone Safari owner acceptance · **Date**: 2026-12-28
+**Status**: Verified live on iPhone Safari (ADR 0018) · **Date**: 2026-12-28
 
 How I reach the Mac from outside while everyone else stays blocked, and what to change on the home routers.
 
@@ -106,6 +106,59 @@ Not before the envelope passes its tests. See the [build order](../../architectu
    sudo python3 scripts/install_four_account_daemons.py revoke-sessions
    ```
 
+### Daily Operations (Start, Stop, Status, Revoke)
+
+All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) have `RunAtLoad = true` and start automatically after a Mac reboot once FileVault is unlocked.
+
+```bash
+# 1. Check all 7 daemons + Tailscale Serve + private HTTPS URL
+python3 scripts/start_environment.py --remote-status
+
+# 2. Start or restart all 7 daemons (if stopped)
+sudo python3 scripts/install_four_account_daemons.py start
+
+# 3. Stop all 7 daemons (cuts off browser, sandbox, and model immediately)
+sudo python3 scripts/install_four_account_daemons.py stop
+
+# 4. Revoke all active browser sessions immediately (rotates cookie.secret & restarts oauth2-proxy)
+sudo python3 scripts/install_four_account_daemons.py revoke-sessions
+```
+
+### Setting Up a New Mac (Fresh Bring-Up Checklist)
+
+Use these exact steps on a fresh Mac after cloning this repo (never copy `cookie.secret`, `webapp-session.key`, or old keys from a previous Mac — let the installer generate fresh 256-bit keys):
+
+1. **Prerequisites (Stage 0):**
+   - Complete [discovery and hardening](discovery_and_hardening.md) on the new Mac.
+   - Create the 4 non-admin macOS accounts (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) with `0700` home directories.
+   - Install Homebrew packages (`nginx`, `podman`, `python3`, and `llama-server` — or Splash on M3+ per [ADR 0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)).
+   - Install Tailscale (Standalone Mac app) signed in with your **separate Tailscale account** (distinct from Microsoft Entra) and confirm `tailscale status --json` reports your new MagicDNS hostname `<new-host>.ts.net`.
+   - Place Entra Guard config (`~/.config/secure-agent-host/guard.json` and `guard-client-secret`), pinned `oauth2-proxy` archive, model weights, and built `openshelld` + `openshell` binaries in place.
+2. **Microsoft Entra ID:** In your app registration (**Authentication → Web → Redirect URIs**), add:
+   `https://<new-host>.ts.net/oauth2/callback`.
+3. **Tailscale Admin Console (if new tailnet):** Enable **HTTPS certificates** and **uncheck Tailscale Funnel (optional)** before clicking **Enable HTTPS**.
+4. **Install all 7 LaunchDaemons & provision `hermes-dev`:**
+   ```bash
+   sudo python3 scripts/install_four_account_daemons.py install --site <new-host>.ts.net
+   sudo python3 scripts/install_four_account_daemons.py start
+   sudo python3 scripts/provision_agenthost_sandbox.py
+   sudo launchctl kickstart -k system/com.secureagenthost.guard-nginx
+   ```
+   *(The installer writes `https://<new-host>.ts.net` to `agenthost`'s `0600` `webapp-public-url.txt`, and `provision_agenthost_sandbox.py` configures Hermes `v1.1.1`'s native `webapp.public_url` + `SessionTokenProvider` with zero Nginx JS rewriting.)*
+5. **Enable private Tailscale Serve (Funnel OFF):**
+   ```bash
+   tailscale serve --bg http://127.0.0.1:9444
+   tailscale serve status
+   ```
+   Confirm `(tailnet only)` and `|-- / proxy http://127.0.0.1:9444` (never `Funnel on`).
+6. **Verify end-to-end:**
+   ```bash
+   python3 scripts/start_environment.py --remote-status
+   python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-silicon-dev \
+     --expected-sha256 "<APPROVED_SHA256>" --test T32 --test T34 --test T35 --test T36 --test T37
+   ```
+   Then open `https://<new-host>.ts.net/` on iPhone Safari over Tailscale, complete Entra MFA, and test local inference + `web_search` + `web_fetch`.
+
 ### Keep the Mac reachable
 
 - Plugged in and not sleeping. The screen should still lock.
@@ -137,7 +190,7 @@ If connections are slow, run `tailscale status`. "Relay" means the traffic takes
 ## If a device is lost
 
 1. Remove it in the Tailscale admin page from another device
-2. End every Guard session, because a stolen one can't be ended alone: on the host, change the Guard's cookie secret and restart oauth2-proxy. Then remove the device's passkey. The rehearsal tested this step, but the real command isn't built
+2. End every Guard session, because a stolen one can't be ended alone: run `sudo python3 scripts/install_four_account_daemons.py revoke-sessions` on the host (rotates `agentguard`'s `cookie.secret` and restarts `oauth2-proxy`). Then remove the device's passkey
 3. Mark it as lost in Find My
 
 Sources: [Tailscale and firewalls](https://tailscale.com/docs/reference/faq/firewall-ports), [securing a tailnet](https://tailscale.com/docs/reference/best-practices/security), [Mac app variants](https://tailscale.com/docs/concepts/macos-variants).
