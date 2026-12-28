@@ -226,6 +226,7 @@ def verify_account_isolation(
     }
 
 
+# Writes bytes with explicit uid/gid ownership and least-privilege stat permission masks.
 def _install_file(dst: Path, content: bytes, uid: int, gid: int, mode: int) -> None:
     """Write a file atomically with strict owner and POSIX mode.
 
@@ -234,12 +235,19 @@ def _install_file(dst: Path, content: bytes, uid: int, gid: int, mode: int) -> N
         content: Raw bytes to write.
         uid: Numeric owner UID.
         gid: Numeric owner GID.
-        mode: POSIX permission bits.
+        mode: POSIX permission bits (0o400, 0o600, 0o644, or 0o750).
     """
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(content)
     os.chown(dst, uid, gid)
-    os.chmod(dst, mode)
+    if mode == 0o400:
+        os.chmod(dst, stat.S_IRUSR)
+    elif mode == 0o600:
+        os.chmod(dst, stat.S_IRUSR | stat.S_IWUSR)
+    elif mode == 0o750:
+        os.chmod(dst, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
+    else:
+        os.chmod(dst, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
 
 
 # Creates each account's 0700 state directory and writes strictly scoped 0600 credentials.
@@ -302,12 +310,13 @@ def install_daemons(owner_home: Path, dry_run: bool = False) -> int:
         print("ERROR: install requires root: sudo python3 scripts/install_four_account_daemons.py install", file=sys.stderr)
         return 1
     wheel_gid = grp.getgrnam("wheel").gr_gid
+    staff_gid = grp.getgrnam("staff").gr_gid
     for d in (APP_SUPPORT, BIN_DIR):
         d.mkdir(parents=True, exist_ok=True)
-        os.chown(d, 0, wheel_gid)
-        os.chmod(d, 0o755)
+        os.chown(d, 0, staff_gid)
+        os.chmod(d, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
     for name in ("request_checker.py", "model_relay.py", "web_gateway.py"):
-        _install_file(BIN_DIR / name, (SCRIPTS / name).read_bytes(), 0, wheel_gid, 0o755)
+        _install_file(BIN_DIR / name, (SCRIPTS / name).read_bytes(), 0, staff_gid, 0o750)
     relay_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
@@ -320,8 +329,8 @@ def install_daemons(owner_home: Path, dry_run: bool = False) -> int:
         "data = (base / 'web-pass.key').read_text().strip() + '\\n'\n"
         "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/web_gateway.py', '--port', '18086', '--search-provider', 'parallel'], input=data.encode()).returncode)\n"
     )
-    _install_file(BIN_DIR / "launch_relay.py", relay_launch.encode(), 0, wheel_gid, 0o755)
-    _install_file(BIN_DIR / "launch_web_gateway.py", web_launch.encode(), 0, wheel_gid, 0o755)
+    _install_file(BIN_DIR / "launch_relay.py", relay_launch.encode(), 0, staff_gid, 0o750)
+    _install_file(BIN_DIR / "launch_web_gateway.py", web_launch.encode(), 0, staff_gid, 0o750)
     guard_launch = (
         "#!/usr/bin/env python3\nimport json, pathlib, subprocess, sys\n"
         f"sys.path.insert(0, {str(ROOT / 'plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/scripts')!r})\n"
@@ -331,10 +340,10 @@ def install_daemons(owner_home: Path, dry_run: bool = False) -> int:
         "args = tg.checker_arguments(base, 9443, 4180, tge.issuer(ids), tge.SITE, client_id=ids['client'], client_secret_file=base / 'guard-client-secret', scope='openid profile', oidc_email_claim='oid')\n"
         "raise SystemExit(subprocess.run([str(base / 'oauth2-proxy'), *args]).returncode)\n"
     )
-    _install_file(BIN_DIR / "launch_guard_oauth2.py", guard_launch.encode(), 0, wheel_gid, 0o755)
+    _install_file(BIN_DIR / "launch_guard_oauth2.py", guard_launch.encode(), 0, staff_gid, 0o750)
     os_bin = ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld"
     if os_bin.is_file():
-        _install_file(BIN_DIR / "openshelld", os_bin.read_bytes(), 0, wheel_gid, 0o755)
+        _install_file(BIN_DIR / "openshelld", os_bin.read_bytes(), 0, staff_gid, 0o750)
     _provision_account_dirs(owner_home)
     for spec in specs:
         plist_bytes = plistlib.dumps(build_plist(spec))
