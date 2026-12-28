@@ -19,6 +19,8 @@ Key Input Dependencies:
     - Nginx 1.31.11 or later on the PATH, found with shutil.which. Without it the test prints "Not tested".
     - The oauth2-proxy archive in ~/Library/Caches/secure-agent-host. Its SHA-256 must match the pinned value.
       Only the download mode fetches it, from GitHub.
+    - scripts/guard_parts.py in the secure-agent-host project: the Guard's real settings and pinned program, which this
+      tests. application.py finds it.
     - explain.py in the same folder. The download mode asks the owner before it runs.
     - /usr/bin/openssl, which makes the test keys and signs the made-up tokens.
     - pgrep and lsof, which check the addresses the programs listen on and connect to.
@@ -27,10 +29,7 @@ Key Input Dependencies:
     - Standard library only otherwise.
 
 Key Functions:
-    b64() - Encode bytes as URL-safe base64 without the = padding, as JWTs need.
-    verified() - Say whether the oauth2-proxy archive is there and its SHA-256 matches the pinned value.
     download() - Ask first, then download the pinned oauth2-proxy archive and keep it only if its checksum matches.
-    openssl() - Run /usr/bin/openssl with the given arguments and return what it printed.
     Quiet.log_message() - Do nothing, so the made-up servers don't print every request.
     Quiet.answer() - Send one reply with a status code, a JSON or raw body, and any extra headers.
     SignIn.do_GET() - Serve the made-up sign-in service's discovery, key, authorize and user-info pages.
@@ -39,19 +38,11 @@ Key Functions:
     Gateway.do_GET() - Count the request and answer with the made-up gateway text.
     serve() - Start a server on a free port on 127.0.0.1 in a background thread and return it.
     free_port() - Ask the system for an unused port on 127.0.0.1.
-    make_keys() - Create the test keys and a self-signed certificate for the site, and return the public key modulus.
-    nginx_settings() - Build the nginx.conf text. Everything listens on 127.0.0.1, and every page needs a sign-in
-      except the sign-in pages themselves.
-    checker_arguments() - Build the oauth2-proxy settings. Only the Agent.Owner role may pass.
-    find_nginx() - Return the path and version of Nginx, or None if it is not installed.
     Browser.__init__() - Start a browser with an empty cookie jar that trusts only the test certificate.
     Browser.get() - Fetch one address and return (status, text, final address). Redirects are followed only when asked.
     sockets() - List the addresses that the programs in the given process groups listen on, and the outside
       addresses they connect to.
-    wait_for() - Wait up to 15 seconds for a port to accept connections, and stop early if the program exits.
     not_ready() - Return why the Guard can't be tested here, or None if it can.
-    unpack() - Extract oauth2-proxy from the archive into a folder, and write a new random cookie secret there.
-    nginx_command() - Return the command that starts Nginx with the test's settings file.
     start() - Start one program with a clean environment and send its output to a log file in the folder.
     last_messages() - Return the last few lines of a program's log, for error messages.
     Guard.__init__() - Prepare the keys, the settings and the made-up servers in a folder.
@@ -70,7 +61,6 @@ Key Functions:
 """
 from __future__ import annotations
 
-import base64
 import copy
 import hashlib
 import http.client
@@ -80,13 +70,11 @@ import json
 import os
 import re
 import secrets
-import shutil
 import signal
 import socket
 import ssl
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -96,37 +84,16 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import application  # noqa: E402
 import explain  # noqa: E402
 from report import Report  # noqa: E402
 
-VERSION = "7.15.6"
-SHA = "e41acbcd4a3f6bc4b50a1b0d25ff3c63074675ee24e60c68cfede20805aa7f17"
-NGINX_MIN = (1, 31, 11)  # earlier versions have known flaws
-URL = f"https://github.com/oauth2-proxy/oauth2-proxy/releases/download/v{VERSION}/oauth2-proxy-v{VERSION}.darwin-arm64.tar.gz"
-ARCHIVE = Path.home() / "Library/Caches/secure-agent-host" / f"oauth2-proxy-{VERSION}-darwin-arm64.tar.gz"
-ROLE, CLIENT = "Agent.Owner", "made-up-client"
+sys.path.insert(0, str(application.scripts()))
+from guard_parts import (ARCHIVE, NGINX_MIN, ROLE, SHA, URL, VERSION, b64, checker_arguments, find_nginx, make_keys,  # noqa: E402
+                         nginx_command, nginx_settings, openssl, unpack, verified, wait_for)
+
+CLIENT = "made-up-client"
 SITE = "agent.guard.localhost"
-
-
-def b64(data: bytes) -> str:
-    """Encode bytes as URL-safe base64 with the = padding removed.
-
-    Args:
-        data: The bytes to encode.
-
-    Returns:
-        The encoded text.
-    """
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
-
-
-def verified() -> bool:
-    """Check that the oauth2-proxy archive is there and matches the pinned SHA-256.
-
-    Returns:
-        True if the archive is usable, otherwise False.
-    """
-    return ARCHIVE.is_file() and hashlib.sha256(ARCHIVE.read_bytes()).hexdigest() == SHA
 
 
 # Downloads only after a yes from the owner, and keeps the file only if its checksum matches the pinned value.
@@ -157,22 +124,6 @@ def download() -> int:
     part.replace(ARCHIVE)
     print("Downloaded, and its checksum is right.")
     return 0
-
-
-def openssl(*args: str, data: bytes | None = None) -> bytes:
-    """Run /usr/bin/openssl and return what it printed.
-
-    Args:
-        *args: Arguments for openssl, such as "dgst" or "-sha256".
-        data: Bytes to send to openssl's standard input, if any.
-
-    Returns:
-        The bytes openssl wrote to its standard output.
-
-    Raises:
-        subprocess.CalledProcessError: If openssl exits with an error.
-    """
-    return subprocess.run(["/usr/bin/openssl", *args], input=data, check=True, capture_output=True).stdout
 
 
 # Base for the made-up servers. It keeps the test output readable by not logging each request.
@@ -286,165 +237,6 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def make_keys(folder: Path, site: str = SITE) -> str:
-    """Create the test keys and a self-signed certificate for the site.
-
-    Args:
-        folder: The folder to write the keys and certificate in.
-        site: The host name the certificate is issued for.
-
-    Returns:
-        The public key modulus of right.pem, in URL-safe base64. The sign-in service publishes it.
-    """
-    for name in ("right", "wrong"):
-        openssl("genrsa", "-out", str(folder / f"{name}.pem"), "2048")
-    (folder / "tls.conf").write_text(
-        "[req]\ndistinguished_name=d\nx509_extensions=x\nprompt=no\n[d]\nCN=made-up guard\n[x]\nbasicConstraints=critical,CA:TRUE\n"
-        f"subjectAltName=DNS:{site}\n")
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-config", str(folder / "tls.conf"),
-            "-keyout", str(folder / "tls.key"), "-out", str(folder / "tls.crt"))
-    text = openssl("rsa", "-in", str(folder / "right.pem"), "-noout", "-modulus").decode()
-    return b64(bytes.fromhex(text.strip().split("=")[1]))
-
-
-# Every page is closed by default. Only the four oauth2 pages and the sign-in redirect are open, and any new page must stay behind auth_request.
-def nginx_settings(folder: Path, port: int, checker: int, gateway: int, site: str = SITE) -> str:
-    """The sign-in check is set for the whole server, so a page added later is closed unless someone opens it.
-
-    Args:
-        folder: The test folder, used for the PID, temp and certificate files.
-        port: The port Nginx listens on.
-        checker: The port oauth2-proxy listens on.
-        gateway: The port the made-up gateway listens on.
-        site: The host name Nginx answers for.
-
-    Returns:
-        The full nginx.conf text.
-    """
-    host_header = site if port == 443 else f"{site}:{port}"
-    headers = "".join(f"      proxy_set_header {name} {value};\n" for name, value in (
-        ("Host", host_header), ("X-Real-IP", "$remote_addr"), ("X-Forwarded-For", "$remote_addr"), ("X-Forwarded-Proto", "https"),
-        ("X-Forwarded-Host", host_header), ("X-Forwarded-Uri", "$request_uri")))
-    # The gateway gets only these. The session cookie, and any identity a browser makes up, stop here.
-    passed = "".join(f"      proxy_set_header {name} ${'http_' + name.lower().replace('-', '_')};\n" for name in (
-        "Accept", "Accept-Language", "Content-Type", "If-Modified-Since", "If-None-Match", "Last-Event-ID", "Origin", "Range", "User-Agent"))
-    own = re.escape(f"https://{host_header}")
-    return f"""daemon off;
-worker_processes 1;
-pid "{folder}/nginx.pid";
-error_log stderr warn;
-events {{ worker_connections 64; }}
-http {{
-  access_log off;
-  server_tokens off;
-  client_body_temp_path "{folder}/t1"; proxy_temp_path "{folder}/t2"; fastcgi_temp_path "{folder}/t3"; uwsgi_temp_path "{folder}/t4"; scgi_temp_path "{folder}/t5";
-  ssl_certificate "{folder}/tls.crt";
-  ssl_certificate_key "{folder}/tls.key";
-  ssl_protocols TLSv1.3;
-  proxy_buffer_size 16k; proxy_buffers 8 16k;
-  map "$request_method $http_origin" $other_website {{
-    default 1;
-    "~^(GET|HEAD) $" 0;
-    "~^[A-Z]+ {own}$" 0;
-  }}
-  # Coming back from Microsoft's sign-in page also counts as cross-site. So opening the page itself is allowed,
-  # but no other request, frame or sign-out that another website starts.
-  map "$http_sec_fetch_site $http_sec_fetch_mode $http_sec_fetch_dest $request_method $uri" $cross_site {{
-    default 0;
-    "~^cross-site navigate document GET /(?!oauth2/)" 0;
-    "~^cross-site [^ ]* [^ ]* [^ ]+ /oauth2/(callback|start)$" 0;
-    "~^cross-site " 1;
-  }}
-  server {{ listen 127.0.0.1:{port} ssl default_server; return 444; }}
-  server {{
-    listen 127.0.0.1:{port} ssl;
-    server_name {site};
-    add_header Strict-Transport-Security "max-age=31536000" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Content-Security-Policy "frame-ancestors 'none'" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "no-referrer" always;
-    if ($other_website) {{ return 403; }}
-    if ($cross_site) {{ return 403; }}
-    auth_request /oauth2/auth;
-    error_page 401 = @signin;
-    location / {{
-      proxy_pass_request_headers off;
-{headers}{passed}      proxy_pass http://127.0.0.1:{gateway};
-    }}
-    location = /oauth2/auth {{
-      internal;
-      auth_request off;
-      proxy_pass_request_headers off;
-{headers}      proxy_set_header Cookie $http_cookie;
-      proxy_set_header X-Forwarded-Method $request_method;
-      proxy_set_header Content-Length "";
-      proxy_pass_request_body off;
-      proxy_pass http://127.0.0.1:{checker};
-    }}
-    location = /oauth2/start {{
-      auth_request off;
-{headers}      proxy_pass http://127.0.0.1:{checker};
-    }}
-    location = /oauth2/callback {{
-      auth_request off;
-{headers}      proxy_pass http://127.0.0.1:{checker};
-    }}
-    location = /oauth2/sign_out {{
-      auth_request off;
-{headers}      proxy_pass http://127.0.0.1:{checker};
-    }}
-    location @signin {{ auth_request off; return 302 /oauth2/start?rd=/; }}
-  }}
-}}
-"""
-
-
-# Builds every oauth2-proxy setting in one place, so the made-up test and the Entra test share one set of security settings.
-def checker_arguments(folder: Path, port: int, checker: int, signin: str, site: str = SITE, **changes: object) -> list[str]:
-    """Settings for oauth2-proxy. It treats the token's roles as its groups, and allows only the owner's.
-
-    'changes' replaces or adds settings, with _ for -. Never add skip-auth-*, trusted-ip or ping-user-agent: past sign-in bypasses were in those settings.
-
-    Args:
-        folder: The test folder, which holds the client secret, the cookie secret and the program.
-        port: The port Nginx listens on, used for the redirect address.
-        checker: The port oauth2-proxy listens on.
-        signin: The sign-in service's address.
-        site: The host name Nginx answers for.
-        **changes: Settings to replace or add, with _ in place of -.
-
-    Returns:
-        The settings as --name=value strings.
-    """
-    chosen = {
-        "http-address": f"127.0.0.1:{checker}", "provider": "oidc", "oidc-issuer-url": signin, "client-id": CLIENT,
-        "client-secret-file": folder / "client-secret", "cookie-secret-file": folder / "cookie-secret",
-        "redirect-url": f"https://{site}:{port}/oauth2/callback", "scope": "openid profile email",
-        "oidc-groups-claim": "roles", "allowed-group": ROLE, "email-domain": "*", "code-challenge-method": "S256",
-        "insecure-oidc-skip-nonce": "false",  # it skips this check unless told not to
-        "reverse-proxy": "true", "trusted-proxy-ip": "127.0.0.1/32", "skip-provider-button": "true",
-        "cookie-name": "__Host-_oauth2_proxy", "cookie-secure": "true", "cookie-httponly": "true", "cookie-samesite": "lax", "cookie-expire": "1h",
-        "upstream": "static://202", "request-logging": "false",
-        **{name.replace("_", "-"): value for name, value in changes.items()}}
-    return [f"--{name}={value}" for name, value in chosen.items()]
-
-
-def find_nginx() -> tuple[str, tuple[int, int, int]] | None:
-    """Return (path, version) or None if Nginx isn't installed.
-
-    Returns:
-        The path to nginx and its (major, minor, patch) version, or None if nginx is not on the PATH
-        or doesn't say its version.
-    """
-    path = shutil.which("nginx")
-    if not path:
-        return None
-    text = subprocess.run([path, "-v"], capture_output=True, text=True).stderr
-    version = re.search(r"nginx/(\d+)\.(\d+)\.(\d+)", text)
-    return (path, tuple(map(int, version.groups()))) if version else None
-
-
 # Each Browser has its own cookies, so every check starts signed out unless it signs in itself.
 class Browser:
     """A fresh browser: its own cookies, and it trusts only the test's certificate."""
@@ -511,25 +303,6 @@ def sockets(groups: list[int]) -> tuple[set[str], set[str]]:
     return {n for n in names if "->" not in n}, {r for r in remote if not r.startswith(("127.0.0.1:", "[::1]:"))}
 
 
-def wait_for(port: int, process: subprocess.Popen) -> bool:
-    """Wait up to 15 seconds for a port to accept connections.
-
-    Args:
-        port: The port on 127.0.0.1 to try.
-        process: The program that should open the port. The wait ends early if it exits.
-
-    Returns:
-        True if the port accepted a connection, otherwise False.
-    """
-    deadline = time.time() + 15
-    while time.time() < deadline and process.poll() is None:
-        with socket.socket() as probe:
-            if probe.connect_ex(("127.0.0.1", port)) == 0:
-                return True
-        time.sleep(0.2)
-    return False
-
-
 def not_ready() -> str | None:
     """Return why the Guard can't run here, or None if it can.
 
@@ -544,31 +317,6 @@ def not_ready() -> str | None:
     if not verified():
         return "oauth2-proxy isn't downloaded. Run: python3 scripts/test_guard.py download"
     return None
-
-
-def unpack(folder: Path) -> None:
-    """Put oauth2-proxy and a new cookie secret in the folder.
-
-    Args:
-        folder: The test folder to fill.
-    """
-    with tarfile.open(ARCHIVE) as archive:
-        member = next(m for m in archive if m.isreg() and Path(m.name).name == "oauth2-proxy")
-        (folder / "oauth2-proxy").write_bytes(archive.extractfile(member).read())
-    (folder / "oauth2-proxy").chmod(0o700)
-    (folder / "cookie-secret").write_bytes(secrets.token_bytes(32))
-
-
-def nginx_command(folder: Path) -> list[str]:
-    """Return the command that starts Nginx with the test's settings.
-
-    Args:
-        folder: The test folder that holds nginx.conf.
-
-    Returns:
-        The command as a list of arguments, ready for subprocess.
-    """
-    return [find_nginx()[0], "-e", "stderr", "-p", str(folder), "-c", str(folder / "nginx.conf")]
 
 
 def start(name: str, command: list[str], folder: Path) -> subprocess.Popen:
@@ -615,12 +363,12 @@ class Guard:
         unpack(folder)
         (folder / "client-secret").write_text(secrets.token_urlsafe(24))
         self.signin, self.gateway = signin, gateway = serve(SignIn), serve(Gateway)
-        signin.modulus, signin.key_file, signin.nonce = make_keys(folder), str(folder / "right.pem"), None
+        signin.modulus, signin.key_file, signin.nonce = make_keys(folder, SITE), str(folder / "right.pem"), None
         signin.base, signin.person, gateway.hits = f"http://127.0.0.1:{signin.server_port}", ("nobody", []), 0
         self.port, self.checker = free_port(), free_port()
-        (folder / "nginx.conf").write_text(nginx_settings(folder, self.port, self.checker, gateway.server_port))
+        (folder / "nginx.conf").write_text(nginx_settings(folder, self.port, self.checker, gateway.server_port, SITE))
         self.page = f"https://{SITE}:{self.port}/"
-        self.commands = {"checker": [str(folder / "oauth2-proxy"), *checker_arguments(folder, self.port, self.checker, signin.base)],
+        self.commands = {"checker": [str(folder / "oauth2-proxy"), *checker_arguments(folder, self.port, self.checker, signin.base, SITE, CLIENT)],
                          "nginx": nginx_command(folder)}
         self.watcher = threading.Thread(target=self.watch, daemon=True)
 

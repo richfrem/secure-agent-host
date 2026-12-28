@@ -13,7 +13,7 @@ Usage Examples:
     (the chat commands in __init__.py call the same functions)
 
 Key Input Dependencies:
-    - /sandbox/work/projects-index.json, sent in by scripts/hermes_workspace_sync.py push-index
+    - /sandbox/work/projects-index.json, sent in by hermes_workspace_sync.py push-index
     - The controlled_web plugin beside this one, for research only
     - HERMES_TIMEZONE for the owner's local date, and HERMES_WORK_DIR in tests. Python standard library only
 

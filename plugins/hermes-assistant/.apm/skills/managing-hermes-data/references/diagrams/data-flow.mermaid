@@ -1,0 +1,9 @@
+flowchart LR
+    work["Sandbox:<br/>finished notes"] -->|"every 15 minutes,<br/>the Mac fetches"| check{"Plain document,<br/>safe name, small?"}
+    check -->|yes| space["Mac:<br/>the owner's workspace"]
+    check -->|no| refused["REFUSED:<br/>stays in the sandbox"]
+    data["Sandbox: conversations,<br/>memory, tasks, jobs"] -->|"daily,<br/>the Mac fetches"| sound{"Complete,<br/>and it opens?"}
+    sound -->|yes| backups["Mac: backups only<br/>the owner can open"]
+    sound -->|no| failed["FAILED:<br/>not kept"]
+    backups -->|"only with<br/>the owner's yes"| restored["Sandbox: data replaced,<br/>jobs paused"]
+    index["Mac:<br/>the project list"] -->|"push-index"| copy["Sandbox:<br/>a copy of the list"]

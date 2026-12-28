@@ -52,6 +52,7 @@ Key Functions:
     _check_t37_hermes_ingress() - Verify OpenShell Hermes ingress (18772) serves Webapp and rejects unauth APIs.
     run_remote_browser_checks() - Execute T35, T36, and T37 remote browser access checks.
     _check_t38_persistence() - Check that exports and backups run on time and the newest backup is sound.
+    hermes_data() - Load the owner's data tools from their skill.
     _check_t39_assistant() - Check exact capture, the memory approval gate and the two scheduled jobs.
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
     run_interactive_tests() - Guide the owner through live Hermes tasks and verify artifacts via SSH.
@@ -86,11 +87,10 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import preflight_check as pc  # noqa: E402
 import guard_nginx_config as gnc  # noqa: E402
-import hermes_backup  # noqa: E402
 import install_four_account_daemons as fad  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
-import workspace_schedule as schedule  # noqa: E402
 
+HERMES_DATA = ROOT / "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
 DEFAULT_OUT = ROOT / "temp" / "owner-acceptance"
 DEFAULT_SSH_CFG = ROOT / "temp" / "llama-server-trial" / "ssh-config-dev"
 DEFAULT_MODEL = Path.home() / "models" / "qwen-tiny" / "Qwen3-0.6B-Q8_0.gguf"
@@ -732,6 +732,23 @@ def run_remote_browser_checks(selected: set[str], session_id: str, profile: str)
     return records
 
 
+# Loaded only when asked for, so the host still starts and stops if that skill is missing or broken.
+def hermes_data() -> tuple[Any, Any]:
+    """Load the owner's data tools from the managing-hermes-data skill.
+
+    Returns:
+        The hermes_backup and workspace_schedule modules.
+
+    Raises:
+        ImportError: When the skill isn't there.
+    """
+    if str(HERMES_DATA) not in sys.path:
+        sys.path.append(str(HERMES_DATA))
+    import hermes_backup
+    import workspace_schedule
+    return hermes_backup, workspace_schedule
+
+
 # Checks the newest backup file itself, not only the timer's record of it.
 def _check_t38_persistence(session_id: str, profile: str) -> dict[str, Any]:
     """Check that exports and backups run on time and the newest backup is sound.
@@ -744,8 +761,10 @@ def _check_t38_persistence(session_id: str, profile: str) -> dict[str, Any]:
         Test record dictionary for T38.
     """
     t0 = time.monotonic()
+    hermes_backup, schedule = hermes_data()
     folder = hermes_backup.backup_dir()
-    late = schedule.problems(hermes_backup.sync.state_dir())
+    state = hermes_backup.sync.state_dir()
+    late = schedule.problems(state) + schedule.runtime_problems(state)
     kept = sorted(p for p in folder.iterdir() if hermes_backup.AUTOMATIC.fullmatch(p.name))
     said = "no automatic backup"
     if kept:

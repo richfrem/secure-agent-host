@@ -21,9 +21,9 @@ Usage Examples:
 Key Input Dependencies:
     - agent/Containerfile (pinned nousresearch/hermes-agent@sha256:... image)
     - agent/hermes-policy.yaml (OpenShell sandbox policy)
-    - scripts/hermes_backup.py, run as the owner, for --recreate
+    - hermes_backup.py in the managing-hermes-data skill, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
-    - scripts/hermes_controlled_web_plugin/ and scripts/hermes_owner_workspace_plugin/
+    - agent/hermes_controlled_web_plugin/ and agent/hermes_owner_workspace_plugin/, copied into the sandbox
     - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
 
 Output:
@@ -59,7 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
-PLUGINS = {"controlled_web": ROOT / "scripts" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "scripts" / "hermes_owner_workspace_plugin"}
+HERMES_SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"  # the owner's data tools
+PLUGINS = {"controlled_web": ROOT / "agent" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "agent" / "hermes_owner_workspace_plugin"}
 POLICY = ROOT / "agent" / "hermes-policy.yaml"
 AGENTHOST_BASE = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
 IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"
@@ -327,7 +328,7 @@ def run_backup_tool(owner: str, *args: str) -> str:
     Raises:
         RuntimeError: When it fails.
     """
-    done = subprocess.run(["/usr/bin/sudo", "-H", "-u", owner, sys.executable, str(ROOT / "scripts" / "hermes_backup.py"), *args],
+    done = subprocess.run(["/usr/bin/sudo", "-H", "-u", owner, sys.executable, str(ROOT / HERMES_SKILL / "scripts" / "hermes_backup.py"), *args],
                           stdout=subprocess.PIPE, text=True, check=False)
     print(done.stdout, end="")
     if done.returncode:

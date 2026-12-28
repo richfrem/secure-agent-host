@@ -6,6 +6,7 @@ APM packages of skills for setting up and running this host. They run on the own
 | :--- | :--- |
 | [host-security](host-security/README.md) | The computer, and the owner's way in |
 | [agent-sandbox](agent-sandbox/README.md) | The untrusted agent and its VM |
+| [hermes-assistant](hermes-assistant/README.md) | Hermes's data: notes, backups, restoring and moving |
 
 Three things are deliberately **not** skills:
 

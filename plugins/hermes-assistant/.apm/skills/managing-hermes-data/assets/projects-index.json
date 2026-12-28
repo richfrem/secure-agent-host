@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "name": "Secure Agent Host",
+      "slug": "secure-agent-host",
+      "aliases": ["hermes-host", "agent-host", "openshell"],
+      "description": "Self-hosted hardened AI agent envelope, remote access, and local inference."
+    }
+  ]
+}

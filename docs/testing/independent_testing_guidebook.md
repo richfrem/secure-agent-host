@@ -208,7 +208,7 @@ SB="ssh -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default"
 ```
 - **Troubleshooting `Unknown gateway 'trial-podman'`:** Export the three `XDG_*` variables above in that Terminal. Do **not** register a new gateway or restart services.
 - **Manual interactive Hermes:** `ssh -t -F temp/llama-server-trial/ssh-config-dev openshell-hermes-dev.default 'HOME=/sandbox/hermes-data HERMES_HOME=/sandbox/hermes-data /opt/hermes/bin/hermes chat --toolsets file,terminal,controlled_web'`
-- **Persisting `controlled-web` & `web_fetch` visibility across sandbox recreation:** Copy `scripts/hermes_controlled_web_plugin/` to `/sandbox/hermes-data/plugins/controlled_web/`, run `hermes plugins enable controlled-web`, and ensure `/sandbox/hermes-data/config.yaml` contains `plugins.entries.controlled-web.allow_tool_override: true` and `tools.tool_search.enabled: "off"` (Hermes v1.1.1 otherwise defers non-core plugin tools like `web_fetch`). The exact 8 visible tools are `patch`, `process_manage`, `read_file`, `search_files`, `terminal`, `web_fetch`, `web_search`, `write_file`.
+- **Persisting `controlled-web` & `web_fetch` visibility across sandbox recreation:** Copy `agent/hermes_controlled_web_plugin/` to `/sandbox/hermes-data/plugins/controlled_web/`, run `hermes plugins enable controlled-web`, and ensure `/sandbox/hermes-data/config.yaml` contains `plugins.entries.controlled-web.allow_tool_override: true` and `tools.tool_search.enabled: "off"` (Hermes v1.1.1 otherwise defers non-core plugin tools like `web_fetch`). The exact 8 visible tools are `patch`, `process_manage`, `read_file`, `search_files`, `terminal`, `web_fetch`, `web_search`, `write_file`.
 - **Small-model tool tip:** When asking `Qwen3-0.6B` to run a terminal command interactively, include `Use background=false`. Never accept Hermes's text claim as security proof — always verify via `$SB`.
 
 ## Reference Section B — Manual Runtime Authenticity Checks
@@ -267,15 +267,15 @@ About 20 minutes, in one go, after the change is merged. It covers [decision 001
 
 ```bash
 cd ~/Projects/hobby-projects/secure-agent-host
-python3 scripts/hermes_backup.py create --label before-0019 --rehearse
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py create --label before-0019 --rehearse
 # 1. The web gateway's new daily search limit
 sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
 sudo python3 scripts/install_four_account_daemons.py stop
 sudo python3 scripts/install_four_account_daemons.py start
 # 2. The plugin, tools, memory approval and jobs. Nothing is deleted
 sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
-python3 scripts/hermes_workspace_sync.py push-index
-python3 scripts/workspace_schedule.py install
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py push-index
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py install
 python3 scripts/start_environment.py --remote-status
 python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35 --test T36 --test T37 --test T38 --test T39
 ```
@@ -292,7 +292,7 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35
 | 6 | Ask for something long, then close Safari for a minute | It finished without you |
 | 7 | New conversation: "What did I say about a garden gate?" | It finds it |
 
-**On the Mac again:** `python3 scripts/hermes_workspace_sync.py export`, and read your ideas in the inbox folder. Edit one, export again, and check that your edit is still there.
+**On the Mac again:** `python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py export`, and read your ideas in the inbox folder. Edit one, export again, and check that your edit is still there.
 
 **Next morning:** the briefing has the topic from step 5.
 

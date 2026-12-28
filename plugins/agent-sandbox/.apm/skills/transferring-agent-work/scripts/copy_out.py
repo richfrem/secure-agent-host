@@ -25,18 +25,16 @@ Key Input Dependencies:
     - FOLDER/sent.tar, written by copy_in.py, and FOLDER/returned.tar, written by the VM
     - git on the PATH, used only inside a temporary store that is deleted afterwards
     - The real project is never read or changed
-    - Python standard library only: argparse, hashlib, os, re, shlex, subprocess, sys, tarfile, tempfile, unicodedata, fnmatch, pathlib
+    - scripts/content_rules.py in the secure-agent-host project: the rules for risky names and hidden characters. It is
+      found in the folders above this skill, or through SECURE_AGENT_HOST. Without it, nothing is reviewed
+    - Python standard library only: argparse, hashlib, os, re, shlex, subprocess, sys, tarfile, tempfile, fnmatch, pathlib
 
 Key Functions:
-    hidden() - Tells whether a character is invisible or changes how text is shown.
-    disguising() - Lists the characters in a line that could make code look like something else.
+    application() - Finds the application's scripts folder, or stops before anything is reviewed.
     approval() - Makes the text that approves one file exactly as it is now.
-    shown() - Replaces each hidden character with a visible <U+XXXX> code.
-    fold() - Turns a path into the form a Mac would treat as the same name.
     refusal() - Says why one entry of the archive isn't allowed, or None when it is.
     read() - Reads a tar archive without unpacking it, and records each file as (bytes, runnable).
     clashes() - Finds names a Mac would mix up, and names used as both a file and a folder.
-    is_text() - Tells whether a file's bytes are UTF-8 text with no zero bytes.
     make_patch() - Builds the patch from the two versions and proves it gives back exactly the returned files.
     warnings() - Lists the risky changes first, then new lines with hidden characters or very long lines.
     disguises() - Says which added lines could disguise code, and how the owner can approve the file.
@@ -56,62 +54,37 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import unicodedata
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+
+# The current folder is never searched, because code is loaded from what is found.
+def application() -> Path:
+    """Find the secure-agent-host application's scripts folder.
+
+    Returns:
+        The folder.
+
+    Raises:
+        SystemExit: With code 2, before anything is reviewed, when the project isn't there.
+    """
+    named = os.environ.get("SECURE_AGENT_HOST", "")
+    places = [*Path(__file__).resolve().parents, *([Path(named).expanduser().resolve()] if named else [])]
+    found = next((p / "scripts" for p in places if (p / "architecture/baseline.json").is_file() and (p / "scripts/content_rules.py").is_file()), None)
+    if not found:
+        print("Nothing was reviewed: this needs the secure-agent-host project. Set SECURE_AGENT_HOST to its folder.", file=sys.stderr)
+        raise SystemExit(2)
+    return found
+
+
+sys.path.insert(0, str(application()))
+from content_rules import RISKS, disguising, fold, hidden, is_text, shown  # noqa: E402
+
 MAX_TAR, MAX_FILE, MAX_FILES = 200 * 2 ** 20, 5 * 2 ** 20, 20000
-RISKS = (  # names are compared in lower case, against every part of the path
-    ("RUNS BY ITSELF, or tells a tool or agent what to do", """.husky .githooks hooks .pre-commit-config.y*ml lefthook*.y*ml .lefthook* .claude .mcp.json mcp.json
-     .apm .cursor .cursorrules .codex .gemini .agent .agents .windsurf .kiro agents*.md claude*.md gemini*.md skill.md copilot-instructions.md *.instructions.md .clinerules*
-     .roo* .aider* .continue* .junie* opencode.json* .vscode *.code-workspace .idea .cargo .yarn .pnp.cjs .pnp.loader.mjs .pip pip.conf .curlrc .wgetrc
-     .devcontainer .envrc mise.toml .mise.toml .tool-versions .npmrc .yarnrc* .pnpmfile.cjs .gitattributes .gitmodules
-     .gitconfig .env .env.* *.env .direnv .lldbinit .gdbinit .vimrc .nvimrc .exrc .nvim.lua .bashrc .bash_profile .zshrc .zshenv .zprofile .profile conftest.py sitecustomize.py usercustomize.py *.pth *.command *.plist *.xcodeproj *.xcconfig
-     *.app *.scpt *.scptd *.applescript *.terminal *.webloc *.mobileconfig *.workflow *.pkg"""),
-    ("CI: runs with the repository's secrets once pushed", """.github .gitlab-ci.yml .circleci .buildkite azure-pipelines*.yml .gitea .forgejo .woodpecker*
-     cloudbuild.y*ml buildspec.y*ml jenkinsfile* bitbucket-pipelines.yml .travis.yml .drone.yml"""),
-    ("DEPENDENCIES: installing them can run code", """package.json *lock *.lock package-lock.json pnpm-lock.yaml npm-shrinkwrap.json *.lockb
-     requirements*.txt requirements*.in constraints*.txt pyproject.toml setup.cfg pipfile* environment.y*ml go.mod go.sum cargo.toml
-     gemfile* *.gemspec pom.xml packages.config *.csproj composer.json package.swift podfile* brewfile apm.yml bunfig.toml .mvn gradle-wrapper.properties"""),
-    ("BUILD FILES and scripts: run when you build, test or start", """makefile gnumakefile *.mk makefile.am configure configure.ac cmakelists.txt *.cmake meson.build sconstruct build.ninja
-     *.gradle *.gradle.kts gradle.properties gradlew* mvnw* build.rs setup.py dockerfile* containerfile* *compose*.y*ml justfile rakefile taskfile.y*ml noxfile.py tox.ini *.config.* vagrantfile procfile* .bazelrc
-     build.bazel module.bazel workspace workspace.bazel turbo.json nx.json .eslintrc* .prettierrc* .babelrc* .stylelintrc* .mocharc* tsconfig*.json flake.nix shell.nix default.nix *.tf *.hcl .terraform*
-     *.targets *.props *.sh *.bash *.zsh *.fish *.bat *.ps1"""),
-)
 
 
 class Refused(Exception):
     """The archive can't be read safely at all."""
-
-
-def hidden(char: str) -> bool:
-    """True for a character that doesn't show, or that changes how others show.
-
-    Args:
-        char: One character of text.
-
-    Returns:
-        True when the character is invisible, a format or private-use character, or a space that is not a normal space.
-    """
-    return char not in "\t\n" and (
-        unicodedata.category(char) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") or "\ufe00" <= char <= "\ufe0f"
-        or "\U000e0100" <= char <= "\U000e01ef" or char in "\u034f\u115f\u1160\u3164\uffa0\u2800"
-        or (char != " " and unicodedata.category(char) == "Zs"))
-
-
-def disguising(line: str) -> list[str]:
-    """List the characters in a line that could make code look like something else.
-
-    That covers text shown in another order, zero-width characters and screen codes. Odd spaces only get a warning.
-
-    Args:
-        line: One line of text.
-
-    Returns:
-        Each such character once, as a code such as <U+202E>, in the order they appear.
-    """
-    found = [c for c in line.removesuffix("\r") if c != "\t" and (unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") or c in "\u034f\u115f\u1160\u3164\uffa0")]
-    return list(dict.fromkeys(f"<U+{ord(c):04X}>" for c in found))
 
 
 def approval(path: str, content: bytes) -> str:
@@ -125,30 +98,6 @@ def approval(path: str, content: bytes) -> str:
         The path, a colon and a 12-character code.
     """
     return f"{path}:{hashlib.sha256(path.encode() + b'\0' + content).hexdigest()[:12]}"
-
-
-def shown(text: str) -> str:
-    """Replace each hidden character with a visible code such as <U+202E>, so the owner can see it.
-
-    Args:
-        text: The text to show.
-
-    Returns:
-        The same text, with each hidden character written as <U+XXXX>.
-    """
-    return "".join(f"<U+{ord(c):04X}>" if hidden(c) else c for c in text)
-
-
-def fold(path: str) -> str:
-    """A Mac treats names that differ only in capitals or accents' encoding as the same file.
-
-    Args:
-        path: A file name or path.
-
-    Returns:
-        The path in a normal form, with capitals folded, so two names that a Mac would mix up compare equal.
-    """
-    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).casefold())
 
 
 # The order matters: the name is judged first, so a badly named folder is refused before folders are let through.
@@ -253,21 +202,6 @@ def clashes(before: dict[str, tuple[bytes, bool]], after: dict[str, tuple[bytes,
         parts = path.split("/")
         folders.update("/".join(parts[:end]) for end in range(1, len(parts)))
     return sorted({*found, *(f"{p}: both a file and a folder" for p in after if p in folders)})
-
-
-def is_text(content: bytes) -> bool:
-    """Tell whether a file's bytes are UTF-8 text with no zero bytes.
-
-    Args:
-        content: The file's bytes.
-
-    Returns:
-        True for text that can be read and reviewed, False for anything else.
-    """
-    try:
-        return "\0" not in content.decode("utf-8")
-    except UnicodeDecodeError:
-        return False
 
 
 # Git does the comparing in a throwaway store, so the patch is produced the same way git would show it.

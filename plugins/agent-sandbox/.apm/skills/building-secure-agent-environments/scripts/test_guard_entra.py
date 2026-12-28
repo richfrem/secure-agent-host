@@ -24,6 +24,7 @@ Usage Examples:
 Key Input Dependencies:
     - scripts/test_guard.py, which provides the Guard's Nginx and oauth2-proxy pieces, the checker settings and the
       temporary folder helpers. It also needs Nginx 1.31.11 or later and the downloaded oauth2-proxy archive.
+    - scripts/guard_parts.py in the secure-agent-host project: the real Entra settings, which this tests.
     - scripts/test_signin.py, which gives the config folder (CONFIG), the Entra login address (LOGIN), the role
       name (ROLE), the wait time (WAIT) and the helpers show_steps() and ask_id().
     - scripts/explain.py, which asks the owner before setup changes anything.
@@ -39,8 +40,6 @@ Key Input Dependencies:
 Key Functions:
     save() - Write a file that only this Mac account can read, created private from the start.
     setup() - Ask the owner to confirm, show the Entra steps, then save the app's two IDs and the secret.
-    issuer() - Return the Entra sign-in address for the tenant, ending in /v2.0.
-    settings() - Build the oauth2-proxy settings for Entra with the saved IDs and the secret file, and match users by their permanent ID.
     judge() - Read the checker log and the gateway hit count: in, no role, problem with a hint, or None if still undecided.
     who() - Print the user and roles that oauth2-proxy logged, if any.
     open_chrome() - Open a separate Chrome window with an empty profile that trusts only this test's certificate.
@@ -77,12 +76,10 @@ import explain  # noqa: E402
 import test_guard as guard  # noqa: E402
 import test_mfa  # noqa: E402
 import test_signin as signin  # noqa: E402
+from guard_parts import CONFIG, PORT, SECRET, SITE, issuer, settings  # noqa: E402  (test_guard.py put it on the path)
 
 STEPS = Path(__file__).resolve().parents[1] / "references" / "entra-guard-setup.md"
-CONFIG = signin.CONFIG.with_name("guard.json")
-SECRET = signin.CONFIG.with_name("guard-client-secret")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-SITE, PORT = "localhost", 9443  # Entra must know the exact return address, and accepts no *.localhost names
 PAGE = f"https://{SITE}:{PORT}/"
 HINTS = {"AADSTS7000215": "The saved secret is wrong. Copy the secret's Value, not its Secret ID, and run setup again.",
          "AADSTS7000222": "The secret has expired. Make a new one and run setup again.",
@@ -128,34 +125,6 @@ def setup() -> int:
     save(CONFIG, json.dumps(ids) + "\n")
     print(f"Saved in {CONFIG.parent}, readable only by you.\nNow clear the copied secret: copy any other word.")
     return 0
-
-
-def issuer(ids: dict[str, str]) -> str:
-    """Return the Entra sign-in address for the tenant.
-
-    Args:
-        ids: The saved IDs. Only the tenant ID is used.
-
-    Returns:
-        The address, such as https://login.microsoftonline.com/<tenant>/v2.0.
-    """
-    return f"{signin.LOGIN}/{ids['tenant']}/v2.0"
-
-
-def settings(folder: Path, checker: int, ids: dict[str, str]) -> list[str]:
-    """Build the oauth2-proxy settings for Entra, using the shared Guard settings.
-
-    Args:
-        folder: The test folder, which holds the cookie secret and the program.
-        checker: The port oauth2-proxy listens on.
-        ids: The saved client ID and tenant ID.
-
-    Returns:
-        The settings as --name=value strings.
-    """
-    # 'oid' is Entra's permanent ID for a user. New users have no email in their token, and email can change.
-    return guard.checker_arguments(folder, PORT, checker, issuer(ids), SITE, client_id=ids["client"],
-                                   client_secret_file=SECRET, scope="openid profile", oidc_email_claim="oid")
 
 
 # The order of the checks matters: a gateway hit means the sign-in worked, then the role message, then Microsoft's error codes.

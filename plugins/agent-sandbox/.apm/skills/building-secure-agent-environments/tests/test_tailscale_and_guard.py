@@ -175,7 +175,7 @@ class Guard(unittest.TestCase):
 
     def test_everything_listens_on_this_mac_and_is_closed_by_default(self) -> None:
         """Proves that Nginx listens only on 127.0.0.1 and that only the sign-in and sign-out pages skip the sign-in check."""
-        text = self.g.nginx_settings(Path("/x"), 9999, 1, 2)
+        text = self.g.nginx_settings(Path("/x"), 9999, 1, 2, self.g.SITE)
         self.assertEqual(set(re.findall(r"listen (\S+)", text)), {"127.0.0.1:9999"})
         self.assertLess(text.index("auth_request /oauth2/auth;"), text.index("location"))
         opened = re.findall(r"location (?:= )?(\S+) \{[^}]*auth_request off", text)
@@ -184,10 +184,10 @@ class Guard(unittest.TestCase):
     # Both the gateway and oauth2-proxy auth subrequest must strip unexpected browser headers.
     def test_other_websites_are_refused_and_headers_stop_at_the_guard(self) -> None:
         """Proves that the origin rule covers the whole server, and that the gateway gets a fixed list of headers."""
-        text = self.g.nginx_settings(Path("/x"), 9999, 1, 2)
+        text = self.g.nginx_settings(Path("/x"), 9999, 1, 2, self.g.SITE)
         self.assertLess(text.index("if ($other_website) { return 403; }"), text.index("location"))
         self.assertIn(r'"~^[A-Z]+ https://agent\.guard\.localhost:9999$" 0;', text)
-        self.assertIn(r"https://agent\.guard\.localhost$", self.g.nginx_settings(Path("/x"), 443, 1, 2))
+        self.assertIn(r"https://agent\.guard\.localhost$", self.g.nginx_settings(Path("/x"), 443, 1, 2, self.g.SITE))
         page = text[text.index("location / {"):text.index("location = /oauth2/auth")]
         self.assertIn("proxy_pass_request_headers off;", page)
         self.assertNotRegex(page, r"(?i)cookie|authorization|-user |groups|email")
@@ -198,7 +198,7 @@ class Guard(unittest.TestCase):
 
     def test_only_the_owner_role_and_no_dangerous_settings(self) -> None:
         """Proves that oauth2-proxy allows only the owner role and has none of the settings that past bypasses used."""
-        given = self.g.checker_arguments(Path("/x"), 9999, 1, "http://127.0.0.1:2")
+        given = self.g.checker_arguments(Path("/x"), 9999, 1, "http://127.0.0.1:2", self.g.SITE, self.g.CLIENT)
         for needed in ("--allowed-group=Agent.Owner", "--oidc-groups-claim=roles", "--trusted-proxy-ip=127.0.0.1/32",
                        "--http-address=127.0.0.1:1", "--cookie-name=__Host-_oauth2_proxy"):
             self.assertIn(needed, given)
