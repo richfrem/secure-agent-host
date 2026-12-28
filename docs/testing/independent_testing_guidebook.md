@@ -263,7 +263,7 @@ Compare `LIVE_EXE`'s SHA-256 against a **previously owner-approved hash** — ne
 
 About 20 minutes, in one go, after the change is merged. It covers [decision 0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md).
 
-**On the Mac** (steps 1 and 2 ask for your password; browser sessions end briefly):
+**On the Mac** (steps 1 and 2 ask for your password; browser sessions end briefly). For later changes, follow [applying changes](../../plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/references/applying-changes.md):
 
 ```bash
 cd ~/Projects/hobby-projects/secure-agent-host
@@ -272,10 +272,13 @@ python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes
 sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
 sudo python3 scripts/install_four_account_daemons.py stop
 sudo python3 scripts/install_four_account_daemons.py start
+export XDG_CONFIG_HOME="$PWD/temp/podman-sandbox-trial/xdg-config" XDG_DATA_HOME="$PWD/temp/podman-sandbox-trial/xdg-data" XDG_STATE_HOME="$PWD/temp/podman-sandbox-trial/xdg-state"
+temp/upstream-build/bin/openshell sandbox list    # hermes-dev must be Ready
 # 2. The plugin, tools, memory approval and jobs. Nothing is deleted
 sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
 python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py push-index
 python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py install
+python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py run export
 python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
 python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35 --test T36 --test T37 --test T38 --test T39
 ```
