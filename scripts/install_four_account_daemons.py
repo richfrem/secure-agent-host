@@ -357,6 +357,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "subprocess.run([podman, 'machine', 'start', 'hermes-test'], check=False)\n"
         "sock = subprocess.run([podman, 'machine', 'inspect', 'hermes-test', '--format', '{{.ConnectionInfo.PodmanSocket.Path}}'], capture_output=True, text=True, check=False).stdout.strip()\n"
         "env = dict(os.environ)\n"
+        "env['OPENSHELL_LOCAL_TLS_DIR'] = str(base / 'tls')\n"
         "if sock:\n"
         "  env['OPENSHELL_PODMAN_SOCKET'] = sock\n"
         "cmd = [\n"
@@ -413,7 +414,13 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
     _write_guard_assets(owner_home, g_base, g_uid, staff_gid)
     src_gw = ROOT / "temp" / "podman-sandbox-trial" / "gateway.toml"
     if src_gw.is_file():
-        gw_lines = [ln for ln in src_gw.read_text(encoding="utf-8").splitlines() if not ln.strip().startswith("socket_path")]
+        gw_lines: list[str] = []
+        for ln in src_gw.read_text(encoding="utf-8").splitlines():
+            if ln.strip().startswith(("socket_path", "guest_tls_ca")):
+                continue
+            gw_lines.append(ln)
+            if ln.strip() == "[openshell.gateway]":
+                gw_lines.append(f'guest_tls_ca = "{h_base / "tls" / "ca.crt"}"')
         atomic_write_file(h_base / "gateway.toml", ("\n".join(gw_lines) + "\n").encode("utf-8"), h_uid, staff_gid, 0o600)
     src_tls = ROOT / "temp" / "podman-sandbox-trial" / "tls"
     if src_tls.is_dir() and not (h_base / "tls").is_dir():
