@@ -29,6 +29,7 @@ Output:
 Key Functions:
     pinned_agent_image() - Read the exact pinned FROM digest from agent/Containerfile.
     agenthost_env() - Return the isolated XDG/HOME/TMPDIR environment for agenthost.
+    resolve_public_url() - Resolve the HTTPS public_url for Hermes native reverse-proxy auth.
     build_hardened_image() - Build volume-stripped UID 1000 Hermes image inside agenthost VM.
     ensure_sandbox() - Create or reuse hermes-dev via live openshelld mTLS CLI.
     configure_sandbox() - Deploy Hermes config, controlled_web plugin, web_research.py, and scoped passes.
@@ -66,7 +67,7 @@ webapp:
   enabled: true
   host: 127.0.0.1
   port: 9120
-platform_toolsets:
+{webapp_public_url_line}platform_toolsets:
   cli:
     - file
     - terminal
@@ -102,23 +103,31 @@ max_turns: 8
 
 START_WEBAPP_SH = """#!/bin/sh
 set -eu
-if curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'; then
+_ready() {
+  if [ -r /sandbox/hermes-data/webapp-session.key ]; then
+    TOK=$(tr -d '\\r\\n' < /sandbox/hermes-data/webapp-session.key)
+    curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' -H "X-Hermes-Session-Token: $TOK" http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'
+  else
+    curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'
+  fi
+}
+if _ready; then
   exit 0
 fi
 if [ -f /sandbox/hermes-data/webapp.pid ]; then
   kill "$(cat /sandbox/hermes-data/webapp.pid)" 2>/dev/null || true
   rm -f /sandbox/hermes-data/webapp.pid
 fi
-nohup env \
-  HOME=/sandbox/hermes-data \
-  HERMES_HOME=/sandbox/hermes-data \
-  HERMES_TUI_TOOLSETS=file,terminal,web \
-  HERMES_DASHBOARD_SESSION_TOKEN=file:/sandbox/hermes-data/webapp-session.key \
+nohup env \\
+  HOME=/sandbox/hermes-data \\
+  HERMES_HOME=/sandbox/hermes-data \\
+  HERMES_TUI_TOOLSETS=file,terminal,web \\
+  HERMES_DASHBOARD_SESSION_TOKEN=file:/sandbox/hermes-data/webapp-session.key \\
   /opt/hermes/.venv/bin/hermes gateway run > /sandbox/hermes-data/webapp.log 2>&1 </dev/null &
 echo "$!" > /sandbox/hermes-data/webapp.pid
 i=0
 while [ "$i" -lt 50 ]; do
-  if curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'; then
+  if _ready; then
     exit 0
   fi
   sleep 0.5
@@ -174,6 +183,29 @@ def agenthost_env() -> dict[str, str]:
         "XDG_DATA_HOME": str(AGENTHOST_BASE / "xdg-data"),
         "XDG_STATE_HOME": str(AGENTHOST_BASE / "xdg-state"),
     }
+
+
+# Resolves Hermes's reverse-proxy webapp.public_url so native SessionTokenProvider auth engages.
+def resolve_public_url(explicit: Optional[str] = None) -> str:
+    """Resolve the non-loopback HTTPS public_url for Hermes native reverse-proxy auth.
+
+    Args:
+        explicit: Optional --public-url CLI argument.
+
+    Returns:
+        Validated https://<host> URL string, or empty string for loopback-only installs.
+    """
+    if explicit and explicit.strip():
+        return explicit.strip().rstrip("/")
+    pub_file = AGENTHOST_BASE / "webapp-public-url.txt"
+    if pub_file.is_file():
+        val = pub_file.read_text(encoding="utf-8").strip().rstrip("/")
+        if val.startswith("https://"):
+            return val
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import guard_nginx_config as gnc  # noqa: E402
+    dns = gnc.detect_tailscale_dns()
+    return f"https://{dns}" if dns else ""
 
 
 # Builds the volume-stripped, non-root UID/GID 1000:1000 Hermes image inside agenthost's VM.
@@ -271,16 +303,19 @@ def ensure_sandbox(recreate: bool, owner_uid: int, owner_gid: int) -> Path:
 
 
 # Deploys Hermes config, native controlled_web plugin, web_research.py, and scoped passes via SSH.
-def configure_sandbox(ssh_cfg: Path) -> None:
+def configure_sandbox(ssh_cfg: Path, public_url: Optional[str] = None) -> None:
     """Configure Hermes, controlled_web plugin, and scoped passes inside hermes-dev.
 
     Args:
         ssh_cfg: Path to the OpenShell-generated SSH config for hermes-dev.
+        public_url: Optional HTTPS public URL for Hermes native reverse-proxy auth gate.
     """
     relay_pass = (AGENTHOST_BASE / "relay-pass.key").read_text(encoding="utf-8").strip()
     web_pass = (AGENTHOST_BASE / "web-pass.key").read_text(encoding="utf-8").strip()
     webapp_token_file = AGENTHOST_BASE / "webapp-session.key"
     webapp_token = webapp_token_file.read_text(encoding="utf-8").strip() if webapp_token_file.is_file() else ""
+    resolved_pub = resolve_public_url(public_url)
+    pub_line = f"  public_url: {resolved_pub}\n" if resolved_pub else ""
     env = {
         **os.environ,
         "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
@@ -290,7 +325,7 @@ def configure_sandbox(ssh_cfg: Path) -> None:
     ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}.default"]
     subprocess.run([*ssh, "mkdir -p /sandbox/hermes-data/plugins/controlled_web /sandbox/work"], env=env, check=True)
     uploads = [
-        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML.format(relay_pass=relay_pass), "600"),
+        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML.format(relay_pass=relay_pass, webapp_public_url_line=pub_line), "600"),
         ("/sandbox/hermes-data/.env", f"CUSTOM_API_KEY={relay_pass}\nOPENAI_API_KEY={relay_pass}\n", "600"),
         ("/sandbox/hermes-data/web-gateway.pass", f"{web_pass}\n", "600"),
         ("/sandbox/hermes-data/plugins/controlled_web/__init__.py", (PLUGIN_DIR / "__init__.py").read_text(encoding="utf-8"), "644"),
@@ -326,6 +361,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Provision hardened hermes-dev inside agenthost's Podman VM.")
     parser.add_argument("--recreate", action="store_true", help="delete and recreate existing hermes-dev sandbox")
     parser.add_argument("--configure-only", action="store_true", help="skip image build/create and only deploy config/plugin/passes")
+    parser.add_argument("--public-url", default=None, help="HTTPS public_url for Hermes native reverse-proxy auth gate")
     args = parser.parse_args(argv)
     if os.geteuid() != 0:
         print("ERROR: run with sudo: sudo python3 scripts/provision_agenthost_sandbox.py", file=sys.stderr)
@@ -341,7 +377,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
         ssh_cfg = ensure_sandbox(args.recreate, pw.pw_uid, pw.pw_gid)
     print(f"Configuring Hermes, controlled_web plugin, and scoped passes in {SANDBOX_NAME}...")
-    configure_sandbox(ssh_cfg)
+    configure_sandbox(ssh_cfg, public_url=args.public_url)
     print(f"READY: {SANDBOX_NAME} provisioned under agenthost (SSH config: {ssh_cfg}).")
     return 0
 

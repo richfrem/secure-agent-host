@@ -10,7 +10,7 @@ The project objective requires that the owner can open Safari on a phone or lapt
 
 Inspection of the pinned Hermes `v1.1.1` image (`nousresearch/hermes-agent:v1.1.1@sha256:ddd4943...`) and upstream OpenShell (`openshelld` + `openshell` CLI) established two verified native capabilities:
 
-1. **Native Hermes `v1.1.1` Webapp (`dist-webapp`):** Pre-built inside `/opt/hermes/apps/desktop/dist-webapp` and served by `hermes gateway run` when `webapp.enabled: true` on `127.0.0.1:9120`. It provides full multi-turn browser chat over `/api/ws` (authenticated by one-use tickets minted via `POST /api/webapp/socket-ticket?socket=gateway`) and supports `HERMES_DASHBOARD_SESSION_TOKEN=file:<path>` for loopback-bound authentication.
+1. **Native Hermes `v1.1.1` Webapp (`dist-webapp`):** Pre-built inside `/opt/hermes/apps/desktop/dist-webapp` and served by `hermes gateway run` when `webapp.enabled: true` on `127.0.0.1:9120`. Setting `webapp.public_url: https://<site>` together with `HERMES_DASHBOARD_SESSION_TOKEN=file:<path>` engages Hermes's native reverse-proxy auth gate (`SessionTokenProvider`), natively setting `window.__HERMES_AUTH_REQUIRED__=true` with matching CSP hashes (zero Nginx HTML/JS rewriting) and authenticating server-injected `X-Hermes-Session-Token` requests plus one-use `/api/ws` tickets minted via `POST /api/webapp/socket-ticket?socket=gateway`.
 2. **Native OpenShell authenticated service ingress (`openshell forward service`):** Authenticates to `openshelld` (`127.0.0.1:18771`) over mTLS gRPC and tunnels a single host loopback port (`127.0.0.1:18772`) exclusively to one sandbox loopback port (`127.0.0.1:9120` inside `hermes-dev`), without exposing `openshelld`'s management gRPC API to Nginx or the browser.
 
 Inspection also identified a critical security hazard in unhardened `hermes webapp`: it registers `/api/host-terminal` (WebSocket PTY), `/api/pty`, `socket=host-terminal` tickets, and configuration/environment/pairing/webhook/cron/transfer mutation routes. Exposing those routes directly to the browser would violate our mandatory constraint against exposing unrestricted terminal or management APIs through the browser.
@@ -30,9 +30,12 @@ Zone 2: Guard segment (macOS account: agentguard)
   │     • Origin & Sec-Fetch-Site CSRF enforcement (+ mandatory Origin on /api/ws)
   │     • auth_request /oauth2/auth on EVERY route and WebSocket upgrade
   │     • Explicit 403 block on /api/host-terminal, /api/pty, /api/env, /api/pairing,
-  │       /api/webhooks, /api/oauth, /api/cloud, /api/mcp, /api/profiles, /api/cron,
-  │       /api/transfer, /api/uploads, /api/webapp/access, /api/peer, /api/git,
-  │       non-GET /api/config, and any socket-ticket where socket != gateway
+  │       /api/webhooks, /api/oauth, /api/cloud, /api/mcp, /api/cron, /api/transfer,
+  │       /api/uploads, /api/webapp/access, /api/peer, /api/git, /api/ops, /api/relay,
+  │       non-GET /api/config and /api/profiles, and any socket-ticket where socket != gateway
+  │     • Upstream keepalive pooling, worker_connections 1024, and rate-queued + cached
+  │       immutable /assets/* (after auth_request) to stay within OpenShell's 20-stream forward cap
+  │     • Zero HTML/JS sub_filter rewriting; security headers preserved across all locations
   │     • Strips browser cookies and untrusted headers (proxy_pass_request_headers off)
   │     • Injects X-Hermes-Session-Token from 0600 agentguard-only hermes-token.conf
   └── oauth2-proxy 7.15.6 (127.0.0.1:4180)

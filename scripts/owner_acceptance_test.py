@@ -695,12 +695,15 @@ def _check_t37_hermes_ingress(session_id: str, profile: str) -> dict[str, Any]:
     if not addrs:
         return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback Hermes Webapp HTML + 401 on unauth ticket/sessions", 0, "", "Hermes ingress 18772 not listening", 0.0, "NOT_TESTED", "NOT_TESTED")
     loop_ok = all(a.startswith(("127.0.0.1:", "127.0.0.1.", "::1.", "[::1]:")) for a in addrs)
-    rc1, html, e1, d1 = run_cmd(["curl", "-sS", "-H", "Host: 127.0.0.1:9120", "http://127.0.0.1:18772/"], timeout=8)
+    rc1, hdr_body, e1, d1 = run_cmd(["curl", "-sS", "-D", "-", "-H", "Host: 127.0.0.1:9120", "http://127.0.0.1:18772/"], timeout=8)
     _, c_tkt, _, _ = run_cmd(["curl", "-sS", "-X", "POST", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/webapp/socket-ticket?socket=gateway"], timeout=8)
     _, c_ses, _, _ = run_cmd(["curl", "-sS", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/sessions"], timeout=8)
     _, c_host, _, _ = run_cmd(["curl", "-sS", "-H", "Host: evil.example", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/"], timeout=8)
-    ok = loop_ok and rc1 == 0 and "<title>Hermes</title>" in html and c_tkt.strip() == "401" and c_ses.strip() == "401" and c_host.strip() in ("400", "403")
-    return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback only, Hermes HTML, 401 unauth ticket/sessions, 400/403 bad Host", 0 if ok else 1, f"loop={loop_ok} html={'<title>Hermes</title>' in html} tkt={c_tkt} ses={c_ses} host={c_host}", e1, round(d1, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+    # In native webapp.public_url gated mode, unauthenticated GET / redirects 302 to /login; in loopback dev mode it serves <title>Hermes</title>.
+    gated_redir = "302" in hdr_body.splitlines()[0] and "location: /login" in hdr_body.lower() if hdr_body else False
+    root_ok = gated_redir or "<title>Hermes</title>" in hdr_body
+    ok = loop_ok and rc1 == 0 and root_ok and c_tkt.strip() == "401" and c_ses.strip() == "401" and c_host.strip() in ("400", "403")
+    return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback only, Hermes gated /login 302 or HTML, 401 unauth ticket/sessions, 400/403 bad Host", 0 if ok else 1, f"loop={loop_ok} gated_redir={gated_redir} tkt={c_tkt} ses={c_ses} host={c_host}", e1, round(d1, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
 
 
 # Runs selected T35, T36, and T37 remote browser access acceptance checks.
