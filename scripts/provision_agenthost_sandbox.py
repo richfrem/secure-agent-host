@@ -226,7 +226,7 @@ def configure_sandbox(ssh_cfg: Path) -> None:
         "XDG_DATA_HOME": str(TRIAL / "xdg-data"),
         "XDG_STATE_HOME": str(TRIAL / "xdg-state"),
     }
-    ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}"]
+    ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}.default"]
     subprocess.run([*ssh, "mkdir -p /sandbox/hermes-data/plugins/controlled_web /sandbox/work"], env=env, check=True)
     uploads = [
         ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML, "600"),
@@ -252,17 +252,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     """
     parser = argparse.ArgumentParser(description="Provision hardened hermes-dev inside agenthost's Podman VM.")
     parser.add_argument("--recreate", action="store_true", help="delete and recreate existing hermes-dev sandbox")
+    parser.add_argument("--configure-only", action="store_true", help="skip image build/create and only deploy config/plugin/passes")
     args = parser.parse_args(argv)
     if os.geteuid() != 0:
         print("ERROR: run with sudo: sudo python3 scripts/provision_agenthost_sandbox.py", file=sys.stderr)
         return 1
     sudo_user = os.environ.get("SUDO_USER", "")
     pw = pwd.getpwnam(sudo_user) if sudo_user else pwd.getpwuid(os.getuid())
-    image_ref = pinned_agent_image()
-    print(f"Building {IMAGE_TAG} from pinned {image_ref} inside agenthost's Podman VM...")
-    build_hardened_image(image_ref)
-    print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
-    ssh_cfg = ensure_sandbox(args.recreate, pw.pw_uid, pw.pw_gid)
+    if args.configure_only:
+        ssh_cfg = LLAMA_DIR / "ssh-config-dev"
+    else:
+        image_ref = pinned_agent_image()
+        print(f"Building {IMAGE_TAG} from pinned {image_ref} inside agenthost's Podman VM...")
+        build_hardened_image(image_ref)
+        print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
+        ssh_cfg = ensure_sandbox(args.recreate, pw.pw_uid, pw.pw_gid)
     print(f"Configuring Hermes, controlled_web plugin, and scoped passes in {SANDBOX_NAME}...")
     configure_sandbox(ssh_cfg)
     print(f"READY: {SANDBOX_NAME} provisioned under agenthost (SSH config: {ssh_cfg}).")
