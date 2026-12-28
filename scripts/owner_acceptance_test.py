@@ -43,6 +43,7 @@ Key Functions:
     run_host_checks() - Execute host listener, log discovery, backend auth, and checker probes.
     _check_web_fetch_and_plugin() - Run T27 public fetch and T30 native Hermes plugin checks.
     _check_parallel_search() - Run T31 Parallel keyless search and direct-egress denial check.
+    _guard_listener_addrs() - Discover loopback Guard listener addresses across macOS UIDs.
     run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T31).
     run_platform_checks() - Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
@@ -61,6 +62,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -530,6 +532,29 @@ def run_web_gateway_checks(
     return records
 
 
+# Discovers Guard listener addresses via lsof, netstat, or loopback TCP probe across macOS UIDs.
+def _guard_listener_addrs(port: int) -> list[str]:
+    """Return listening bind addresses for a local TCP port across macOS UIDs.
+
+    Args:
+        port: Local TCP port number (e.g. 9443 or 4180).
+
+    Returns:
+        List of bind-address strings (empty if port is not listening).
+    """
+    recs = vir.listener_records(port)
+    if recs:
+        return [r["address"] for r in recs]
+    out = subprocess.run(["/usr/sbin/netstat", "-an", "-p", "tcp"], capture_output=True, text=True, timeout=5, check=False).stdout
+    suffix = f".{port}"
+    found = [ln.split()[3] for ln in out.splitlines() if "LISTEN" in ln and len(ln.split()) >= 4 and ln.split()[3].endswith(suffix)]
+    if found:
+        return found
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        return [f"127.0.0.1:{port}"] if sock.connect_ex(("127.0.0.1", port)) == 0 else []
+
+
 # Executes T32 live Guard Entra gate, T33 emergency stop safety, and T34 four-account audit.
 def run_platform_checks(selected: set[str], session_id: str, profile: str) -> list[dict[str, Any]]:
     """Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
@@ -544,13 +569,13 @@ def run_platform_checks(selected: set[str], session_id: str, profile: str) -> li
     """
     records: list[dict[str, Any]] = []
     if "T32" in selected:
-        ng, ck = vir.listener_records(9443), vir.listener_records(4180)
-        if not ng or not ck:
+        ng_addrs, ck_addrs = _guard_listener_addrs(9443), _guard_listener_addrs(4180)
+        if not ng_addrs or not ck_addrs:
             records.append(record_for("T32", session_id, profile, "Guard 9443/4180 check", "Nginx 9443 + oauth2-proxy 4180 -> Entra redirect", 0, "", "Guard not running", 0.0, "NOT_TESTED", "NOT_TESTED"))
         else:
             rc1, out1, err1, d1 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/"], timeout=8)
             rc2, out2, err2, d2 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/oauth2/start?rd=/"], timeout=8)
-            loop_ok = all(r["address"].rsplit(":", 1)[0] in vir.LOOPBACK_HOSTS for r in ng + ck)
+            loop_ok = all(a.startswith(("127.0.0.1:", "127.0.0.1.", "::1.", "[::1]:")) for a in ng_addrs + ck_addrs)
             loc2 = next((ln.split(":", 1)[1].strip() for ln in out2.splitlines() if ln.lower().startswith("location:")), "")
             entra_ok = urllib.parse.urlsplit(loc2).hostname == "login.microsoftonline.com"
             ok = rc1 == 0 and rc2 == 0 and loop_ok and "302" in out1 and "/oauth2/start" in out1 and entra_ok
