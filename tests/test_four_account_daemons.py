@@ -97,6 +97,8 @@ class FourAccountDaemonTests(unittest.TestCase):
         conf = gnc.build_guard_nginx_conf(Path("/tmp/guard-test"), "agent.tailnet.example.ts.net")
         self.assertIn("listen 127.0.0.1:9444;", conf)
         self.assertIn("listen 127.0.0.1:9443 ssl;", conf)
+        self.assertIn("absolute_redirect off;", conf)
+        self.assertIn("port_in_redirect off;", conf)
         self.assertNotIn("0.0.0.0", conf)
         self.assertIn("auth_request /oauth2/auth;", conf)
         self.assertIn("location ^~ /api/host-terminal { return 403; }", conf)

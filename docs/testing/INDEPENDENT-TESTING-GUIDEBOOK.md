@@ -83,6 +83,7 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
   kill "$(cat temp/llama-server-trial/live-relay.pid)" "$(cat temp/llama-server-trial/live-llama.pid)"
   ```
 - **Four-account ADR 0012 + Remote Hermes Browser Access (ADR 0018) lifecycle (`launchd`, zero passwordless `sudo`):**
+  > **One-time Tailscale Admin prerequisite:** Enable **HTTPS certificates** at `https://login.tailscale.com/admin/dns` (uncheck the pre-checked **Tailscale Funnel (optional)** box so Funnel stays OFF) and register `https://<host>.ts.net/oauth2/callback` under **Web** in Microsoft Entra ID.
   ```bash
   # One-time install (7 root-owned LaunchDaemons + immutable bin/ + hardened Guard Nginx):
   sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net

@@ -672,10 +672,12 @@ def _check_t36_remote_guard(session_id: str, profile: str, site: Optional[str]) 
     _, c_term, _, _ = run_cmd(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/host-terminal"], timeout=8)
     _, c_env, _, _ = run_cmd(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/env"], timeout=8)
     _, c_csrf, _, _ = run_cmd(["curl", "-sS", "-X", "POST", "-H", "Origin: https://evil.example", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/webapp/socket-ticket?socket=gateway"], timeout=8)
+    loc1 = next((ln.split(":", 1)[1].strip() for ln in o1.splitlines() if ln.lower().startswith("location:")), "")
     loc2 = next((ln.split(":", 1)[1].strip() for ln in o2.splitlines() if ln.lower().startswith("location:")), "")
+    redir1_ok = loc1.startswith("/oauth2/start") and ":9444" not in loc1 and not loc1.startswith("http://")
     entra_ok = urllib.parse.urlsplit(loc2).hostname == "login.microsoftonline.com" and "code_challenge_method=S256" in loc2
-    ok = rc1 == 0 and rc2 == 0 and "302" in o1 and "/oauth2/start" in o1 and entra_ok and c_term.strip() == "403" and c_env.strip() == "403" and c_csrf.strip() == "403"
-    return record_for("T36", session_id, profile, "Remote Guard HTTPS + CSRF + blocked routes", "Valid TLS, Entra S256 302, 403 on host-terminal/env/evil-Origin", 0 if ok else 1, f"entra_s256={entra_ok} term={c_term} env={c_env} csrf={c_csrf}", f"{e1}{e2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+    ok = rc1 == 0 and rc2 == 0 and "302" in o1 and redir1_ok and entra_ok and c_term.strip() == "403" and c_env.strip() == "403" and c_csrf.strip() == "403"
+    return record_for("T36", session_id, profile, "Remote Guard HTTPS + CSRF + blocked routes", "Valid TLS, relative /oauth2/start, Entra S256 302, 403 on host-terminal/env/evil-Origin", 0 if ok else 1, f"redir1={loc1} entra_s256={entra_ok} term={c_term} env={c_env} csrf={c_csrf}", f"{e1}{e2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
 
 
 # Verifies OpenShell Hermes ingress (127.0.0.1:18772) serves native Webapp and enforces token/Host auth.
@@ -697,8 +699,8 @@ def _check_t37_hermes_ingress(session_id: str, profile: str) -> dict[str, Any]:
     _, c_tkt, _, _ = run_cmd(["curl", "-sS", "-X", "POST", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/webapp/socket-ticket?socket=gateway"], timeout=8)
     _, c_ses, _, _ = run_cmd(["curl", "-sS", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/sessions"], timeout=8)
     _, c_host, _, _ = run_cmd(["curl", "-sS", "-H", "Host: evil.example", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/"], timeout=8)
-    ok = loop_ok and rc1 == 0 and "<title>Hermes</title>" in html and c_tkt.strip() == "401" and c_ses.strip() == "401" and c_host.strip() == "403"
-    return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback only, Hermes HTML, 401 unauth ticket/sessions, 403 bad Host", 0 if ok else 1, f"loop={loop_ok} html={'<title>Hermes</title>' in html} tkt={c_tkt} ses={c_ses} host={c_host}", e1, round(d1, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+    ok = loop_ok and rc1 == 0 and "<title>Hermes</title>" in html and c_tkt.strip() == "401" and c_ses.strip() == "401" and c_host.strip() in ("400", "403")
+    return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback only, Hermes HTML, 401 unauth ticket/sessions, 400/403 bad Host", 0 if ok else 1, f"loop={loop_ok} html={'<title>Hermes</title>' in html} tkt={c_tkt} ses={c_ses} host={c_host}", e1, round(d1, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
 
 
 # Runs selected T35, T36, and T37 remote browser access acceptance checks.

@@ -76,21 +76,32 @@ Not before the envelope passes its tests. See the [build order](../../architectu
 
 ### Persistent Tailscale Serve & Guard Cutover (ADR 0018)
 
-1. In Microsoft Entra ID (your app registration → **Authentication → Web → Redirect URIs**), add:
-   `https://<host>.ts.net/oauth2/callback` (using your Mac's private Tailscale MagicDNS hostname).
-2. Install and start all 7 four-account LaunchDaemons (includes `com.secureagenthost.hermes-ingress` on `127.0.0.1:18772` and hardened `agentguard` Nginx on `127.0.0.1:9444` / `9443`):
+1. **Microsoft Entra ID:** In your app registration (**Authentication → Web → Redirect URIs**), add:
+   `https://<host>.ts.net/oauth2/callback` (using your host's private Tailscale MagicDNS hostname). Keep Tailscale on a **separate identity provider/account** from Entra so a single account compromise cannot defeat both locks.
+2. **Tailscale Admin Console (one-time per tailnet):**
+   - Sign in at `https://login.tailscale.com/admin/dns` with your Tailscale account (or follow the link printed by `tailscale serve` on first run).
+   - Enable **HTTPS certificates** for private Tailscale Serve.
+   - **IMPORTANT:** Tailscale's setup screen pre-checks **Tailscale Funnel (optional)** by default — **uncheck Tailscale Funnel** before clicking **Enable HTTPS** so nothing is ever published to the public internet.
+3. **Install and start all 7 four-account LaunchDaemons** (includes `com.secureagenthost.hermes-ingress` on `127.0.0.1:18772` and hardened `agentguard` Nginx on `127.0.0.1:9444` / `9443` with `absolute_redirect off` so redirects never leak internal loopback ports):
    ```bash
    sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
    sudo python3 scripts/install_four_account_daemons.py stop
    sudo python3 scripts/install_four_account_daemons.py start
    sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
    ```
-3. Persist private Tailscale Serve (valid browser-trusted Let's Encrypt HTTPS on port `443`, Funnel strictly **OFF**, never `https+insecure://`):
+4. **Persist private Tailscale Serve** (valid browser-trusted Let's Encrypt HTTPS on port `443`, Funnel strictly **OFF**, never `https+insecure://`):
    ```bash
    tailscale serve --bg http://127.0.0.1:9444
    tailscale serve status
    ```
-4. Revoke all active browser sessions immediately at any time (rotates `agentguard` `cookie.secret` and restarts `guard-oauth2`):
+   Confirm `tailscale serve status` prints `(tailnet only)` and `|-- / proxy http://127.0.0.1:9444` (never `Funnel on`). The first HTTPS request after enabling certificates may take ~10–15 seconds while Let's Encrypt provisions the certificate.
+5. **Verify automated acceptance gates (`T32`, `T34`–`T37`):**
+   ```bash
+   python3 scripts/install_four_account_daemons.py status
+   python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-silicon-dev \
+     --expected-sha256 "<APPROVED_SHA256>" --test T32 --test T34 --test T35 --test T36 --test T37
+   ```
+6. **Revoke all active browser sessions immediately** at any time (rotates `agentguard` `cookie.secret` and restarts `guard-oauth2`):
    ```bash
    sudo python3 scripts/install_four_account_daemons.py revoke-sessions
    ```

@@ -293,6 +293,8 @@ def build_guard_nginx_conf(
         "http {\n"
         f'  access_log "{folder}/nginx-access.log";\n'
         "  server_tokens off;\n"
+        "  absolute_redirect off;\n"
+        "  port_in_redirect off;\n"
         f'  client_body_temp_path "{folder}/t1"; proxy_temp_path "{folder}/t2"; '
         f'fastcgi_temp_path "{folder}/t3"; uwsgi_temp_path "{folder}/t4"; scgi_temp_path "{folder}/t5";\n'
         f'  ssl_certificate "{folder}/tls.crt";\n'
