@@ -126,13 +126,31 @@ def agenthost_env() -> dict[str, str]:
 def build_hardened_image(image_ref: str) -> None:
     """Build localhost/hermes-agent:v1.1.1-hardened inside agenthost's Podman VM.
 
+    Uses podman export/import inside the VM to strip inherited anonymous VOLUME
+    metadata in ~15 seconds without hanging on special files, then adds non-root
+    UID/GID 1000:1000 workspace dirs and prunes the intermediate flat image.
+
     Args:
         image_ref: Pinned upstream Hermes image reference with @sha256 digest.
     """
+    env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
+    pm = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman", "--connection", "hermes-test"]
+    flat_tag = "localhost/hermes-agent:v1.1.1-flat"
+    ctr_name = "hermes-flatten-tmp"
+    subprocess.run([*pm, "rm", "-f", ctr_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    print("Flattening pinned Hermes image via podman export/import to strip inherited VOLUME metadata (~15s)...")
+    subprocess.run([*pm, "create", "--name", ctr_name, image_ref, "true"], check=True)
+    try:
+        exp = subprocess.Popen([*pm, "export", ctr_name], stdout=subprocess.PIPE)
+        imp = subprocess.run([*pm, "import", "-", flat_tag], stdin=exp.stdout, check=True)
+        if exp.stdout:
+            exp.stdout.close()
+        if exp.wait() != 0 or imp.returncode != 0:
+            raise RuntimeError("podman export/import failed")
+    finally:
+        subprocess.run([*pm, "rm", "-f", ctr_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     cfile = (
-        f"FROM {image_ref} AS upstream\n"
-        "FROM scratch\n"
-        "COPY --from=upstream / /\n"
+        f"FROM {flat_tag}\n"
         "RUN mkdir -p /sandbox/work /sandbox/hermes-data /home/hermes /tmp/hermes-runtime "
         "&& chown -R 1000:1000 /sandbox /home/hermes /tmp/hermes-runtime\n"
         'ENV PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" '
@@ -146,13 +164,8 @@ def build_hardened_image(image_ref: str) -> None:
         cf_path = Path(tmp) / "Containerfile"
         cf_path.write_text(cfile, encoding="utf-8")
         os.chmod(cf_path, 0o644)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-        env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
-        cmd = [
-            "/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args,
-            "/opt/homebrew/bin/podman", "--connection", "hermes-test",
-            "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(cf_path), tmp,
-        ]
-        subprocess.run(cmd, check=True)
+        subprocess.run([*pm, "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(cf_path), tmp], check=True)
+    subprocess.run([*pm, "rmi", "-f", flat_tag], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 # Creates or reuses hermes-dev via live openshelld and writes ssh-config-dev for the owner.
