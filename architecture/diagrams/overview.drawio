@@ -308,13 +308,13 @@
         <mxCell id="b-signin" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="588" y="189" width="26" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="SITE" value="&lt;b&gt;Allowed sites&lt;/b&gt;&lt;br/&gt;approved by the owner" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="SITE" value="&lt;b&gt;Allowed sites&lt;/b&gt;&lt;br/&gt;Parallel keyless search &amp;amp;&lt;br/&gt;approved HTTPS fetch" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="830" y="198" width="230" height="82" as="geometry"/>
         </mxCell>
         <mxCell id="BAD" value="&lt;b&gt;All other sites,&lt;br/&gt;and the home router&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="1115" y="198" width="270" height="82" as="geometry"/>
         </mxCell>
-        <mxCell id="NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door: opens&lt;br/&gt;only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door (agentguard):&lt;br/&gt;opens only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="60" y="460" width="211" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="b-nginx" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
@@ -326,7 +326,7 @@
         <mxCell id="b-oauth" value="C" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="573" y="451" width="26" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, own account" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, agenthost" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="640" y="460" width="177" height="200" as="geometry"/>
         </mxCell>
         <mxCell id="b-gate" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
@@ -344,7 +344,7 @@
         <mxCell id="b-keys" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="1523" y="451" width="26" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="CHECK" value="&lt;b&gt;Request checker&lt;/b&gt;&lt;br/&gt;refuses the unknown,&lt;br/&gt;adds the real key" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="CHECK" value="&lt;b&gt;Request checker &amp;amp; web&lt;/b&gt;&lt;br/&gt;adds key; Parallel search&lt;br/&gt;&amp;amp; fetch (agentrelay)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="1345" y="570" width="195" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="b-check" value="B" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
@@ -377,7 +377,7 @@
         <mxCell id="WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
         </mxCell>
-        <mxCell id="MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) or llama-server,&lt;br/&gt;authenticated inside this host" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
+        <mxCell id="MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) or llama-server,&lt;br/&gt;authenticated (agentmodel)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dbe9f9;strokeColor=#6a8fb8;strokeWidth=1;fontColor=#222222;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
           <mxGeometry x="1010" y="1030" width="192" height="102" as="geometry"/>
         </mxCell>
         <mxCell id="b-model" value="A" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2d3d;strokeColor=#ffffff;strokeWidth=2;fontColor=#ffffff;fontStyle=1;fontSize=14;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-design">
@@ -486,13 +486,13 @@
         <mxCell id="ov-SIGNIN" value="&lt;b&gt;Microsoft Entra&lt;/b&gt;&lt;br/&gt;sign-in: proves who&lt;br/&gt;I am and my role" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="375" y="198" width="230" height="82" as="geometry"/>
         </mxCell>
-        <mxCell id="ov-NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door: opens&lt;br/&gt;only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+        <mxCell id="ov-NGINX" value="&lt;b&gt;Nginx&lt;/b&gt;&lt;br/&gt;front door (agentguard):&lt;br/&gt;opens only on a yes" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="60" y="460" width="211" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="ov-OAUTH" value="&lt;b&gt;oauth2-proxy&lt;/b&gt;&lt;br/&gt;sign-in checker: is it&lt;br/&gt;the owner role?" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="384" y="460" width="206" height="92" as="geometry"/>
         </mxCell>
-        <mxCell id="ov-GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, own account" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+        <mxCell id="ov-GATE" value="&lt;b&gt;openshelld&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:14px'&gt;(OpenShell)&lt;/span&gt;&lt;br/&gt;Gateway + Runtime&lt;br/&gt;manages sandboxes,&lt;br/&gt;rules and lifecycle.&lt;br/&gt;Schema v2, agenthost" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="640" y="460" width="177" height="200" as="geometry"/>
         </mxCell>
         <mxCell id="ov-RULES" value="&lt;b&gt;OpenShell supervisor&lt;/b&gt;&lt;br/&gt;&lt;b&gt;(policy enforcement)&lt;/b&gt;&lt;br/&gt;Checks every request the&lt;br/&gt;sandbox makes: where to,&lt;br/&gt;what for, and whether to&lt;br/&gt;allow it. Adds a pass, logs&lt;br/&gt;it, and passes it on" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
@@ -501,7 +501,7 @@
         <mxCell id="ov-KEYS" value="&lt;b&gt;Key store&lt;/b&gt;&lt;br/&gt;kept by the gateway,&lt;br/&gt;never in the VM" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="1345" y="460" width="195" height="92" as="geometry"/>
         </mxCell>
-        <mxCell id="ov-CHECK" value="&lt;b&gt;Request checker&lt;/b&gt;&lt;br/&gt;refuses the unknown,&lt;br/&gt;adds the real key" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+        <mxCell id="ov-CHECK" value="&lt;b&gt;Request checker &amp;amp; web&lt;/b&gt;&lt;br/&gt;adds key; Parallel search&lt;br/&gt;&amp;amp; fetch (agentrelay)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="1345" y="570" width="195" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="ov-VM" value="&lt;b&gt;Dedicated Podman Linux VM&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:12px'&gt;(rehearsal: 0.1.12 VM passed; 0014 trial pending)&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;verticalAlign=top;spacingTop=4;fontSize=15;" vertex="1" parent="layer-progress">
@@ -516,7 +516,7 @@
         <mxCell id="ov-WORK" value="&lt;b&gt;Work in and out&lt;/b&gt;&lt;br/&gt;sends a clean copy,&lt;br/&gt;checks what returns" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="770" y="1030" width="220" height="102" as="geometry"/>
         </mxCell>
-        <mxCell id="ov-MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) / llama-server,&lt;br/&gt;authenticated inside host" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=16;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
+        <mxCell id="ov-MODEL" value="&lt;b&gt;Local model&lt;/b&gt;&lt;br/&gt;Splash (M3+) / llama-server,&lt;br/&gt;authenticated (agentmodel)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2e9e4f;strokeColor=#1b6b33;strokeWidth=2;fontColor=#ffffff;fontSize=15;fontFamily=Trebuchet MS, Verdana, Arial, sans-serif;" vertex="1" parent="layer-progress">
           <mxGeometry x="1010" y="1030" width="192" height="102" as="geometry"/>
         </mxCell>
       </root>

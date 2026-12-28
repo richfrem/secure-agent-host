@@ -145,8 +145,9 @@
   <g class="area"><circle cx="601" cy="202" r="13"/><text x="601" y="208">C</text></g>
   <g id="SITE" class="box">
     <rect x="830" y="198" width="230" height="82" rx="4"/>
-    <text class="name" x="945" y="235">Allowed sites</text>
-    <text x="945" y="259">approved by the owner</text>
+    <text class="name" x="945" y="224">Allowed sites</text>
+    <text class="small" x="945" y="246">Parallel keyless search &amp;</text>
+    <text class="small" x="945" y="266">approved HTTPS fetch</text>
   </g>
   <g id="BAD" class="box">
     <rect x="1115" y="198" width="270" height="82" rx="4"/>
@@ -156,15 +157,15 @@
   <g id="NGINX" class="box">
     <rect x="60" y="460" width="211" height="92" rx="4"/>
     <text class="name" x="165.5" y="491">Nginx</text>
-    <text x="165.5" y="515">front door: opens</text>
-    <text x="165.5" y="537">only on a yes</text>
+    <text class="small" x="165.5" y="515">front door (agentguard):</text>
+    <text class="small" x="165.5" y="537">opens only on a yes</text>
   </g>
   <g class="area"><circle cx="267" cy="464" r="13"/><text x="267" y="470">C</text></g>
   <g id="OAUTH" class="box">
     <rect x="384" y="460" width="206" height="92" rx="4"/>
     <text class="name" x="487" y="491">oauth2-proxy</text>
-    <text x="487" y="515">sign-in checker: is it</text>
-    <text x="487" y="537">the owner role?</text>
+    <text class="small" x="487" y="515">sign-in (agentguard):</text>
+    <text class="small" x="487" y="537">is it the owner role?</text>
   </g>
   <g class="area"><circle cx="586" cy="464" r="13"/><text x="586" y="470">C</text></g>
   <g id="GATE" class="box">
@@ -174,8 +175,8 @@
     <text class="small" x="728.5" y="551">Gateway + Runtime</text>
     <text class="small" x="728.5" y="573">manages sandboxes,</text>
     <text class="small" x="728.5" y="595">rules and lifecycle.</text>
-    <text class="small" x="728.5" y="617">Schema v2, own</text>
-    <text class="small" x="728.5" y="639">host account</text>
+    <text class="small" x="728.5" y="617">Schema v2, agenthost</text>
+    <text class="small" x="728.5" y="639">non-admin account</text>
   </g>
   <g class="area"><circle cx="813" cy="464" r="13"/><text x="813" y="470">B</text></g>
   <g id="RULES" class="box">
@@ -198,9 +199,9 @@
   <g class="area"><circle cx="1536" cy="464" r="13"/><text x="1536" y="470">B</text></g>
   <g id="CHECK" class="box">
     <rect x="1345" y="570" width="195" height="92" rx="4"/>
-    <text class="name" x="1442.5" y="601">Request checker</text>
-    <text x="1442.5" y="625">refuses the unknown,</text>
-    <text x="1442.5" y="647">adds the real key</text>
+    <text class="name" x="1442.5" y="598" style="font-size:15.5px">Request checker &amp; web</text>
+    <text class="small" x="1442.5" y="620">adds key; Parallel search</text>
+    <text class="small" x="1442.5" y="642">&amp; fetch (agentrelay)</text>
   </g>
   <g class="area"><circle cx="1536" cy="574" r="13"/><text x="1536" y="580">B</text></g>
   <!-- The agent sits inside the VM box. Keep it a separate group, so each gets its own colour -->
@@ -241,9 +242,9 @@
   </g>
   <g id="MODEL" class="box">
     <rect x="1010" y="1030" width="192" height="102" rx="4"/>
-    <text class="name" x="1106" y="1066">Local model</text>
-    <text x="1106" y="1090">Splash (M3+) or llama-server,</text>
-    <text x="1106" y="1112">authenticated inside this host</text>
+    <text class="name" x="1106" y="1062">Local model</text>
+    <text class="small" x="1106" y="1086">Splash (M3+) or llama-server</text>
+    <text class="small" x="1106" y="1108">authenticated (agentmodel)</text>
   </g>
   <g class="area"><circle cx="1198" cy="1034" r="13"/><text x="1198" y="1040">A</text></g>
   <g id="REST" class="box">
