@@ -15,11 +15,11 @@ Any AI agent can be tricked by what it reads. So this project doesn't try to fin
 
 **The envelope** is everything wrapped around the agent to contain it: its own VM, one guarded way out, keys kept outside, and my review of its work. The envelope is what this project builds. The agent inside can be swapped.
 
-**Status**: the main design is written, with [open questions](implementation/status.md) on remote access and the model request path. The parts are being [rehearsed on a Mac](implementation/rehearsal/rehearsal_guide.md) with made-up data. The real host isn't built.
+**Status**: working on a development Mac, with a small local model. Not ready for real keys or sensitive work, because the sandbox there isn't the MicroVM the design calls for. [What is open](docs/planning/status.md) · [what was rehearsed](docs/testing/rehearsal_guide.md).
 
 ![The whole design](architecture/diagrams/overview.png)
 
-This is the design, explained in [ARCHITECTURE.md](ARCHITECTURE.md). What has been tested is in the [progress picture](implementation/rehearsal/progress.png).
+This is the design, explained in [ARCHITECTURE.md](ARCHITECTURE.md). What has been tested is in the [progress picture](docs/results/rehearsal/progress.png).
 
 ### The whole trip, from sign-in to result
 
@@ -59,13 +59,13 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 
 | Stage | Goal |
 | :--- | :--- |
-| 0 | [Discover, then harden](implementation/guides/discovery_and_hardening.md) the host and home network |
+| 0 | [Discover, then harden](docs/guides/discovery_and_hardening.md) the host and home network |
 | 1 | Prove the envelope, with no agent and no real keys |
 | 2 | Run the first agent, only while at the host |
 | Remote access | Reach it from my phone, with everyone else blocked |
 | Add-ons | Only what is needed: web reading, memory, a cloud model or other agents |
 
-**Now** ([status board](implementation/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) and the [plan](implementation/plan.md).
+**Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
 
 ## Where things are
 
@@ -74,18 +74,19 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The whole design on one page. Start here |
 | [architecture/](architecture/README.md) | Why, what and how: intent, vision, threats, design, technology and diagrams |
 | [Two-computer variant](architecture/variants/two-computers/README.md) | Optional idea to compare: the agent on one computer, my files and the local model on another |
-| [status.md](implementation/status.md) | What is in progress, waiting, to do and done |
-| [OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md](docs/testing/OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md) | Historical owner-verified security acceptance report for the `mac-apple-silicon-dev` Podman trial |
-| [INDEPENDENT-TESTING-GUIDEBOOK.md](docs/testing/INDEPENDENT-TESTING-GUIDEBOOK.md) | Reusable, owner-operated independent testing guidebook, daily two-terminal startup workflow, and blank acceptance checklist |
+| [docs/](docs/README.md) | Guides, testing, results and planning, listed by what you want to do |
+| [status.md](docs/planning/status.md) | What is in progress, waiting, to do and done |
+| [owner_verified_acceptance_2026-12-27.md](docs/results/owner_verified_acceptance_2026-12-27.md) | Historical owner-verified security acceptance report for the `mac-apple-silicon-dev` Podman trial |
+| [independent_testing_guidebook.md](docs/testing/independent_testing_guidebook.md) | Reusable, owner-operated independent testing guidebook, daily two-terminal startup workflow, and blank acceptance checklist |
 | `scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
-| [plan.md](implementation/plan.md) | Build steps and tests |
-| [rehearsal_guide.md](implementation/rehearsal/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
-| [local_model.md](implementation/guides/local_model.md) | What a local model server must do before the agent may use it |
-| [discovery_and_hardening.md](implementation/guides/discovery_and_hardening.md) | How to check the Macs and routers, then fix them |
-| [persistence_and_migration.md](implementation/guides/persistence_and_migration.md) | What Hermes keeps, backups, restoring, and moving to another Mac |
-| [remote_access.md](implementation/guides/remote_access.md) | Connecting from outside, and home router settings |
-| [operational_policy_matrix.md](implementation/operations/operational_policy_matrix.md) | What the agent may do |
-| [operational_workflows.md](implementation/operations/operational_workflows.md) | Daily use and emergency stop |
+| [plan.md](docs/planning/plan.md) | Build steps and tests |
+| [rehearsal_guide.md](docs/testing/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
+| [local_model.md](docs/guides/local_model.md) | What a local model server must do before the agent may use it |
+| [discovery_and_hardening.md](docs/guides/discovery_and_hardening.md) | How to check the Macs and routers, then fix them |
+| [persistence_and_migration.md](docs/guides/persistence_and_migration.md) | What Hermes keeps, backups, restoring, and moving to another Mac |
+| [remote_access.md](docs/guides/remote_access.md) | Connecting from outside, and home router settings |
+| [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) | What the agent may do |
+| [operational_workflows.md](docs/guides/operational_workflows.md) | Daily use and emergency stop |
 | [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-secure-agent-environments`, which guides the whole process. Its practice run and the Mac audit are in use. The rest are drafts or stubs |
 | `scripts/`, `tests/` | The stop script, the request checker with its relay, the script that starts the model, the commit checks, and their tests |
 

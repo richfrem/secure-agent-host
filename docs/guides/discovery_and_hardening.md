@@ -2,7 +2,7 @@
 
 **Status**: In progress · **Date**: 2026-12-23
 
-Stage 0 of the [plan](../plan.md) has two steps. **First find out what is really there, then fix it.** Repeat discovery after fixing, because a fix only counts once the check passes.
+Stage 0 of the [plan](../planning/plan.md) has two steps. **First find out what is really there, then fix it.** Repeat discovery after fixing, because a fix only counts once the check passes.
 
 | Covers | Discovery | Hardening guide |
 | :--- | :--- | :--- |

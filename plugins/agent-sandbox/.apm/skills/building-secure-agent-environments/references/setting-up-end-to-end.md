@@ -91,7 +91,7 @@ A new Mac is protected first, so this order differs a little from the list in `p
    bash plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh
    ```
 5. Fix one `TO DO` at a time with the `hardening-mac-hosts` skill, then run it again. The reasons are in [host hardening](../../../../../../architecture/host_hardening.md).
-6. Check the home routers: [part 1 of remote access](../../../../../../implementation/guides/remote_access.md#part-1-routers-do-this-now). Open no ports.
+6. Check the home routers: [part 1 of remote access](../../../../../../docs/guides/remote_access.md#part-1-routers-do-this-now). Open no ports.
 7. Make a backup, and restore one file from it as a test.
 
 **Go on when:** no `TO DO` is left unexplained, and the test file came back. The owner confirms `harden` only after stage 4.
@@ -112,7 +112,7 @@ A new Mac is protected first, so this order differs a little from the list in `p
    | The Hermes test in a container | Podman |
 
 3. If the owner will commit changes from this Mac, turn on the commit checks: "Checks before each commit" in the project's `AGENTS.md`.
-4. For the owner's own local model, follow the owner's own notes. The rules it must meet are in [local model](../../../../../../implementation/guides/local_model.md).
+4. For the owner's own local model, follow the owner's own notes. The rules it must meet are in [local model](../../../../../../docs/guides/local_model.md).
 
 **Go on when:** the choices are made, and `trial_vm.py ready` shows no `BLOCKED` line. The owner then records it:
 
@@ -157,12 +157,12 @@ python3 $S/scripts/regression.py
 **Go on when:** every step has passed. `phases.py` refuses to record it while even one hasn't, `hermesvm` included. Stage 4 doesn't need to wait for this, but stage 5 does.
 
 ```bash
-python3 $S/scripts/phases.py confirm practice --folder implementation/rehearsal
+python3 $S/scripts/phases.py confirm practice --folder docs/results/rehearsal
 ```
 
 ### Stage 4: Create the real accounts
 
-Follow [accounts on the real host](../../../../../../implementation/plan.md#accounts-on-the-real-host) in the plan. It has the names, what each runs, and the two commands: one creates them one at a time, the other proves they are kept apart. The owner runs both. They are local Mac accounts, not Entra ones. They haven't been run on a real host yet.
+Follow [accounts on the real host](../../../../../../docs/planning/plan.md#accounts-on-the-real-host) in the plan. It has the names, what each runs, and the two commands: one creates them one at a time, the other proves they are kept apart. The owner runs both. They are local Mac accounts, not Entra ones. They haven't been run on a real host yet.
 
 **Go on when:** none of the four is an administrator, and none can list the owner's home folder or another account's. Then finish Gate 0 in the plan, and `phases.py confirm harden`.
 
@@ -173,16 +173,16 @@ Follow [accounts on the real host](../../../../../../implementation/plan.md#acco
 1. A fixed OpenShell release, 0.1.13 or later, has a driver for this computer. `trial_vm.py ready` prints whether the newest one does. Check its [security reports](https://github.com/ai-openshell/openshell/security/advisories) too.
 2. The setup scripts for the real host have been written and reviewed. The practice scripts must not be used in their place.
 
-If the first isn't true, ask the stage 5 question. When both are, follow [stage 1 of the plan](../../../../../../implementation/plan.md#stage-1-prove-the-envelope), under `agenthost`. There is no agent and no real key yet.
+If the first isn't true, ask the stage 5 question. When both are, follow [stage 1 of the plan](../../../../../../docs/planning/plan.md#stage-1-prove-the-envelope), under `agenthost`. There is no agent and no real key yet.
 
 **Go on when:** every Gate 1 test has passed. Then `phases.py confirm build` and `phases.py confirm test`. It refuses `build` for as long as that phase is marked not built.
 
 ### Stage 6: Add the agent
 
-Follow [stage 2 of the plan](../../../../../../implementation/plan.md#stage-2-first-agent). In short:
+Follow [stage 2 of the plan](../../../../../../docs/planning/plan.md#stage-2-first-agent). In short:
 
 1. Build the agent's image and load it: [installing the agent](installing-the-agent.md).
-2. Start the request checker under `agentrelay` and the model under `agentmodel`, with one command: [start it](../../../../../../implementation/guides/local_model.md#start-it).
+2. Start the request checker under `agentrelay` and the model under `agentmodel`, with one command: [start it](../../../../../../docs/guides/local_model.md#start-it).
 3. Pass Gate 2 with a made-up key, and only then with the real one.
 4. Give the agent a made-up project, then a public one, with the `transferring-agent-work` skill.
 
@@ -190,7 +190,7 @@ Follow [stage 2 of the plan](../../../../../../implementation/plan.md#stage-2-fi
 
 ### Stage 7: Reach it from outside
 
-The tunnel, sign-in and Guard are tested separately in stage 3. **Joining them to the agent isn't built.** The plan is in [remote access](../../../../../../implementation/guides/remote_access.md).
+The tunnel, sign-in and Guard are tested separately in stage 3. **Joining them to the agent isn't built.** The plan is in [remote access](../../../../../../docs/guides/remote_access.md).
 
 **Go on when:** the owner gets in from their phone, and everyone else is refused. Then `phases.py confirm remote`.
 

@@ -34,7 +34,7 @@ My own routers, network layout, checklists and results are in the local project 
 
 ## Part 2: Remote access (after stage 2 of the plan)
 
-**Rehearsed so far:** Tailscale let my phone reach one port and no other. The Guard let in only the owner's role, with a made-up sign-in service. The Guard let in my real Entra account and refused my administrator account, which has no role. MFA works by approving on a phone, but free Entra didn't ask for it at the Guard. **Not yet:** MFA at every sign-in, a passkey, or the three joined together. See the [rehearsal guide](../rehearsal/rehearsal_guide.md).
+**Rehearsed so far:** Tailscale let my phone reach one port and no other. The Guard let in only the owner's role, with a made-up sign-in service. The Guard let in my real Entra account and refused my administrator account, which has no role. MFA works by approving on a phone, but free Entra didn't ask for it at the Guard. **Not yet:** MFA at every sign-in, a passkey, or the three joined together. See the [rehearsal guide](../testing/rehearsal_guide.md).
 
 Not before the envelope passes its tests. See the [build order](../../architecture/design.md#3-build-order).
 

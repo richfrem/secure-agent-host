@@ -1,6 +1,6 @@
 # Architecture on One Page
 
-**This is the design, not what is built.** What has been tested so far is in the [progress picture](implementation/rehearsal/progress.png). If this page disagrees with a file in [architecture/](architecture/README.md), that file wins.
+**This is the design, not what is built.** What has been tested so far is in the [progress picture](docs/results/rehearsal/progress.png). If this page disagrees with a file in [architecture/](architecture/README.md), that file wins.
 
 ![The whole design](architecture/diagrams/overview.png)
 

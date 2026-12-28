@@ -1,4 +1,4 @@
-# The agent, pinned to one exact release: version and fingerprint. Rehearsed in a sealed container and the OpenShell practice VM; the real build is in implementation/plan.md, stage 2.
+# The agent, pinned to one exact release: version and fingerprint. Rehearsed in a sealed container and the OpenShell practice VM; the real build is in docs/planning/plan.md, stage 2.
 # Podman builds the image from this file, and OpenShell runs it in its own VM. Docker isn't used.
 # Dependabot (.github/dependabot.yml) opens a pull request when Hermes publishes a newer release. It never updates by itself.
 # Before merging one, follow "Updating the agent" in the building-secure-agent-environments skill, references/looking-after.md.

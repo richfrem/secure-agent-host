@@ -17,9 +17,9 @@ Purpose:
     It records the result in progress.json and recolours the steps in progress.svg to match.
 
 Usage Examples:
-    python3 scripts/progress.py show --folder "../../../../../implementation/rehearsal"
-    python3 scripts/progress.py guide --folder "../../../../../implementation/rehearsal"
-    python3 scripts/progress.py test STEP --folder "../../../../../implementation/rehearsal"
+    python3 scripts/progress.py show --folder "../../../../../docs/results/rehearsal"
+    python3 scripts/progress.py guide --folder "../../../../../docs/results/rehearsal"
+    python3 scripts/progress.py test STEP --folder "../../../../../docs/results/rehearsal"
 
 Key Input Dependencies:
     - assets/stages.json, the steps, their tests, what each one needs, and the diagram boxes it colours
@@ -105,7 +105,8 @@ def find_folder(given: Optional[Path]) -> Path:
         if not given.is_dir():
             sys.exit(f"Stop: there is no folder {given}")
         return given.resolve()
-    found = [p.parent.resolve() for p in [*Path().glob("progress.json"), *Path().glob("*/progress.json"), *Path().glob("*/rehearsal/progress.json")]]
+    found = [p.parent.resolve() for p in [*Path().glob("progress.json"), *Path().glob("*/progress.json"), *Path().glob("*/rehearsal/progress.json"),
+                                              *Path().glob("docs/results/rehearsal/progress.json")]]
     if len(found) != 1:
         sys.exit("Stop: run this from the project's folder, or say where the results are with --folder.")
     return found[0]

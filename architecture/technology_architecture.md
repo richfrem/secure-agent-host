@@ -158,7 +158,7 @@ Rows for the VM, supervisor and gateway follow OpenShell's [architecture page fo
 | | VM to home network or other Mac services | None | Blocked and logged |
 | | DNS from a VM | Through the supervisor | Approved names only |
 
-The private network works through one or more home routers without opening a port. Incoming IPv6 must be blocked separately, because devices can have public IPv6 addresses. See [remote access](../implementation/guides/remote_access.md).
+The private network works through one or more home routers without opening a port. Incoming IPv6 must be blocked separately, because devices can have public IPv6 addresses. See [remote access](../docs/guides/remote_access.md).
 
 **Two limits to know**
 - The allowlist covers the VMs, not the Mac. My own apps still use the network normally, so the Mac needs its [own hardening](host_hardening.md).
@@ -170,7 +170,7 @@ Estimates, to be measured in the spike. Add up the parts you plan to run.
 
 | Item | Memory |
 | :--- | :--- |
-| Each VM: agent, then chat, Scout and Exec if used | Up to the limit in the [plan](../implementation/plan.md), 4 GB to start. Lower it once measured |
+| Each VM: agent, then chat, Scout and Exec if used | Up to the limit in the [plan](../docs/planning/plan.md), 4 GB to start. Lower it once measured |
 | Local model | Its own size plus working space. This is usually the largest item |
 | Operating system, control services and apps | The rest. Leave enough that nothing swaps |
 
@@ -191,6 +191,6 @@ The roles, data zones, flows, threats and tests stay the same. These parts chang
 
 - **Linux** is the closest match, because the VM boundary works the same way. OpenShell's support matrix covers Debian and Ubuntu.
 - **Windows** needs its own isolation decision first. Don't assume the VM claims in these documents hold there.
-- Only the Mac has been rehearsed, one part at a time, with made-up data. Every [gate test](../implementation/plan.md) must pass on the platform actually used.
+- Only the Mac has been rehearsed, one part at a time, with made-up data. Every [gate test](../docs/planning/plan.md) must pass on the platform actually used.
 
 Source, read 2026-12-24: OpenShell's [support matrix](https://docs.nvidia.com/openshell/latest/about/support-matrix) and [runtimes](https://docs.nvidia.com/openshell/latest/how-it-works/sandboxes/runtimes).

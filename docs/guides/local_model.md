@@ -22,7 +22,7 @@ The reasons are in [host hardening](../../architecture/host_hardening.md) and [d
 
 ## Start it
 
-For the real host only, after its [four accounts](../plan.md#accounts-on-the-real-host) exist. Run these in the project's folder, from the administrator's account.
+For the real host only, after its [four accounts](../planning/plan.md#accounts-on-the-real-host) exist. Run these in the project's folder, from the administrator's account.
 
 1. Put the model's files in a folder of their own, such as `/Users/Shared/agent-model/NAME`. Add a `SHA256SUMS` file listing every file, with the checksums from the publisher's page.
 2. Run the deterministic preflight check for your explicitly chosen profile (`mac-m3plus-splash` or `mac-apple-silicon-dev`):

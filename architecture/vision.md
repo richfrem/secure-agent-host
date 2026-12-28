@@ -67,7 +67,7 @@ Constant approval prompts would be a security failure as well as an annoyance, b
 8. **One person can operate it.** If I can't understand and maintain it alone, it will end up misconfigured.
 9. **Attack decides release.** A successful Red Agent breach blocks use.
 10. **The host is hardened first**, and stays protected even if no agent runs on it.
-11. **Remote access is for me alone.** It needs both my private network and proof of identity. No ports are open to the internet. See [remote access](../implementation/guides/remote_access.md).
+11. **Remote access is for me alone.** It needs both my private network and proof of identity. No ports are open to the internet. See [remote access](../docs/guides/remote_access.md).
 
 ## 6. What success looks like
 

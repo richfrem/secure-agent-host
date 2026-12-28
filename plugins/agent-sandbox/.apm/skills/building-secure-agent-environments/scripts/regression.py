@@ -6,8 +6,8 @@ Purpose:
     It lists the steps only the owner can do. A step that is skipped, blocked or waiting never counts as a pass.
 
 Usage Examples:
-    python3 scripts/regression.py --folder implementation/rehearsal
-    python3 scripts/regression.py --quick --folder implementation/rehearsal    (unit tests only)
+    python3 scripts/regression.py --folder docs/results/rehearsal
+    python3 scripts/regression.py --quick --folder docs/results/rehearsal    (unit tests only)
 
 Key Input Dependencies:
     - The project that holds --folder. Its tests/ folder and each skill's tests/ folder are found through git
@@ -205,7 +205,7 @@ def unit_version(folder: Path, root: Path) -> str:
     Returns:
         Twelve characters that change when one of those files changes, or "" outside a git project.
     """
-    names = ["*.py", "*.sh", "*.mermaid", "*.svg", "*.json", "agent/Containerfile", ":!implementation/rehearsal/progress.*"] if folder == root else ["."]
+    names = ["*.py", "*.sh", "*.mermaid", "*.svg", "*.json", "agent/Containerfile", ":!docs/results/rehearsal/progress.*"] if folder == root else ["."]
     done = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", *names], cwd=folder, capture_output=True, text=True)
     if done.returncode:
         return ""

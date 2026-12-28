@@ -750,3 +750,32 @@
 {"test": "Skill: transferring-agent-work", "result": "passed", "date": "2026-12-28 08:29", "computer": "2a3b601f250f", "version": "79b50489efe2"}
 {"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 08:29", "computer": "2a3b601f250f", "version": "a4a0e2607b27"}
 {"test": "Full regression", "result": "incomplete", "date": "2026-12-28 08:29", "computer": "2a3b601f250f", "version": "0920c1cfbfec"}
+{"test": "The project", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "9b6f71d6a2db"}
+{"test": "Skill: building-secure-agent-environments", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "d108c04c551f"}
+{"test": "Skill: transferring-agent-work", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "79b50489efe2"}
+{"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "43387fd89200"}
+{"test": "ready", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "5300ed76cc31"}
+{"test": "account", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "5300ed76cc31"}
+{"test": "vm", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "5300ed76cc31"}
+{"test": "model", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "654b91080d60"}
+{"test": "checker", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "773fd223af84"}
+{"test": "jobs", "result": "passed", "date": "2026-12-28 08:34", "computer": "2a3b601f250f", "version": "74ab9ac02c26", "details": {"job 1": "3 of 3 right", "job 2": "3 of 3 right", "job 3": "3 of 3 right"}}
+{"test": "hermesmodel", "result": "passed", "date": "2026-12-28 08:36", "computer": "2a3b601f250f", "version": "5d0455d4775e", "details": {"job 1": "3 of 3 right", "job 2": "3 of 3 right", "job 3": "3 of 3 right"}}
+{"test": "work", "result": "passed", "date": "2026-12-28 08:36", "computer": "2a3b601f250f", "version": "b5417d5d1123"}
+{"test": "guard", "result": "passed", "date": "2026-12-28 08:36", "computer": "2a3b601f250f", "version": "4e83de26f158"}
+{"test": "join1", "result": "passed", "date": "2026-12-28 08:37", "computer": "2a3b601f250f", "version": "9920dfa6156b"}
+{"test": "join2", "result": "passed", "date": "2026-12-28 08:37", "computer": "2a3b601f250f", "version": "321ba877ff64"}
+{"test": "join3", "result": "passed", "date": "2026-12-28 08:38", "computer": "2a3b601f250f", "version": "382abda59ee0"}
+{"test": "join4", "result": "passed", "date": "2026-12-28 08:39", "computer": "2a3b601f250f", "version": "b498ffbf0171"}
+{"test": "join5", "result": "passed", "date": "2026-12-28 08:39", "computer": "2a3b601f250f", "version": "ca7ff94a6fd5"}
+{"test": "together", "result": "passed", "date": "2026-12-28 08:40", "computer": "2a3b601f250f", "version": "e98a1b23a262"}
+{"test": "hermesvm", "result": "passed", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "1569bc6c0dfc", "details": {"vm job 1": "right on try 1", "vm job 2": "right on try 2", "vm job 3": "right on try 1", "vm requests passed": "7", "vm requests refused": "none"}}
+{"test": "The project", "result": "passed", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "9b6f71d6a2db"}
+{"test": "Skill: building-secure-agent-environments", "result": "passed", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "d108c04c551f"}
+{"test": "Skill: transferring-agent-work", "result": "passed", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "79b50489efe2"}
+{"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "43387fd89200"}
+{"test": "Full regression", "result": "incomplete", "date": "2026-12-28 08:44", "computer": "2a3b601f250f", "version": "9b6f71d6a2db"}
+{"test": "The project", "result": "passed", "date": "2026-12-28 08:50", "computer": "2a3b601f250f", "version": "b797af111728"}
+{"test": "Skill: building-secure-agent-environments", "result": "passed", "date": "2026-12-28 08:50", "computer": "2a3b601f250f", "version": "d108c04c551f"}
+{"test": "Skill: transferring-agent-work", "result": "passed", "date": "2026-12-28 08:50", "computer": "2a3b601f250f", "version": "79b50489efe2"}
+{"test": "Skill: hardening-mac-hosts", "result": "passed", "date": "2026-12-28 08:50", "computer": "2a3b601f250f", "version": "43387fd89200"}

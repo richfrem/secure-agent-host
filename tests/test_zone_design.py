@@ -12,7 +12,7 @@ Usage Examples:
 
 Key Input Dependencies:
     - architecture/terminology.json, and the three diagrams in architecture/diagrams/ that draw machines or parts
-    - architecture/diagrams/overview.svg and implementation/rehearsal/progress.svg, the hand-placed pictures
+    - architecture/diagrams/overview.svg and docs/results/rehearsal/progress.svg, the hand-placed pictures
     - Python standard library only: json, re, unittest, pathlib
 
 Key Functions:
@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 DIAGRAMS = ("technology_topology", "network_architecture", "application_components")
-PICTURES = (ROOT / "architecture/diagrams/overview.svg", ROOT / "implementation/rehearsal/progress.svg")
+PICTURES = (ROOT / "architecture/diagrams/overview.svg", ROOT / "docs/results/rehearsal/progress.svg")
 
 
 # Mermaid's invisible links (~~~) only place boxes, so they don't count as joined.
