@@ -72,10 +72,18 @@ webapp:
     - file
     - terminal
     - web
+    - memory
+    - session_search
+    - todo
+    - cronjob
   api_server:
     - file
     - terminal
     - web
+    - memory
+    - session_search
+    - todo
+    - cronjob
 agent:
   disabled_toolsets:
     - desktop_ui
@@ -121,7 +129,7 @@ fi
 nohup env \\
   HOME=/sandbox/hermes-data \\
   HERMES_HOME=/sandbox/hermes-data \\
-  HERMES_TUI_TOOLSETS=file,terminal,web \\
+  HERMES_TUI_TOOLSETS=file,terminal,web,memory,session_search,todo,cronjob \\
   HERMES_DASHBOARD_SESSION_TOKEN=file:/sandbox/hermes-data/webapp-session.key \\
   /opt/hermes/.venv/bin/hermes gateway run > /sandbox/hermes-data/webapp.log 2>&1 </dev/null &
 echo "$!" > /sandbox/hermes-data/webapp.pid
