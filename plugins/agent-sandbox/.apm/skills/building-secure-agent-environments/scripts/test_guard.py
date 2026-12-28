@@ -331,15 +331,15 @@ def nginx_settings(folder: Path, port: int, checker: int, gateway: int, site: st
     own = re.escape(f"https://{host_header}")
     return f"""daemon off;
 worker_processes 1;
-pid {folder}/nginx.pid;
+pid "{folder}/nginx.pid";
 error_log stderr warn;
 events {{ worker_connections 64; }}
 http {{
   access_log off;
   server_tokens off;
-  client_body_temp_path {folder}/t1; proxy_temp_path {folder}/t2; fastcgi_temp_path {folder}/t3; uwsgi_temp_path {folder}/t4; scgi_temp_path {folder}/t5;
-  ssl_certificate {folder}/tls.crt;
-  ssl_certificate_key {folder}/tls.key;
+  client_body_temp_path "{folder}/t1"; proxy_temp_path "{folder}/t2"; fastcgi_temp_path "{folder}/t3"; uwsgi_temp_path "{folder}/t4"; scgi_temp_path "{folder}/t5";
+  ssl_certificate "{folder}/tls.crt";
+  ssl_certificate_key "{folder}/tls.key";
   ssl_protocols TLSv1.3;
   proxy_buffer_size 16k; proxy_buffers 8 16k;
   map "$request_method $http_origin" $other_website {{
