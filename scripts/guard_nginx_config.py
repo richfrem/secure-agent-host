@@ -57,6 +57,8 @@ BLOCKED_PREFIXES = (
     "/api/peer",
     "/api/git",
     "/api/env",
+    "/api/ops",
+    "/api/relay",
 )
 
 
@@ -233,6 +235,10 @@ def _server_block(
         "    }\n"
         "    location / {\n"
         f"{common}"
+        "      sub_filter_types application/javascript text/javascript;\n"
+        "      sub_filter ' crossorigin' ' crossorigin=\"use-credentials\"';\n"
+        "      sub_filter 'r.crossOrigin=``' 'r.crossOrigin=`use-credentials`';\n"
+        "      sub_filter_once off;\n"
         f"      proxy_pass http://127.0.0.1:{ingress_port};\n"
         "    }\n"
         f"{oauth2}"
