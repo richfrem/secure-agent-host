@@ -5,6 +5,7 @@
   sudo python3 scripts/install_four_account_daemons.py install --expected-model-sha256 <SHA>
   sudo python3 scripts/install_four_account_daemons.py start
   sudo python3 scripts/install_four_account_daemons.py stop
+  sudo python3 scripts/install_four_account_daemons.py revoke-sessions
   sudo python3 scripts/install_four_account_daemons.py uninstall
   python3 scripts/install_four_account_daemons.py status
 
@@ -13,44 +14,47 @@ Purpose:
     and self-contained root-owned runtime launchers (/Library/Application Support/secure-agent-host/bin/)
     so each service runs under its designated non-admin ADR 0012 account (agentmodel, agentrelay,
     agentguard, agenthost) automatically on boot with zero passwordless sudo and zero imports from
-    the owner's personal repository. Validates every prerequisite and model SHA-256 before writing
-    any file, writes secrets atomically with O_NOFOLLOW + fchown + fchmod, checks all launchctl
-    exit codes, and verifies accounts, root assets, per-account 0700/0600 permissions, and live PID owners.
+    the owner's personal repository. Includes OpenShell authenticated Hermes ingress
+    (com.secureagenthost.hermes-ingress on 127.0.0.1:18772) fronted by agentguard Nginx + oauth2-proxy.
 
 Usage Examples:
     python3 scripts/install_four_account_daemons.py --dry-run
-    sudo python3 scripts/install_four_account_daemons.py install --expected-model-sha256 <SHA256>
+    sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
+    sudo python3 scripts/install_four_account_daemons.py revoke-sessions
     python3 scripts/install_four_account_daemons.py status
 
 Key Input Dependencies:
     - Four non-admin macOS accounts: agentmodel, agentrelay, agentguard, agenthost
     - Approved host binaries: /opt/homebrew/bin/llama-server, /opt/homebrew/bin/nginx, python3, podman
-    - Source model weights + expected SHA-256, openshelld binary, Entra Guard config, pinned oauth2-proxy archive
-    - Root privileges (sudo) for install, start, stop, and uninstall actions
+    - Source model weights + expected SHA-256, openshelld + openshell binaries, Entra Guard config, pinned oauth2-proxy
+    - scripts/guard_nginx_config.py and scripts/verify_inference_runtime.py
+    - Root privileges (sudo) for install, start, stop, revoke-sessions, and uninstall actions
 
 Output:
     Creates root:wheel 0644 plists in /Library/LaunchDaemons/, root:staff 0750 immutable code in
     /Library/Application Support/secure-agent-host/bin/, and per-account 0700 state/secret dirs.
 
 Key Functions:
-    service_specs() - Return the authoritative ADR 0012 six-daemon specification table.
+    service_specs() - Return the authoritative ADR 0012 seven-daemon specification table.
     build_plist() - Build one launchd plist dictionary for a single service.
     validate_prerequisites() - Fail-closed upfront check of all accounts, binaries, Guard assets, and model hash.
     _check_guard_prereqs() - Check Entra Guard config and pinned oauth2-proxy archive.
     atomic_write_file() - Write a file atomically with O_NOFOLLOW, fchown, fchmod, and os.replace.
     _ensure_dir() - Create a directory with strict owner and POSIX permissions.
-    _write_guard_assets() - Provision pinned oauth2-proxy, cookie.secret, TLS keys, and nginx.conf for agentguard.
+    _write_guard_assets() - Provision pinned oauth2-proxy, cookie.secret, TLS keys, token conf, and nginx.conf.
     _write_launchers() - Write self-contained root:staff launchers with zero personal-repo imports.
     _load_or_create_key() - Reuse an existing scoped secret unless rotation is requested.
+    _provision_agenthost_client() - Provision agenthost's isolated OpenShell CLI mTLS config.
     _provision_account_dirs() - Create 0700 per-account state directories, validated model, and scoped 0600 secrets.
     install_daemons() - Validate prerequisites, install immutable bin/, per-account assets, and LaunchDaemons.
     _run_launchctl_one() - Run launchctl bootstrap or bootout for one daemon and return optional error.
-    _wait_for_daemons_ready() - Poll until all six LaunchDaemons are listening under their ADR 0012 accounts.
+    _wait_for_daemons_ready() - Poll until all seven LaunchDaemons are listening under their ADR 0012 accounts.
+    revoke_guard_sessions() - Rotate agentguard cookie.secret and restart guard-oauth2 to end all sessions.
     control_daemons() - Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
     _verify_paths_and_perms() - Audit root-owned bin/, LaunchDaemons, and per-account 0700 state dirs.
     _find_live_service_owner() - Discover PID and OS user for a service via lsof or ps+TCP probe.
     verify_account_isolation() - Audit accounts, permissions, root assets, and live per-account PID ownership.
-    main() - Parse CLI action and execute dry-run, status, install, start, stop, or uninstall.
+    main() - Parse CLI action and execute dry-run, status, install, start, stop, revoke-sessions, or uninstall.
 """
 from __future__ import annotations
 
@@ -82,6 +86,7 @@ ACCOUNTS = ("agentmodel", "agentrelay", "agentguard", "agenthost")
 DEFAULT_MODEL_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
 
 sys.path.insert(0, str(SCRIPTS))
+import guard_nginx_config as gnc  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
 
@@ -141,6 +146,12 @@ def service_specs(python_bin: str = sys.executable) -> list[dict[str, Any]]:
             "program": [python_bin, "-I", str(BIN_DIR / "launch_openshelld.py")],
             "workdir": "/Users/agenthost/Library/Application Support/secure-agent-host",
             "log": "/Users/agenthost/Library/Application Support/secure-agent-host/openshelld.log",
+        },
+        {
+            "label": f"{LABEL_PREFIX}.hermes-ingress", "account": "agenthost", "port": 18772, "zone": "Zone 2: Management",
+            "program": [python_bin, "-I", str(BIN_DIR / "launch_hermes_ingress.py")],
+            "workdir": "/Users/agenthost/Library/Application Support/secure-agent-host",
+            "log": "/Users/agenthost/Library/Application Support/secure-agent-host/hermes-ingress.log",
         },
     ]
 
@@ -285,29 +296,38 @@ def _ensure_dir(path: Path, uid: int, gid: int, mode: int) -> None:
     os.chmod(path, mode)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
 
 
-# Provisions pinned oauth2-proxy, cookie.secret, TLS keys, and nginx.conf owned by agentguard.
-def _write_guard_assets(owner_home: Path, g_base: Path, g_uid: int, staff_gid: int) -> None:
-    """Provision pinned oauth2-proxy, cookie.secret, TLS keys, and nginx.conf for agentguard.
+# Provisions pinned oauth2-proxy, cookie.secret, TLS keys, token conf, and nginx.conf for agentguard.
+def _write_guard_assets(
+    owner_home: Path, g_base: Path, g_uid: int, staff_gid: int, webapp_token: str, site: Optional[str] = None,
+) -> None:
+    """Provision pinned oauth2-proxy, cookie.secret, TLS keys, token conf, and nginx.conf.
 
     Args:
         owner_home: Owner's home directory holding Entra Guard config.
         g_base: agentguard 0700 state directory.
         g_uid: Numeric UID for agentguard.
         staff_gid: Numeric GID for staff.
+        webapp_token: Scoped 256-bit Hermes Webapp session token (0600, never sent to browser).
+        site: Optional MagicDNS hostname (falls back to guard.json 'site', Tailscale DNS, or localhost).
     """
     if str(SKILL_SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SKILL_SCRIPTS))
     import test_guard as tg  # noqa: E402
-    for cfg in ("guard.json", "guard-client-secret"):
-        src = owner_home / ".config" / "secure-agent-host" / cfg
-        atomic_write_file(g_base / cfg, src.read_bytes(), g_uid, staff_gid, 0o600)
+    guard_cfg = json.loads((owner_home / ".config" / "secure-agent-host" / "guard.json").read_text(encoding="utf-8"))
+    resolved_site = (site or guard_cfg.get("site") or gnc.detect_tailscale_dns() or "localhost").strip().rstrip(".").lower()
+    guard_cfg["site"] = resolved_site
+    atomic_write_file(g_base / "guard.json", (json.dumps(guard_cfg, indent=2) + "\n").encode("utf-8"), g_uid, staff_gid, 0o600)
+    src_secret = owner_home / ".config" / "secure-agent-host" / "guard-client-secret"
+    atomic_write_file(g_base / "guard-client-secret", src_secret.read_bytes(), g_uid, staff_gid, 0o600)
     if not (g_base / "oauth2-proxy").is_file():
         tg.unpack(g_base)
     if not (g_base / "cookie.secret").is_file():
         atomic_write_file(g_base / "cookie.secret", base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
     if not (g_base / "tls.crt").is_file() or not (g_base / "tls.key").is_file():
         tg.make_keys(g_base, "localhost")
-    conf_text = tg.nginx_settings(g_base, 9443, 4180, 18771, "localhost")
+    tok_conf = g_base / "hermes-token.conf"
+    atomic_write_file(tok_conf, f'proxy_set_header X-Hermes-Session-Token "{webapp_token.strip()}";\n'.encode("utf-8"), g_uid, staff_gid, 0o600)
+    conf_text = gnc.build_guard_nginx_conf(g_base, resolved_site, checker_port=4180, ingress_port=18772, token_conf_path=tok_conf)
     atomic_write_file(g_base / "nginx.conf", conf_text.encode("utf-8"), g_uid, staff_gid, 0o600)
     for fname, fmode in (("oauth2-proxy", 0o700), ("cookie.secret", 0o600), ("tls.key", 0o600), ("tls.crt", 0o644)):
         fpath = g_base / fname
@@ -317,16 +337,18 @@ def _write_guard_assets(owner_home: Path, g_base: Path, g_uid: int, staff_gid: i
 
 
 # Writes self-contained root:staff launchers with zero imports from the owner's personal repo.
-def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
+def _write_launchers(staff_gid: int, openshelld_bin: Path, openshell_cli_bin: Path) -> None:
     """Write self-contained root:staff launchers with zero personal-repo imports.
 
     Args:
         staff_gid: Numeric GID for staff.
         openshelld_bin: Verified path to the upstream openshelld executable.
+        openshell_cli_bin: Verified path to the upstream openshell CLI executable.
     """
     for name in ("request_checker.py", "model_relay.py", "web_gateway.py"):
         atomic_write_file(BIN_DIR / name, (SCRIPTS / name).read_bytes(), 0, staff_gid, 0o750)
     atomic_write_file(BIN_DIR / "openshelld", openshelld_bin.read_bytes(), 0, staff_gid, 0o750)
+    atomic_write_file(BIN_DIR / "openshell", openshell_cli_bin.read_bytes(), 0, staff_gid, 0o750)
     relay_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
@@ -343,13 +365,17 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "#!/usr/bin/env python3\nimport json, pathlib, subprocess\n"
         "base = pathlib.Path('/Users/agentguard/Library/Application Support/secure-agent-host')\n"
         "ids = json.loads((base / 'guard.json').read_text(encoding='utf-8'))\n"
+        "site = (ids.get('site') or 'localhost').strip().rstrip('.')\n"
+        "redir = f'https://{site}/oauth2/callback' if site != 'localhost' else 'https://localhost:9443/oauth2/callback'\n"
         "cmd = [\n"
         "  str(base / 'oauth2-proxy'), '--provider=oidc', f\"--oidc-issuer-url=https://login.microsoftonline.com/{ids['tenant']}/v2.0\",\n"
         "  f\"--client-id={ids['client']}\", f\"--client-secret-file={base / 'guard-client-secret'}\",\n"
         "  f\"--cookie-secret-file={base / 'cookie.secret'}\", '--http-address=127.0.0.1:4180',\n"
-        "  '--redirect-url=https://localhost:9443/oauth2/callback', '--cookie-secure=true', '--cookie-samesite=lax',\n"
-        "  '--scope=openid profile', '--oidc-email-claim=oid', '--oidc-groups-claim=roles', '--allowed-group=Agent.Owner',\n"
-        "  '--email-domain=*', '--code-challenge-method=S256', '--reverse-proxy=true', '--trusted-proxy-ip=127.0.0.1/32', '--set-xauthrequest=true',\n"
+        "  f'--redirect-url={redir}', '--cookie-name=__Host-_oauth2_proxy', '--cookie-secure=true',\n"
+        "  '--cookie-httponly=true', '--cookie-samesite=lax', '--cookie-expire=1h', '--insecure-oidc-skip-nonce=false',\n"
+        "  '--skip-provider-button=true', '--scope=openid profile', '--oidc-email-claim=oid',\n"
+        "  '--oidc-groups-claim=roles', '--allowed-group=Agent.Owner', '--email-domain=*',\n"
+        "  '--code-challenge-method=S256', '--reverse-proxy=true', '--trusted-proxy-ip=127.0.0.1/32', '--set-xauthrequest=true',\n"
         "]\n"
         "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
@@ -372,9 +398,28 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "]\n"
         "raise SystemExit(subprocess.run(cmd, env=env, check=False).returncode)\n"
     )
+    ingress_launch = (
+        "#!/usr/bin/env python3\nimport os, pathlib, socket, subprocess, time\n"
+        "base = pathlib.Path('/Users/agenthost/Library/Application Support/secure-agent-host')\n"
+        "oshell = '/Library/Application Support/secure-agent-host/bin/openshell'\n"
+        "deadline = time.monotonic() + 60\n"
+        "while time.monotonic() < deadline:\n"
+        "  s = socket.socket(); s.settimeout(0.5)\n"
+        "  ok = s.connect_ex(('127.0.0.1', 18771)) == 0; s.close()\n"
+        "  if ok: break\n"
+        "  time.sleep(1.0)\n"
+        "cfg_proc = subprocess.run([oshell, 'sandbox', 'ssh-config', 'hermes-dev'], capture_output=True, text=True, check=False)\n"
+        "if cfg_proc.returncode == 0 and cfg_proc.stdout.strip():\n"
+        "  sc = base / 'tmp' / 'hermes-dev.ssh'\n"
+        "  sc.write_text(cfg_proc.stdout, encoding='utf-8')\n"
+        "  os.chmod(sc, 0o600)\n"
+        "  subprocess.run(['/usr/bin/ssh', '-F', str(sc), 'openshell-hermes-dev.default', 'test -x /sandbox/hermes-data/start-webapp.sh && /sandbox/hermes-data/start-webapp.sh || true'], check=False, timeout=30)\n"
+        "raise SystemExit(subprocess.run([oshell, 'forward', 'service', '--target-port', '9120', '--local', '127.0.0.1:18772', 'hermes-dev'], check=False).returncode)\n"
+    )
     for fname, body in (
         ("launch_relay.py", relay_launch), ("launch_web_gateway.py", web_launch),
         ("launch_guard_oauth2.py", guard_launch), ("launch_openshelld.py", openshell_launch),
+        ("launch_hermes_ingress.py", ingress_launch),
     ):
         atomic_write_file(BIN_DIR / fname, body.encode("utf-8"), 0, staff_gid, 0o750)
 
@@ -397,14 +442,40 @@ def _load_or_create_key(path: Path, rotate: bool) -> str:
     return secrets.token_hex(32) + "\n"
 
 
+# Provisions agenthost's isolated OpenShell CLI mTLS client config (zero dependency on personal repo).
+def _provision_agenthost_client(h_base: Path, h_uid: int, staff_gid: int) -> None:
+    """Provision agenthost's isolated OpenShell CLI mTLS config under xdg-config/openshell.
+
+    Args:
+        h_base: agenthost 0700 state directory.
+        h_uid: Numeric UID for agenthost.
+        staff_gid: Numeric GID for staff.
+    """
+    os_cfg = h_base / "xdg-config" / "openshell"
+    gw_dir = os_cfg / "gateways" / "trial-podman"
+    mtls_dir = gw_dir / "mtls"
+    for d in (os_cfg, gw_dir, mtls_dir):
+        _ensure_dir(d, h_uid, staff_gid, 0o700)
+    atomic_write_file(os_cfg / "active_gateway", b"trial-podman\n", h_uid, staff_gid, 0o600)
+    meta = json.dumps({"name": "trial-podman", "gateway_endpoint": "https://127.0.0.1:18771", "is_remote": False, "gateway_port": 0, "auth_mode": "mtls"}, indent=2)
+    atomic_write_file(gw_dir / "metadata.json", meta.encode("utf-8"), h_uid, staff_gid, 0o600)
+    tls_root = h_base / "tls"
+    for src, name in ((tls_root / "ca.crt", "ca.crt"), (tls_root / "client" / "tls.crt", "tls.crt"), (tls_root / "client" / "tls.key", "tls.key")):
+        if src.is_file():
+            atomic_write_file(mtls_dir / name, src.read_bytes(), h_uid, staff_gid, 0o600)
+
+
 # Creates each account's 0700 state dir, copies SHA-verified model, and writes scoped 0600 keys.
-def _provision_account_dirs(owner_home: Path, expected_model_sha: str, rotate_keys: bool = False) -> None:
+def _provision_account_dirs(
+    owner_home: Path, expected_model_sha: str, rotate_keys: bool = False, site: Optional[str] = None,
+) -> None:
     """Create 0700 per-account state directories, validated model, and scoped 0600 secrets.
 
     Args:
         owner_home: Calling owner's home directory.
         expected_model_sha: Approved SHA-256 for Qwen3-0.6B-Q8_0.gguf.
-        rotate_keys: When True, regenerate backend, relay, and web secrets.
+        rotate_keys: When True, regenerate backend, relay, web, and webapp secrets.
+        site: Optional MagicDNS hostname for Guard Nginx and oauth2-proxy.
     """
     staff_gid = grp.getgrnam("staff").gr_gid
     for acct in ACCOUNTS:
@@ -423,17 +494,20 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str, rotate_ke
     backend_key = _load_or_create_key(m_base / "backend-api.key", rotate_keys)
     relay_pass = _load_or_create_key(r_base / "relay-pass.key", rotate_keys)
     web_pass = _load_or_create_key(r_base / "web-pass.key", rotate_keys)
+    webapp_token = _load_or_create_key(h_base / "webapp-session.key", rotate_keys)
     atomic_write_file(m_base / "backend-api.key", backend_key.encode(), m_uid, staff_gid, 0o600)
     atomic_write_file(r_base / "backend-api.key", backend_key.encode(), r_uid, staff_gid, 0o600)
     atomic_write_file(r_base / "relay-pass.key", relay_pass.encode(), r_uid, staff_gid, 0o600)
     atomic_write_file(r_base / "web-pass.key", web_pass.encode(), r_uid, staff_gid, 0o600)
     atomic_write_file(h_base / "relay-pass.key", relay_pass.encode(), h_uid, staff_gid, 0o600)
     atomic_write_file(h_base / "web-pass.key", web_pass.encode(), h_uid, staff_gid, 0o600)
+    atomic_write_file(h_base / "webapp-session.key", webapp_token.encode(), h_uid, staff_gid, 0o600)
+    atomic_write_file(g_base / "webapp-session.key", webapp_token.encode(), g_uid, staff_gid, 0o600)
     src_model = owner_home / "models" / "qwen-tiny" / "Qwen3-0.6B-Q8_0.gguf"
     dst_model = m_base / "Qwen3-0.6B-Q8_0.gguf"
     if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != expected_model_sha.lower():
         atomic_write_file(dst_model, src_model.read_bytes(), m_uid, staff_gid, 0o400)
-    _write_guard_assets(owner_home, g_base, g_uid, staff_gid)
+    _write_guard_assets(owner_home, g_base, g_uid, staff_gid, webapp_token, site=site)
     src_gw = ROOT / "temp" / "podman-sandbox-trial" / "gateway.toml"
     if src_gw.is_file():
         gw_lines: list[str] = []
@@ -450,12 +524,14 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str, rotate_ke
         for p in [h_base / "tls", *(h_base / "tls").rglob("*")]:
             os.chown(p, h_uid, staff_gid)
             os.chmod(p, 0o700 if p.is_dir() else 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    _provision_agenthost_client(h_base, h_uid, staff_gid)
     _ensure_dir(h_base / "data", h_uid, staff_gid, 0o700)
 
 
 # Validates all prerequisites fail-closed before writing immutable bin/, assets, and plists.
 def install_daemons(
-    owner_home: Path, expected_model_sha: str = DEFAULT_MODEL_SHA256, dry_run: bool = False, rotate_keys: bool = False,
+    owner_home: Path, expected_model_sha: str = DEFAULT_MODEL_SHA256, dry_run: bool = False,
+    rotate_keys: bool = False, site: Optional[str] = None,
 ) -> int:
     """Validate prerequisites, install immutable bin/, per-account assets, and LaunchDaemons.
 
@@ -464,6 +540,7 @@ def install_daemons(
         expected_model_sha: Approved SHA-256 for the local model file.
         dry_run: When True, print planned plists and prerequisite check without mutating host.
         rotate_keys: When True, regenerate scoped secrets instead of reusing existing ones.
+        site: Optional MagicDNS hostname for Guard Nginx and oauth2-proxy.
 
     Returns:
         0 on success, 1 on prerequisite or permission error.
@@ -477,6 +554,9 @@ def install_daemons(
         print("ERROR: install requires root: sudo python3 scripts/install_four_account_daemons.py install", file=sys.stderr)
         return 1
     errs = validate_prerequisites(owner_home, expected_model_sha)
+    os_cli = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
+    if not os_cli.is_file():
+        errs.append(f"missing_openshell_cli:{os_cli}")
     if errs:
         print(f"ERROR: Prerequisites failed (aborted before writing files): {'; '.join(errs)}", file=sys.stderr)
         return 1
@@ -484,8 +564,8 @@ def install_daemons(
     _ensure_dir(APP_SUPPORT, 0, staff_gid, 0o750)
     _ensure_dir(BIN_DIR, 0, staff_gid, 0o750)
     os_bin = ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld"
-    _write_launchers(staff_gid, os_bin)
-    _provision_account_dirs(owner_home, expected_model_sha, rotate_keys=rotate_keys)
+    _write_launchers(staff_gid, os_bin, os_cli)
+    _provision_account_dirs(owner_home, expected_model_sha, rotate_keys=rotate_keys, site=site)
     for spec in specs:
         atomic_write_file(DAEMONS_DIR / f"{spec['label']}.plist", plistlib.dumps(build_plist(spec)), 0, wheel_gid, 0o644)
     print(f"Installed {len(specs)} root-owned LaunchDaemons in {DAEMONS_DIR} and immutable launchers in {BIN_DIR}.")
@@ -536,6 +616,31 @@ def _wait_for_daemons_ready(timeout_s: int = 30) -> bool:
     return bool(verify_account_isolation().get("passed"))
 
 
+# Rotates agentguard cookie.secret and restarts guard-oauth2 to immediately end all browser sessions.
+def revoke_guard_sessions(run_fn: Callable[..., Any] = subprocess.run) -> int:
+    """Rotate agentguard cookie.secret and restart guard-oauth2 to invalidate all sessions.
+
+    Args:
+        run_fn: Subprocess runner callable (injectable for tests).
+
+    Returns:
+        0 on success, 1 on permission or launchctl error.
+    """
+    if os.geteuid() != 0 and run_fn is subprocess.run:
+        print("ERROR: revoke-sessions requires root: sudo python3 scripts/install_four_account_daemons.py revoke-sessions", file=sys.stderr)
+        return 1
+    g_uid = pwd.getpwnam("agentguard").pw_uid
+    staff_gid = grp.getgrnam("staff").gr_gid
+    cpath = Path("/Users/agentguard/Library/Application Support/secure-agent-host/cookie.secret")
+    atomic_write_file(cpath, base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
+    proc = run_fn(["/bin/launchctl", "kickstart", "-k", f"system/{LABEL_PREFIX}.guard-oauth2"], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        print(f"ERROR: failed to restart guard-oauth2: {(proc.stderr or '').strip()}", file=sys.stderr)
+        return 1
+    print("All Guard browser sessions revoked (cookie.secret rotated and guard-oauth2 restarted).")
+    return 0
+
+
 # Boots, stops, or removes all com.secureagenthost.* LaunchDaemons and fails closed on errors.
 def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) -> int:
     """Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
@@ -555,10 +660,11 @@ def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) ->
         print(f"ERROR: LaunchDaemon '{action}' failed: {'; '.join(failures)}", file=sys.stderr)
         return 1
     if action == "start" and run_fn is subprocess.run:
-        if not _wait_for_daemons_ready(30):
-            print("WARNING: LaunchDaemons booted, but not all 6 services were listening within 30s (run 'status').", file=sys.stderr)
+        total = len(service_specs())
+        if not _wait_for_daemons_ready(45):
+            print(f"WARNING: LaunchDaemons booted, but not all {total} services were listening within 45s (run 'status').", file=sys.stderr)
             return 1
-        print("LaunchDaemon action 'start' completed cleanly (all 6/6 services READY).")
+        print(f"LaunchDaemon action 'start' completed cleanly (all {total}/{total} services READY).")
         return 0
     print(f"LaunchDaemon action '{action}' completed cleanly.")
     return 0
@@ -616,7 +722,7 @@ def _find_live_service_owner(spec: dict[str, Any], listeners_fn: Any, proc_fn: A
         return None, ""
     markers = {
         18001: "llama-server", 18085: "model_relay.py", 18086: "web_gateway.py",
-        4180: "oauth2-proxy", 9443: "nginx", 18771: "openshelld",
+        4180: "oauth2-proxy", 9443: "nginx", 18771: "openshelld", 18772: "forward service",
     }
     needle = markers.get(spec["port"], "")
     out = subprocess.run(["/bin/ps", "-axo", "pid,user,command"], capture_output=True, text=True, check=False).stdout
@@ -691,21 +797,24 @@ def main(argv: Optional[list[str]] = None) -> int:
         Exit code (0 on pass/success, 1 on failure).
     """
     parser = argparse.ArgumentParser(description="ADR 0012 four-account LaunchDaemon installer & verifier.")
-    parser.add_argument("action", nargs="?", default="status", choices=("status", "install", "start", "stop", "uninstall"))
+    parser.add_argument("action", nargs="?", default="status", choices=("status", "install", "start", "stop", "revoke-sessions", "uninstall"))
     parser.add_argument("--dry-run", action="store_true", help="validate prerequisites and print planned plists")
-    parser.add_argument("--rotate-keys", action="store_true", help="regenerate scoped backend, relay, and web secrets during install")
+    parser.add_argument("--rotate-keys", action="store_true", help="regenerate scoped backend, relay, web, and webapp secrets during install")
+    parser.add_argument("--site", default=None, help="private Tailscale MagicDNS hostname (e.g. <host>.ts.net) for Guard HTTPS & Entra callback")
     parser.add_argument("--expected-model-sha256", default=DEFAULT_MODEL_SHA256, help="approved SHA-256 of Qwen3-0.6B-Q8_0.gguf")
     args = parser.parse_args(argv)
     sudo_user = os.environ.get("SUDO_USER")
     owner_home = Path(pwd.getpwnam(sudo_user).pw_dir) if sudo_user else Path.home()
     if args.dry_run:
-        return install_daemons(owner_home, args.expected_model_sha256, dry_run=True)
+        return install_daemons(owner_home, args.expected_model_sha256, dry_run=True, site=args.site)
     if args.action == "status":
         res = verify_account_isolation()
         print(json.dumps(res, indent=2))
         return 0 if res["passed"] else 1
     if args.action == "install":
-        return install_daemons(owner_home, args.expected_model_sha256, dry_run=False, rotate_keys=args.rotate_keys)
+        return install_daemons(owner_home, args.expected_model_sha256, dry_run=False, rotate_keys=args.rotate_keys, site=args.site)
+    if args.action == "revoke-sessions":
+        return revoke_guard_sessions()
     return control_daemons(args.action)
 
 

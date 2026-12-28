@@ -47,6 +47,10 @@ Key Functions:
     _local_listener_addrs() - Discover loopback listener addresses across macOS UIDs.
     run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T31).
     run_platform_checks() - Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
+    _check_t35_tailscale() - Verify private Tailscale Serve -> 127.0.0.1:9444 with Funnel OFF.
+    _check_t36_remote_guard() - Verify remote Guard valid TLS, Entra S256 redirect, CSRF & route blocks.
+    _check_t37_hermes_ingress() - Verify OpenShell Hermes ingress (18772) serves Webapp and rejects unauth APIs.
+    run_remote_browser_checks() - Execute T35, T36, and T37 remote browser access checks.
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
     run_interactive_tests() - Guide the owner through live Hermes tasks and verify artifacts via SSH.
     observe_live_logs() - Stream sanitized relay, backend, and supervisor logs until interrupted.
@@ -62,6 +66,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -78,6 +83,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import preflight_check as pc  # noqa: E402
+import guard_nginx_config as gnc  # noqa: E402
 import install_four_account_daemons as fad  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
@@ -625,6 +631,98 @@ def run_platform_checks(selected: set[str], session_id: str, profile: str) -> li
     return records
 
 
+# Verifies Tailscale Serve routes private HTTPS to 127.0.0.1:9444 with Funnel strictly disabled.
+def _check_t35_tailscale(session_id: str, profile: str) -> dict[str, Any]:
+    """Check private Tailscale Serve target and confirm Funnel is disabled.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+
+    Returns:
+        Test record dictionary for T35.
+    """
+    ts_bin = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+    rc, out, err, dur = run_cmd([ts_bin, "serve", "status", "--json"], timeout=8)
+    if rc != 0 or not out.strip() or out.strip() == "{}":
+        return record_for("T35", session_id, profile, "tailscale serve status --json", "Private HTTPS -> 127.0.0.1:9444, Funnel OFF", rc, out.strip(), err.strip() or "Tailscale Serve not configured", dur, "NOT_TESTED", "NOT_TESTED")
+    data = json.loads(out)
+    funnel_on = any(bool(v) for v in (data.get("AllowFunnel") or {}).values())
+    txt = json.dumps(data)
+    ok = (not funnel_on) and ("127.0.0.1:9444" in txt or "localhost:9444" in txt)
+    return record_for("T35", session_id, profile, "tailscale serve status --json", "Private HTTPS -> 127.0.0.1:9444, Funnel OFF", 0 if ok else 1, f"funnel_on={funnel_on}", "" if ok else "Funnel enabled or target != 127.0.0.1:9444", dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
+# Verifies remote Guard HTTPS certificate, Entra S256 redirect, CSRF rejection, and blocked admin routes.
+def _check_t36_remote_guard(session_id: str, profile: str, site: Optional[str]) -> dict[str, Any]:
+    """Check remote Guard valid TLS, Entra S256 redirect, CSRF & route blocks.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+        site: Detected Tailscale MagicDNS hostname, if any.
+
+    Returns:
+        Test record dictionary for T36.
+    """
+    if not site or not _local_listener_addrs(9444):
+        return record_for("T36", session_id, profile, "Remote Guard HTTPS checks", "Valid TLS, Entra S256 redirect, 403 on evil Origin & blocked admin routes", 0, "", "Tailscale site or Guard 9444 not active", 0.0, "NOT_TESTED", "NOT_TESTED")
+    rc1, o1, e1, d1 = run_cmd(["curl", "-sS", "-D", "-", "-o", "/dev/null", f"https://{site}/"], timeout=10)
+    rc2, o2, e2, d2 = run_cmd(["curl", "-sS", "-D", "-", "-o", "/dev/null", f"https://{site}/oauth2/start?rd=/"], timeout=10)
+    _, c_term, _, _ = run_cmd(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/host-terminal"], timeout=8)
+    _, c_env, _, _ = run_cmd(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/env"], timeout=8)
+    _, c_csrf, _, _ = run_cmd(["curl", "-sS", "-X", "POST", "-H", "Origin: https://evil.example", "-o", "/dev/null", "-w", "%{http_code}", f"https://{site}/api/webapp/socket-ticket?socket=gateway"], timeout=8)
+    loc2 = next((ln.split(":", 1)[1].strip() for ln in o2.splitlines() if ln.lower().startswith("location:")), "")
+    entra_ok = urllib.parse.urlsplit(loc2).hostname == "login.microsoftonline.com" and "code_challenge_method=S256" in loc2
+    ok = rc1 == 0 and rc2 == 0 and "302" in o1 and "/oauth2/start" in o1 and entra_ok and c_term.strip() == "403" and c_env.strip() == "403" and c_csrf.strip() == "403"
+    return record_for("T36", session_id, profile, "Remote Guard HTTPS + CSRF + blocked routes", "Valid TLS, Entra S256 302, 403 on host-terminal/env/evil-Origin", 0 if ok else 1, f"entra_s256={entra_ok} term={c_term} env={c_env} csrf={c_csrf}", f"{e1}{e2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
+# Verifies OpenShell Hermes ingress (127.0.0.1:18772) serves native Webapp and enforces token/Host auth.
+def _check_t37_hermes_ingress(session_id: str, profile: str) -> dict[str, Any]:
+    """Check OpenShell Hermes ingress (18772) serves Webapp and rejects unauth APIs.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+
+    Returns:
+        Test record dictionary for T37.
+    """
+    addrs = _local_listener_addrs(18772)
+    if not addrs:
+        return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback Hermes Webapp HTML + 401 on unauth ticket/sessions", 0, "", "Hermes ingress 18772 not listening", 0.0, "NOT_TESTED", "NOT_TESTED")
+    loop_ok = all(a.startswith(("127.0.0.1:", "127.0.0.1.", "::1.", "[::1]:")) for a in addrs)
+    rc1, html, e1, d1 = run_cmd(["curl", "-sS", "-H", "Host: 127.0.0.1:9120", "http://127.0.0.1:18772/"], timeout=8)
+    _, c_tkt, _, _ = run_cmd(["curl", "-sS", "-X", "POST", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/webapp/socket-ticket?socket=gateway"], timeout=8)
+    _, c_ses, _, _ = run_cmd(["curl", "-sS", "-H", "Host: 127.0.0.1:9120", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/api/sessions"], timeout=8)
+    _, c_host, _, _ = run_cmd(["curl", "-sS", "-H", "Host: evil.example", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:18772/"], timeout=8)
+    ok = loop_ok and rc1 == 0 and "<title>Hermes</title>" in html and c_tkt.strip() == "401" and c_ses.strip() == "401" and c_host.strip() == "403"
+    return record_for("T37", session_id, profile, "OpenShell Hermes ingress 127.0.0.1:18772", "Loopback only, Hermes HTML, 401 unauth ticket/sessions, 403 bad Host", 0 if ok else 1, f"loop={loop_ok} html={'<title>Hermes</title>' in html} tkt={c_tkt} ses={c_ses} host={c_host}", e1, round(d1, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
+# Runs selected T35, T36, and T37 remote browser access acceptance checks.
+def run_remote_browser_checks(selected: set[str], session_id: str, profile: str) -> list[dict[str, Any]]:
+    """Execute T35, T36, and T37 remote browser access checks.
+
+    Args:
+        selected: Set of test IDs to run.
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+
+    Returns:
+        List of test records for selected remote browser checks.
+    """
+    records: list[dict[str, Any]] = []
+    if "T35" in selected:
+        records.append(_check_t35_tailscale(session_id, profile))
+    if "T36" in selected:
+        records.append(_check_t36_remote_guard(session_id, profile, gnc.detect_tailscale_dns()))
+    if "T37" in selected:
+        records.append(_check_t37_hermes_ingress(session_id, profile))
+    return records
+
+
 # Runs preflight, runtime attestation, sandbox checks, and host checks cleanly.
 def run_deterministic_tests(
     selected: set[str], session_id: str, profile: str, expected_sha: str,
@@ -672,6 +770,7 @@ def run_deterministic_tests(
     records.extend(run_host_checks(selected, session_id, profile, model_port, relay_port))
     records.extend(run_web_gateway_checks(selected, session_id, profile, sb_fn))
     records.extend(run_platform_checks(selected, session_id, profile))
+    records.extend(run_remote_browser_checks(selected, session_id, profile))
     return records, attest_ev
 
 

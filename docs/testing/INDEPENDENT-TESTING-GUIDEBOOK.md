@@ -63,9 +63,8 @@ python3 scripts/owner_acceptance_test.py --non-interactive --test T06 --test T19
 
 | Profile | Path & Identity | Tailscale Required? | Current Status |
 | :--- | :--- | :--- | :--- |
-| **Local CLI (dev trial)** | Owner macOS account → local `openshelld` (`127.0.0.1:18771`) → `hermes-dev` | **No** | Active (`mac-apple-silicon-dev`, single-account limitation) |
-| **Local Guard (proposed)** | Local browser/CLI → Nginx + `oauth2-proxy` + Entra MFA → `openshelld` | **No** | Proposed / `NOT_TESTED` live |
-| **Remote Guard (proposed)** | Owner device → Tailscale → Nginx + `oauth2-proxy` + Entra MFA → `openshelld` | **Yes** | Proposed / `NOT_TESTED` against live `openshelld` |
+| **Local CLI (dev trial)** | Owner macOS account → local `openshelld` (`127.0.0.1:18771`) → `hermes-dev` | **No** | Active (`mac-apple-silicon-dev`, 4-account LaunchDaemons verified) |
+| **Remote Browser (ADR 0018)** | iPhone Safari / Mac browser → Tailscale Serve (`:443`, Funnel OFF) → `agentguard` Nginx (`9444`/`9443`) + `oauth2-proxy` (`4180`) + Entra MFA (`Agent.Owner`) → `agenthost` `openshell forward service` (`18772`) → native Hermes `v1.1.1` Webapp (`9120`) | **Yes** | Implemented (`T35`–`T37`); ready for iPhone Safari acceptance |
 
 Local access never bypasses sandbox containment, supervisor egress enforcement, request checking, or inference authentication.
 
@@ -83,13 +82,17 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
   ```bash
   kill "$(cat temp/llama-server-trial/live-relay.pid)" "$(cat temp/llama-server-trial/live-llama.pid)"
   ```
-- **Four-account ADR 0012 lifecycle (`launchd`, zero passwordless `sudo`):**
+- **Four-account ADR 0012 + Remote Hermes Browser Access (ADR 0018) lifecycle (`launchd`, zero passwordless `sudo`):**
   ```bash
-  # One-time install (copies immutable root:wheel scripts & plists, provisions 0700 state dirs):
-  sudo python3 scripts/install_four_account_daemons.py install
+  # One-time install (7 root-owned LaunchDaemons + immutable bin/ + hardened Guard Nginx):
+  sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
   sudo python3 scripts/install_four_account_daemons.py start
-  # Verify accounts, root plists, and live PID ownership:
+  sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
+  tailscale serve --bg http://127.0.0.1:9444
+  # Verify accounts, root plists, and all 7 live per-account PID owners:
   python3 scripts/install_four_account_daemons.py status
+  # Revoke all active browser sessions immediately:
+  sudo python3 scripts/install_four_account_daemons.py revoke-sessions
   # Stop or remove LaunchDaemons:
   sudo python3 scripts/install_four_account_daemons.py stop
   sudo python3 scripts/install_four_account_daemons.py uninstall

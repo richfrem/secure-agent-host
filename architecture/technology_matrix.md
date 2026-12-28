@@ -15,14 +15,14 @@ What each part does, and the product that does it. This is the only list of prod
 | Firewall | Blocks connections coming in | macOS firewall, with stealth mode | None |
 | Four separate accounts | Separates local model, relay/web gateway, Guard, and OpenShell/Podman from the owner's files and each other | Four non-admin macOS accounts (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) with `0700` homes, launched by root-owned `launchd` System Daemons ([0012](decisions/0012-four-accounts.md)) | None |
 | **Envelope** | | | |
-| Gateway | Starts and stops the sandboxes, keeps the rules and keys, and passes on my tasks | `openshelld` (`ai-openshell/desktop` matched to `ai-openshell/openshell` `v0.1.14`+, schema v2) | [See the fallback](design.md#if-stage-1-fails) |
+| Gateway | Starts and stops the sandboxes, keeps the rules and keys, and tunnels authenticated browser ingress (`openshell forward service`, `127.0.0.1:18772`) | `openshelld` (`ai-openshell/desktop` matched to `ai-openshell/openshell` `v0.1.14`+, schema v2) + `com.secureagenthost.hermes-ingress` ([0018](decisions/0018-remote-hermes-browser-access.md)) | [See the fallback](design.md#if-stage-1-fails) |
 | Sandbox runtime | Locks the agent in | **Production target:** OpenShell MicroVM driver (`openshell-driver-vm`) on Linux with KVM (`ai-openshell/packages` + `sandbox-kernels`). **Integration trial only:** Podman driver (`openshell-driver-podman`) on Apple Silicon ([0014](decisions/0014-upstream-openshelld-podman-trial.md)) | Wait for upstream macOS MicroVM driver |
 | Supervisor | The only way out of a VM. Filters sites and name lookups, and blocks everything not listed | OpenShell supervisor | None |
 | Rules | Say what the agent may reach. The agent can't change them | OpenShell policy files | None |
 | Key store | Keeps keys outside the VM. The agent sees only a stand-in | OpenShell providers | None |
 | Log | Records each decision, outside the VMs | OpenShell event log (OCSF) | None |
 | **Agent and model** | | | |
-| Agent | Does the work. Untrusted and replaceable | Hermes Agent ([0007](decisions/0007-local-model-and-hermes.md)) | Goose, or [another that passes](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/choosing-an-agent.md) |
+| Agent | Does the work and serves the native browser chat app (`dist-webapp` on `127.0.0.1:9120`). Untrusted and replaceable | Hermes Agent `v1.1.1` ([0007](decisions/0007-local-model-and-hermes.md), [0018](decisions/0018-remote-hermes-browser-access.md)) | Goose, or [another that passes](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/choosing-an-agent.md) |
 | Local model | Answers the agent, without the internet | To be chosen. First candidate: Qwen4-35B-A3B ([what it must do](../implementation/guides/local_model.md)) | Cloud model |
 | Model server | The program that runs the local model: loads its file and answers requests. Requires a key and local-only binding (`architecture/baseline.json`, no automatic fallback) | **Splash** on Apple M3+ Macs (preferred); **`llama-server`** (`llama.cpp`) on earlier Apple Silicon Macs (dev) and Linux hosts ([0013](decisions/0013-model-server-and-its-key.md), [0015](decisions/0015-authenticated-inference-profiles.md)). Plain Ollama is not approved | Another locally authenticated server approved by ADR |
 | Request checker | The only way to the model. Refuses content it doesn't recognise | Our own relay, in Python ([0006](decisions/0006-model-relay.md)) | Made-up or public files only |
@@ -38,8 +38,8 @@ What each part does, and the product that does it. This is the only list of prod
 
 | Role | What it does | Technology | Fallback |
 | :--- | :--- | :--- | :--- |
-| Private network | Lets only my own devices reach the host, with no open ports | Tailscale | WireGuard |
-| Guard | The front door. Checks who I am on every request | Nginx with oauth2-proxy ([0003](decisions/0003-guard.md)) | Pomerium |
+| Private network | Lets only my own devices reach the host with browser-trusted HTTPS (`Tailscale Serve`, Funnel strictly OFF, no open router ports) | Tailscale Serve (`https://<host>.ts.net` → `127.0.0.1:9444`, [0018](decisions/0018-remote-hermes-browser-access.md)) | WireGuard |
+| Guard | The front door. Checks Entra MFA + `Agent.Owner` on every HTTP & WebSocket request, blocks `/api/host-terminal` & admin routes (`403`), strips cookies, injects Hermes token | Nginx with `oauth2-proxy` `7.15.6` (`agentguard`, [0003](decisions/0003-guard.md), [0018](decisions/0018-remote-hermes-browser-access.md)) | Pomerium |
 | Sign-in | Says who I am and which role I have | Microsoft Entra ID, a personal tenant and never a work account | Pocket ID, self-hosted |
 | MFA | Proves it's really me | Passkey in Microsoft Authenticator | None |
 | Direct chat | Lets me use the local model without the agent, from a chat page in its own VM ([0011](decisions/0011-two-ways-to-the-model.md)) | To be chosen | Through the agent only |

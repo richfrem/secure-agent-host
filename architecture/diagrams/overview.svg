@@ -58,9 +58,9 @@
 
   <!-- How to follow the numbered lines -->
   <text class="about" font-weight="bold" x="45" y="728">In: how the owner reaches the sandbox</text>
-  <text class="about" x="45" y="752">In 1 and 2: a private tunnel to Nginx, and nothing else.</text>
-  <text class="about" x="45" y="774">In 3 and 4: Nginx asks oauth2-proxy. No sign-in yet? Go to Entra.</text>
-  <text class="about" x="45" y="796">In 5: only a signed-in owner is passed to openshelld.</text>
+  <text class="about" x="45" y="752">In 1 and 2: Tailscale Serve (:443, Funnel OFF) to Nginx (127.0.0.1:9444).</text>
+  <text class="about" x="45" y="774">In 3 and 4: Nginx asks oauth2-proxy. No sign-in yet? Go to Entra MFA.</text>
+  <text class="about" x="45" y="796">In 5: authorized HTTP + /api/ws forwarded via OpenShell (18772) to Hermes.</text>
   <text class="about" font-weight="bold" x="45" y="838">Out: how the agent reaches the model</text>
   <text class="about" x="45" y="862">Out 1: the sandbox hands each request to the supervisor.</text>
   <text class="about" x="45" y="884">The supervisor checks where it goes, and logs it or refuses it.</text>
@@ -172,9 +172,9 @@
     <rect x="640" y="460" width="177" height="200" rx="4"/>
     <text class="name" x="728.5" y="502">openshelld</text>
     <text class="small" x="728.5" y="525">(OpenShell)</text>
-    <text class="small" x="728.5" y="551">Gateway + Runtime</text>
-    <text class="small" x="728.5" y="573">manages sandboxes,</text>
-    <text class="small" x="728.5" y="595">rules and lifecycle.</text>
+    <text class="small" x="728.5" y="551">Gateway + Ingress</text>
+    <text class="small" x="728.5" y="573">18771 + forward 18772</text>
+    <text class="small" x="728.5" y="595">to Hermes :9120.</text>
     <text class="small" x="728.5" y="617">Schema v2, agenthost</text>
     <text class="small" x="728.5" y="639">non-admin account</text>
   </g>
@@ -214,8 +214,8 @@
   <g id="AGENT" class="box">
     <rect x="698" y="852" width="166" height="78" rx="4"/>
     <text class="name" x="781" y="876" style="font-size:17px">Agent: Hermes</text>
-    <text class="small" x="781" y="898" style="font-size:13px">runs in a container.</text>
-    <text class="small" x="781" y="916" style="font-size:13px">Not trusted</text>
+    <text class="small" x="781" y="898" style="font-size:13px">v1.1.1 Webapp (:9120)</text>
+    <text class="small" x="781" y="916" style="font-size:13px">UID 1000, untrusted</text>
   </g>
   <g class="area"><circle cx="860" cy="856" r="12"/><text x="860" y="861" style="font-size:14px">A</text></g>
   <g id="PODMAN" class="box">

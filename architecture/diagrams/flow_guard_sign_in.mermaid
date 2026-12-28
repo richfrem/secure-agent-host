@@ -4,7 +4,7 @@ sequenceDiagram
   participant N as Nginx<br/>Front door:<br/>opens only on a yes<br/>[Zone 2]
   participant O as oauth2-proxy<br/>Sign-in checker:<br/>says yes or no<br/>[Zone 2]
   participant E as Microsoft Entra<br/>Sign-in service:<br/>proves who I am<br/>[Zone 4]
-  participant W as OpenShell gateway<br/>Never sees anyone<br/>without a yes<br/>[Zone 2]
+  participant W as OpenShell Hermes ingress<br/>127.0.0.1:18772 -> sandbox :9120<br/>Never sees anyone without a yes<br/>[Zone 2]
 
   rect rgb(232, 242, 252)
     Note over B,W: 1. First visit: nobody is signed in
@@ -40,12 +40,13 @@ sequenceDiagram
     alt No Agent.Owner role
       O-->>B: Not authorized (403), through Nginx
     else Has the Agent.Owner role
-      O-->>B: Signed in, with a locked session cookie, through Nginx
-      B->>N: Open the page, with the cookie
+      O-->>B: Signed in, with __Host-_oauth2_proxy cookie, through Nginx
+      B->>N: Open / and WebSocket /api/ws, with the cookie + Origin
       N->>O: Is this person signed in?
       O-->>N: Yes (202)
-      N->>W: Pass the request on
-      W-->>B: Page, through Nginx
+      Note over N: Blocks /api/host-terminal and admin routes (403)<br/>strips cookies, injects X-Hermes-Session-Token
+      N->>W: Pass authorized Hermes Webapp request to 127.0.0.1:18772
+      W-->>B: Hermes v1.1.1 Webapp and chat stream, through Nginx
     end
   end
 

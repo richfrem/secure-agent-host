@@ -12,19 +12,19 @@ flowchart TB
   end
   subgraph MAC["One computer: the host"]
     subgraph VMS["Zone 3: Sandbox"]
-      A["Agent: Hermes<br/>in an OpenShell VM,<br/>no network interface"]
+      A["Agent: Hermes v1.1.1<br/>Webapp (127.0.0.1:9120, UID 1000)<br/>lo-only, no host mounts"]
       S["Scout VM"]
       X["Exec VM"]
       C["Chat VM: only a<br/>chat page (spike)"]
     end
     subgraph ZONE2["Zone 2: Management"]
       subgraph GD["Guard segment"]
-        G["Nginx, front door<br/>reached only through<br/>the private network"]
-        OP["oauth2-proxy, sign-in checker<br/>reached only by Nginx"]
+        G["Nginx (agentguard)<br/>127.0.0.1:9444 (Tailscale Serve)<br/>&amp; 9443 TLS; blocks terminal/admin"]
+        OP["oauth2-proxy (agentguard)<br/>127.0.0.1:4180, Entra MFA<br/>+ Agent.Owner role"]
         G <-->|"signed in?"| OP
       end
       subgraph CT["OpenShell segment"]
-        GW["OpenShell gateway<br/>openshelld (schema v2),<br/>in its own account"]
+        GW["OpenShell gateway &amp; ingress<br/>openshelld (18771) + forward<br/>service (18772), agenthost"]
         SUP["OpenShell supervisor<br/>DNS + HTTPS allowlist"]
       end
       CHK["Request checker + model relay<br/>127.0.0.1:18085 (agentrelay)"]
@@ -38,9 +38,9 @@ flowchart TB
   NO["Everything else:<br/>other sites, home network,<br/>other host services"]
   ATT -. "blocked" .-x FW
   DEV -. "blocked" .-x FW
-  ME -->|"1. encrypted + passkey"| G
+  ME -->|"1. Tailscale Serve HTTPS (:443)"| G
   IDP <-->|"1. check sign-in, HTTPS"| OP
-  G -->|"2. signed-in owner only"| GW
+  G -->|"2. auth HTTP + /api/ws (18772)"| GW
   GW <-->|"2. tasks, rules, keys;<br/>logs back"| SUP
   SUP <-->|"3. vsock (MicroVM) or<br/>private UDS (Podman trial)"| A
   SUP <-->|"3"| S

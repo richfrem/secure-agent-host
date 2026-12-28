@@ -13,13 +13,15 @@ Usage Examples:
 
 Key Input Dependencies:
     - scripts/install_four_account_daemons.py
+    - scripts/guard_nginx_config.py
     - Python standard library only
 
 Key Functions:
-    FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 6 plists.
+    FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 7 plists.
     FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_and_bad_hash() - Rejects missing assets & hash mismatch.
     FourAccountDaemonTests.test_control_daemons_propagates_launchctl_failure() - Fails closed on launchctl error.
     FourAccountDaemonTests.test_verify_fails_on_single_account_processes() - Fails when PIDs are not isolated.
+    FourAccountDaemonTests.test_guard_nginx_blocks_terminal_and_admin_routes() - Verifies Guard Nginx hardening.
 """
 from __future__ import annotations
 
@@ -31,6 +33,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import guard_nginx_config as gnc  # noqa: E402
 import install_four_account_daemons as fad  # noqa: E402
 
 
@@ -40,9 +43,9 @@ class FourAccountDaemonTests(unittest.TestCase):
 
     # Verifies every plist targets the right ADR 0012 non-admin account with umask 0077.
     def test_plist_hardening_and_account_mapping(self) -> None:
-        """All 6 plists map to non-admin ADR 0012 accounts with umask 0077 and RunAtLoad."""
+        """All 7 plists map to non-admin ADR 0012 accounts with umask 0077 and RunAtLoad."""
         specs = fad.service_specs("/usr/bin/python3")
-        self.assertEqual(len(specs), 6)
+        self.assertEqual(len(specs), 7)
         by_port = {s["port"]: fad.build_plist(s) for s in specs}
         self.assertEqual(by_port[18001]["UserName"], "agentmodel")
         self.assertEqual(by_port[18085]["UserName"], "agentrelay")
@@ -50,6 +53,7 @@ class FourAccountDaemonTests(unittest.TestCase):
         self.assertEqual(by_port[4180]["UserName"], "agentguard")
         self.assertEqual(by_port[9443]["UserName"], "agentguard")
         self.assertEqual(by_port[18771]["UserName"], "agenthost")
+        self.assertEqual(by_port[18772]["UserName"], "agenthost")
         for pl in by_port.values():
             self.assertEqual(pl["Umask"], 0o077)
             self.assertTrue(pl["RunAtLoad"])
@@ -86,6 +90,24 @@ class FourAccountDaemonTests(unittest.TestCase):
         self.assertFalse(res["process_owners_ok"])
         self.assertFalse(res["passed"])
         self.assertTrue(any("wrong_process_owner:com.secureagenthost.model" in f for f in res["failures"]))
+
+    # Verifies Guard Nginx blocks host-terminal/admin routes, enforces WS Origin, and binds loopback only.
+    def test_guard_nginx_blocks_terminal_and_admin_routes(self) -> None:
+        """Guard Nginx denies host-terminal/admin routes, requires auth_request, and routes only to 18772."""
+        conf = gnc.build_guard_nginx_conf(Path("/tmp/guard-test"), "agent.tailnet.example.ts.net")
+        self.assertIn("listen 127.0.0.1:9444;", conf)
+        self.assertIn("listen 127.0.0.1:9443 ssl;", conf)
+        self.assertNotIn("0.0.0.0", conf)
+        self.assertIn("auth_request /oauth2/auth;", conf)
+        self.assertIn("location ^~ /api/host-terminal { return 403; }", conf)
+        self.assertIn("location ^~ /api/pty { return 403; }", conf)
+        self.assertIn('if ($arg_socket != "gateway") { return 403; }', conf)
+        self.assertIn('if ($http_origin = "") { return 403; }', conf)
+        self.assertIn("proxy_pass http://127.0.0.1:18772;", conf)
+        self.assertNotIn("18771", conf)
+        self.assertNotIn("18001", conf)
+        self.assertNotIn("18085", conf)
+        self.assertNotIn("18086", conf)
 
 
 if __name__ == "__main__":

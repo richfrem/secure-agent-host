@@ -62,6 +62,24 @@ HERMES_CONFIG_YAML = """model:
   context_length: 65536
   max_tokens: 1024
   streaming: false
+webapp:
+  enabled: true
+  host: 127.0.0.1
+  port: 9120
+platform_toolsets:
+  cli:
+    - file
+    - terminal
+    - web
+  api_server:
+    - file
+    - terminal
+    - web
+agent:
+  disabled_toolsets:
+    - desktop_ui
+    - catalog
+    - project
 tools:
   tool_search:
     enabled: "off"
@@ -80,6 +98,33 @@ model_overrides:
       unsupported_params:
         - stream_options
 max_turns: 8
+"""
+
+START_WEBAPP_SH = """#!/bin/sh
+set -eu
+if curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'; then
+  exit 0
+fi
+if [ -f /sandbox/hermes-data/webapp.pid ]; then
+  kill "$(cat /sandbox/hermes-data/webapp.pid)" 2>/dev/null || true
+  rm -f /sandbox/hermes-data/webapp.pid
+fi
+nohup env \
+  HOME=/sandbox/hermes-data \
+  HERMES_HOME=/sandbox/hermes-data \
+  HERMES_TUI_TOOLSETS=file,terminal,web \
+  HERMES_DASHBOARD_SESSION_TOKEN=file:/sandbox/hermes-data/webapp-session.key \
+  /opt/hermes/.venv/bin/hermes gateway run > /sandbox/hermes-data/webapp.log 2>&1 </dev/null &
+echo "$!" > /sandbox/hermes-data/webapp.pid
+i=0
+while [ "$i" -lt 50 ]; do
+  if curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:9120' http://127.0.0.1:9120/ 2>/dev/null | grep -q '^200$'; then
+    exit 0
+  fi
+  sleep 0.5
+  i=$((i + 1))
+done
+exit 1
 """
 
 WEB_RESEARCH_PY = """#!/usr/bin/env python3
@@ -234,6 +279,8 @@ def configure_sandbox(ssh_cfg: Path) -> None:
     """
     relay_pass = (AGENTHOST_BASE / "relay-pass.key").read_text(encoding="utf-8").strip()
     web_pass = (AGENTHOST_BASE / "web-pass.key").read_text(encoding="utf-8").strip()
+    webapp_token_file = AGENTHOST_BASE / "webapp-session.key"
+    webapp_token = webapp_token_file.read_text(encoding="utf-8").strip() if webapp_token_file.is_file() else ""
     env = {
         **os.environ,
         "XDG_CONFIG_HOME": str(TRIAL / "xdg-config"),
@@ -249,9 +296,21 @@ def configure_sandbox(ssh_cfg: Path) -> None:
         ("/sandbox/hermes-data/plugins/controlled_web/__init__.py", (PLUGIN_DIR / "__init__.py").read_text(encoding="utf-8"), "644"),
         ("/sandbox/hermes-data/plugins/controlled_web/plugin.yaml", (PLUGIN_DIR / "plugin.yaml").read_text(encoding="utf-8"), "644"),
         ("/sandbox/work/web_research.py", WEB_RESEARCH_PY, "755"),
+        ("/sandbox/hermes-data/start-webapp.sh", START_WEBAPP_SH, "700"),
     ]
+    if webapp_token:
+        uploads.append(("/sandbox/hermes-data/webapp-session.key", f"{webapp_token}\n", "600"))
     for remote_path, content, mode in uploads:
         subprocess.run([*ssh, f"cat > {remote_path} && chmod {mode} {remote_path}"], input=content, text=True, env=env, check=True)
+    if webapp_token:
+        stop_old = (
+            "python3 -c 'import os,pathlib,signal; skip={1,os.getpid(),os.getppid()}; "
+            "[os.kill(int(p.parent.name),signal.SIGTERM) for p in pathlib.Path(\"/proc\").glob(\"[0-9]*/cmdline\") "
+            "if int(p.parent.name) not in skip and \"HERMES_SITE\" in p.read_bytes().decode(\"utf-8\",\"ignore\") "
+            "and \"gateway\" in p.read_bytes().decode(\"utf-8\",\"ignore\")]' 2>/dev/null || true; "
+            "sleep 1; /sandbox/hermes-data/start-webapp.sh"
+        )
+        subprocess.run([*ssh, stop_old], env=env, check=True)
 
 
 # CLI entry point requiring root so agenthost's Podman VM and 0600 scoped keys are accessible.

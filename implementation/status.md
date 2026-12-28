@@ -1,6 +1,6 @@
 # Status
 
-**Updated**: 2026-12-27 · **Phase**: recovery & authenticated inference profiles ([0015](../architecture/decisions/0015-authenticated-inference-profiles.md)); upstream `openshelld` Podman trial active ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
+**Updated**: 2026-12-28 · **Phase**: four-account LaunchDaemon isolation ([0012](../architecture/decisions/0012-four-accounts.md)), Parallel keyless web search ([0017](../architecture/decisions/0017-controlled-web-search-parallel-keyless.md)), and remote Hermes browser access ([0018](../architecture/decisions/0018-remote-hermes-browser-access.md)) on Apple Silicon Podman trial ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
 
 One line for each piece of work. Move a line when its state changes, and add the date when it is done. Steps and gates are in the [plan](plan.md).
 
@@ -10,8 +10,8 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- Implementing authenticated local inference profiles (`splash` for Apple M3+ hosts; `llama-server` for Apple Silicon dev and Linux hosts; plain Ollama explicitly rejected) with deterministic preflight (`architecture/baseline.json`, `scripts/preflight_check.py`) and truthful evidence reporting ([0015](../architecture/decisions/0015-authenticated-inference-profiles.md)).
-- Aligning `secure-agent-host` with the upstream `openshelld` architecture (`ai-openshell/desktop` + `ai-openshell/openshell` `v0.1.14`+, schema v2) for controlled Podman integration trials ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)), while keeping Linux KVM MicroVM (`ai-openshell/packages`) as the unresolved production target.
+- Final iPhone Safari owner acceptance for Remote Hermes Browser Access (`Tailscale Serve` private HTTPS → `agentguard` Nginx + `oauth2-proxy` + Entra MFA `Agent.Owner` → `agenthost` `openshell forward service` `127.0.0.1:18772` → native Hermes `v1.1.1` Webapp `127.0.0.1:9120` inside `hermes-dev`, [0018](../architecture/decisions/0018-remote-hermes-browser-access.md)).
+- Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
 
 ## Corrected Verification Snapshot (2026-12-27)
 
@@ -51,6 +51,8 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 | Date | What |
 | :--- | :--- |
+| 2026-12-28 | Implemented Remote Hermes Browser Access ([0018](../architecture/decisions/0018-remote-hermes-browser-access.md)): native Hermes `v1.1.1` Webapp (`127.0.0.1:9120`), dedicated `agenthost` OpenShell ingress daemon (`com.secureagenthost.hermes-ingress`, `127.0.0.1:18772`), hardened `agentguard` Nginx (`scripts/guard_nginx_config.py`, blocking `/api/host-terminal` & admin routes, enforcing WebSocket `Origin` & `auth_request`, injecting `X-Hermes-Session-Token`), `revoke-sessions` rotation, and `T35`–`T37` acceptance checks |
+| 2026-12-27 | Completed ADR 0012 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`), Parallel keyless web search & fetch (`web_gateway.py`, ADR 0016/0017), and 28/28 owner-verified PASS consolidated acceptance (`T00`–`T34`, zero failures) |
 | 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |
 | 2026-12-27 | Aligned architecture docs, diagrams, `implementation/plan.md`, `implementation/operations/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
 | 2026-12-26 | The [end-to-end guide](../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
