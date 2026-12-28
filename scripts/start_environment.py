@@ -357,11 +357,11 @@ def write_startup_report(
     return rdir
 
 
-def run_chat(toolsets: str = "file,terminal") -> int:
+def run_chat(toolsets: str = "file,terminal,web") -> int:
     """Launch interactive Hermes inside hermes-dev without manual XDG exports.
 
     Args:
-        toolsets: Comma-separated Hermes toolsets (default 'file,terminal').
+        toolsets: Comma-separated Hermes toolsets (default 'file,terminal,web').
 
     Returns:
         SSH exit code.
@@ -371,7 +371,7 @@ def run_chat(toolsets: str = "file,terminal") -> int:
     return subprocess.run(cmd, env=xdg_env(), check=False).returncode
 
 
-def run_ask(prompt: str, toolsets: str = "file,terminal") -> int:
+def run_ask(prompt: str, toolsets: str = "file,terminal,web") -> int:
     """Submit a single prompt to Hermes inside hermes-dev.
 
     Args:
@@ -634,7 +634,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--status", action="store_true", help="display component readiness without starting services")
     parser.add_argument("--chat", action="store_true", help="open interactive Hermes chat inside hermes-dev")
     parser.add_argument("--ask", help="submit one prompt to Hermes inside hermes-dev")
-    parser.add_argument("--toolsets", default="file,terminal", help="Hermes toolsets for --chat and --ask (controlled-web plugin loads automatically)")
+    parser.add_argument("--toolsets", default="file,terminal,web", help="Hermes toolsets for --chat and --ask (controlled-web plugin overrides web_search and adds web_fetch)")
     parser.add_argument("--logs", action="store_true", help="stream live sanitized logs (Ctrl+C safe)")
     parser.add_argument("--follow-logs", action="store_true", help="stream live logs after readiness check")
     parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016 & 0017)")

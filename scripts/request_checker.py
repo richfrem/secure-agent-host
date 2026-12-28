@@ -280,7 +280,7 @@ def message(value: Any) -> None:
     if role in ("system", "user"):
         fields(value, ["role", "content"])
     elif role == "assistant":
-        fields(value, ["role"], ["content", "tool_calls"])
+        fields(value, ["role"], ["content", "reasoning_content", "tool_calls"])
         need(value.get("content") is not None or value.get("tool_calls"), "missing_field")
     elif role == "tool":
         fields(value, ["role", "content", "tool_call_id"])
@@ -290,6 +290,8 @@ def message(value: Any) -> None:
     # Plain text only. A list could carry an image or file by web address. Only an assistant message with tool calls may have none.
     if role != "assistant" or value.get("content") is not None:
         text(value["content"])
+    if role == "assistant" and value.get("reasoning_content") is not None:
+        text(value["reasoning_content"])
     if "tool_calls" in value:
         need(isinstance(value["tool_calls"], list), "wrong_type")
         for call in value["tool_calls"]:

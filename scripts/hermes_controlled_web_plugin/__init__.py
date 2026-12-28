@@ -176,7 +176,7 @@ def register(ctx: Any) -> None:
     """
     ctx.register_tool(
         name="web_fetch",
-        toolset="controlled_web",
+        toolset="web",
         schema=WEB_FETCH_SCHEMA,
         handler=handle_web_fetch,
         check_fn=gateway_configured,
@@ -185,7 +185,7 @@ def register(ctx: Any) -> None:
     )
     ctx.register_tool(
         name="web_search",
-        toolset="controlled_web",
+        toolset="web",
         schema=WEB_SEARCH_SCHEMA,
         handler=handle_web_search,
         check_fn=gateway_configured,
