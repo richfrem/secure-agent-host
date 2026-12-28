@@ -41,9 +41,11 @@ Key Functions:
     _ensure_dir() - Create a directory with strict owner and POSIX permissions.
     _write_guard_assets() - Provision pinned oauth2-proxy, cookie.secret, TLS keys, and nginx.conf for agentguard.
     _write_launchers() - Write self-contained root:staff launchers with zero personal-repo imports.
+    _load_or_create_key() - Reuse an existing scoped secret unless rotation is requested.
     _provision_account_dirs() - Create 0700 per-account state directories, validated model, and scoped 0600 secrets.
     install_daemons() - Validate prerequisites, install immutable bin/, per-account assets, and LaunchDaemons.
     _run_launchctl_one() - Run launchctl bootstrap or bootout for one daemon and return optional error.
+    _wait_for_daemons_ready() - Poll until all six LaunchDaemons are listening under their ADR 0012 accounts.
     control_daemons() - Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
     _verify_paths_and_perms() - Audit root-owned bin/, LaunchDaemons, and per-account 0700 state dirs.
     _find_live_service_owner() - Discover PID and OS user for a service via lsof or ps+TCP probe.
@@ -65,6 +67,7 @@ import socket
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -376,18 +379,34 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         atomic_write_file(BIN_DIR / fname, body.encode("utf-8"), 0, staff_gid, 0o750)
 
 
+# Reuses an existing 0600 scoped secret unless explicit rotation is requested.
+def _load_or_create_key(path: Path, rotate: bool) -> str:
+    """Return existing secret text from path, or generate a fresh 256-bit hex secret.
+
+    Args:
+        path: Existing per-account key file path.
+        rotate: When True, always generate a fresh secret.
+
+    Returns:
+        Secret string terminated by a newline.
+    """
+    if not rotate and path.is_file():
+        val = path.read_text(encoding="utf-8").strip()
+        if len(val) >= 32:
+            return val + "\n"
+    return secrets.token_hex(32) + "\n"
+
+
 # Creates each account's 0700 state dir, copies SHA-verified model, and writes scoped 0600 keys.
-def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
+def _provision_account_dirs(owner_home: Path, expected_model_sha: str, rotate_keys: bool = False) -> None:
     """Create 0700 per-account state directories, validated model, and scoped 0600 secrets.
 
     Args:
         owner_home: Calling owner's home directory.
         expected_model_sha: Approved SHA-256 for Qwen3-0.6B-Q8_0.gguf.
+        rotate_keys: When True, regenerate backend, relay, and web secrets.
     """
     staff_gid = grp.getgrnam("staff").gr_gid
-    backend_key = secrets.token_hex(32) + "\n"
-    relay_pass = secrets.token_hex(32) + "\n"
-    web_pass = secrets.token_hex(32) + "\n"
     for acct in ACCOUNTS:
         uid = pwd.getpwnam(acct).pw_uid
         base = Path(f"/Users/{acct}/Library/Application Support/secure-agent-host")
@@ -401,6 +420,9 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
     r_base = Path("/Users/agentrelay/Library/Application Support/secure-agent-host")
     g_base = Path("/Users/agentguard/Library/Application Support/secure-agent-host")
     h_base = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
+    backend_key = _load_or_create_key(m_base / "backend-api.key", rotate_keys)
+    relay_pass = _load_or_create_key(r_base / "relay-pass.key", rotate_keys)
+    web_pass = _load_or_create_key(r_base / "web-pass.key", rotate_keys)
     atomic_write_file(m_base / "backend-api.key", backend_key.encode(), m_uid, staff_gid, 0o600)
     atomic_write_file(r_base / "backend-api.key", backend_key.encode(), r_uid, staff_gid, 0o600)
     atomic_write_file(r_base / "relay-pass.key", relay_pass.encode(), r_uid, staff_gid, 0o600)
@@ -432,13 +454,16 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
 
 
 # Validates all prerequisites fail-closed before writing immutable bin/, assets, and plists.
-def install_daemons(owner_home: Path, expected_model_sha: str = DEFAULT_MODEL_SHA256, dry_run: bool = False) -> int:
+def install_daemons(
+    owner_home: Path, expected_model_sha: str = DEFAULT_MODEL_SHA256, dry_run: bool = False, rotate_keys: bool = False,
+) -> int:
     """Validate prerequisites, install immutable bin/, per-account assets, and LaunchDaemons.
 
     Args:
         owner_home: Owner's home directory containing source model weights & Guard config.
         expected_model_sha: Approved SHA-256 for the local model file.
         dry_run: When True, print planned plists and prerequisite check without mutating host.
+        rotate_keys: When True, regenerate scoped secrets instead of reusing existing ones.
 
     Returns:
         0 on success, 1 on prerequisite or permission error.
@@ -460,7 +485,7 @@ def install_daemons(owner_home: Path, expected_model_sha: str = DEFAULT_MODEL_SH
     _ensure_dir(BIN_DIR, 0, staff_gid, 0o750)
     os_bin = ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld"
     _write_launchers(staff_gid, os_bin)
-    _provision_account_dirs(owner_home, expected_model_sha)
+    _provision_account_dirs(owner_home, expected_model_sha, rotate_keys=rotate_keys)
     for spec in specs:
         atomic_write_file(DAEMONS_DIR / f"{spec['label']}.plist", plistlib.dumps(build_plist(spec)), 0, wheel_gid, 0o644)
     print(f"Installed {len(specs)} root-owned LaunchDaemons in {DAEMONS_DIR} and immutable launchers in {BIN_DIR}.")
@@ -493,6 +518,24 @@ def _run_launchctl_one(action: str, label: str, run_fn: Callable[..., Any]) -> s
     return "" if proc.returncode == 0 or "could not find" in err.lower() else f"bootout_failed:{label}:rc={proc.returncode}:{err}"
 
 
+# Polls until all six LaunchDaemons are listening under their expected ADR 0012 accounts.
+def _wait_for_daemons_ready(timeout_s: int = 30) -> bool:
+    """Wait up to timeout_s seconds for all six LaunchDaemons to report READY.
+
+    Args:
+        timeout_s: Maximum seconds to wait for full six-service readiness.
+
+    Returns:
+        True if all six services are listening under their ADR 0012 accounts.
+    """
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if verify_account_isolation().get("passed"):
+            return True
+        time.sleep(1.0)
+    return bool(verify_account_isolation().get("passed"))
+
+
 # Boots, stops, or removes all com.secureagenthost.* LaunchDaemons and fails closed on errors.
 def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) -> int:
     """Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
@@ -511,6 +554,12 @@ def control_daemons(action: str, run_fn: Callable[..., Any] = subprocess.run) ->
     if failures:
         print(f"ERROR: LaunchDaemon '{action}' failed: {'; '.join(failures)}", file=sys.stderr)
         return 1
+    if action == "start" and run_fn is subprocess.run:
+        if not _wait_for_daemons_ready(30):
+            print("WARNING: LaunchDaemons booted, but not all 6 services were listening within 30s (run 'status').", file=sys.stderr)
+            return 1
+        print("LaunchDaemon action 'start' completed cleanly (all 6/6 services READY).")
+        return 0
     print(f"LaunchDaemon action '{action}' completed cleanly.")
     return 0
 
@@ -644,6 +693,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ADR 0012 four-account LaunchDaemon installer & verifier.")
     parser.add_argument("action", nargs="?", default="status", choices=("status", "install", "start", "stop", "uninstall"))
     parser.add_argument("--dry-run", action="store_true", help="validate prerequisites and print planned plists")
+    parser.add_argument("--rotate-keys", action="store_true", help="regenerate scoped backend, relay, and web secrets during install")
     parser.add_argument("--expected-model-sha256", default=DEFAULT_MODEL_SHA256, help="approved SHA-256 of Qwen3-0.6B-Q8_0.gguf")
     args = parser.parse_args(argv)
     sudo_user = os.environ.get("SUDO_USER")
@@ -655,7 +705,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if res["passed"] else 1
     if args.action == "install":
-        return install_daemons(owner_home, args.expected_model_sha256, dry_run=False)
+        return install_daemons(owner_home, args.expected_model_sha256, dry_run=False, rotate_keys=args.rotate_keys)
     return control_daemons(args.action)
 
 
