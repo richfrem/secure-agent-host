@@ -1,0 +1,5 @@
+name: owner-workspace
+version: 1.0.0
+description: "Word-for-word idea capture, project matching, handoffs, research notes and briefings in /sandbox/work, without relying on the model (ADR 0019)."
+author: secure-agent-host
+kind: standalone

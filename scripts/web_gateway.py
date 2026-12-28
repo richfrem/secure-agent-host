@@ -9,7 +9,7 @@ Purpose:
     preserving default-deny direct internet egress. Enforces per-session bearer auth
     (stdin only), gateway-generated authoritative request IDs (separate from caller refs),
     pinned-IP TLS SNI on port 443 only, bounded overall wall-clock request deadlines,
-    thread-safe session quotas, HTML/script stripping with nonce-delimited untrusted-content
+    thread-safe daily quotas, HTML/script stripping with nonce-delimited untrusted-content
     framing (neutralizing embedded marker impersonation), and zero automatic provider fallback.
 
 Usage Examples:
@@ -48,7 +48,7 @@ Key Functions:
     WebGatewayHandler.log_message() - Suppress default stderr HTTP logs.
     WebGatewayHandler.send_json() - Send a JSON response with authoritative X-Web-Request-Id header.
     WebGatewayHandler.do_GET() - Authenticate, rate-limit, dispatch /health, /search, or /fetch, and audit.
-    WebGatewayHandler._handle_search() - Enforce thread-safe session quota and invoke Parallel (no fallback).
+    WebGatewayHandler._handle_search() - Enforce thread-safe daily quota and invoke Parallel (no fallback).
     WebGatewayHandler._handle_fetch() - Fetch one public HTTPS URL and return nonce-framed plain text.
     WebGatewayHandler.do_OTHER() - Reject all non-GET HTTP methods with 405.
     main() - Read session pass from stdin and listen on 127.0.0.1 only.
@@ -83,7 +83,7 @@ MAX_RESULTS = 5
 MAX_REDIRECTS = 3
 TOTAL_DEADLINE_SECS = 15.0
 RATE_LIMIT_PER_MIN = 30
-MAX_SESSION_SEARCHES = 50
+MAX_DAILY_SEARCHES = 50
 ALLOWED_PORT = 443
 PARALLEL_HOST = "mcp.parallel.ai"
 PARALLEL_PATH = "/mcp"
@@ -593,9 +593,9 @@ class WebGatewayHandler(http.server.BaseHTTPRequestHandler):
         say(f"req={rid}{ref_tag} REFUSED unknown_path {parsed.path[:40]}")
         return self.send_json(404, rid, {"error": "unknown_path", "request_id": rid})
 
-    # Enforces thread-safe session quota and calls Parallel keyless search (zero fallback).
+    # Enforces thread-safe daily quota and calls Parallel keyless search (zero fallback).
     def _handle_search(self, rid: str, ref_tag: str, query: str) -> None:
-        """Enforce thread-safe session quota and invoke Parallel (no fallback).
+        """Enforce thread-safe daily quota and invoke Parallel (no fallback).
 
         Args:
             rid: Gateway-generated authoritative request ID.
@@ -610,12 +610,12 @@ class WebGatewayHandler(http.server.BaseHTTPRequestHandler):
             say(f"req={rid}{ref_tag} REFUSED search_disabled /search")
             return self.send_json(503, rid, {"error": "search_disabled", "request_id": rid})
         with SEARCH_LOCK:
-            max_s = getattr(self.server, "max_searches", MAX_SESSION_SEARCHES)
-            used = getattr(self.server, "search_count", 0)
-            if used >= max_s:
-                say(f"req={rid}{ref_tag} REFUSED search_session_limit_reached /search")
-                return self.send_json(429, rid, {"error": "search_session_limit_reached", "request_id": rid})
-            self.server.search_count = used + 1  # type: ignore[attr-defined]
+            times: list[float] = self.server.search_times  # type: ignore[attr-defined]
+            times[:] = [t for t in times if t > time.monotonic() - 86400]
+            if len(times) >= getattr(self.server, "max_searches", MAX_DAILY_SEARCHES):
+                say(f"req={rid}{ref_tag} REFUSED search_daily_limit_reached /search")
+                return self.send_json(429, rid, {"error": "search_daily_limit_reached", "request_id": rid})
+            times.append(time.monotonic())
         search_fn = getattr(self.server, "parallel_fn", parallel_search)
         sid = getattr(self.server, "parallel_session_id", "ephemeral")
         ok, st, info, items = search_fn(query, sid)
@@ -676,7 +676,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Zone 2 restricted read-only web gateway (ADR 0016 & 0017).")
     parser.add_argument("--port", type=int, default=18086, help="loopback TCP port (default 18086)")
     parser.add_argument("--search-provider", choices=("parallel", "none"), default="parallel", help="search provider (default parallel; none for offline)")
-    parser.add_argument("--max-searches", type=int, default=MAX_SESSION_SEARCHES, help="max search calls per session (default 50)")
+    parser.add_argument("--max-searches", type=int, default=MAX_DAILY_SEARCHES, help="max search calls in any 24 hours (default 50)")
     args = parser.parse_args(argv)
     entry_pass = sys.stdin.readline().rstrip("\r\n")
     if not entry_pass:
@@ -686,7 +686,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     srv.entry_pass = entry_pass  # type: ignore[attr-defined]
     srv.search_provider = args.search_provider  # type: ignore[attr-defined]
     srv.max_searches = args.max_searches  # type: ignore[attr-defined]
-    srv.search_count = 0  # type: ignore[attr-defined]
+    srv.search_times = []  # type: ignore[attr-defined]
     srv.parallel_session_id = secrets.token_hex(16)  # type: ignore[attr-defined]
     print(f"READY {args.port} search_provider={args.search_provider}", flush=True)
     try:

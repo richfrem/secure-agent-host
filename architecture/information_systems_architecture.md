@@ -90,7 +90,9 @@ There is no DMZ, because nothing here is open to the internet. The Guard does th
 | Approved skills and memory baseline | High | Zone 2 | Gets a checked copy | Versioned |
 | Audit log | High | Zone 2 | None | To decide |
 | Workspace files | High | Zone 3, as a copy | Read and write | Until the task ends |
-| Working memory | High | Zone 3 | Read and write | Kept only after review |
+| Conversations, tasks and scheduled jobs | High | Zone 3, with backups in zone 1 | Read and write; no access to the backups | Until deleted. Daily backups |
+| Working memory | High | Zone 3, with backups in zone 1 | Proposes; the owner approves | Until removed |
+| Exported documents | Untrusted | Zone 1, the owner's workspace | None. Fetched by the host | Up to the owner |
 | Prompts and responses | High | Zones 3 and 4 | Read and write | Depends on the provider |
 | Web content | Untrusted | Zone 3 | Read | Until the task ends |
 
@@ -125,6 +127,14 @@ The sections below show parts of this in more detail.
 [Diagram source](diagrams/flow_web_reading.mermaid)
 
 The agent-to-Scout link is unproven *(spike)*.
+
+### What Hermes keeps, and how it gets out
+
+![What is kept, and where](diagrams/flow_persistence.png)
+
+[Diagram source](diagrams/flow_persistence.mermaid)
+
+Notes, research and briefings are fetched by the host on a timer, checked, and placed as plain documents. Code still takes the [workspace flow](#6-workspace-flow) below. Backups go to a separate folder ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)).
 
 ### A hijacked agent tries to leak data
 

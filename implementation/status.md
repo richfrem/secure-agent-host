@@ -10,9 +10,13 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
+- Persistent assistant, workspace export and backups ([0019](../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
+
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
 
-## Corrected Verification Snapshot (2026-12-27)
+## Verification snapshot of 2026-12-27, before the four accounts
+
+Historical. Later results are under [Done](#done), and they replace some lines here: the four accounts now run, and the Guard is joined to the live Hermes.
 
 - **`OWNER_VERIFIED` (scoped, `mac-apple-silicon-dev` Podman trial, single-account):** non-root UID/GID `1000`, `/opt/hermes` read-only write denial, autonomous workspace file creation & recovery (`owner_test.txt`, `owner_recovery.txt`), `/Users` and container socket absence, Linux hardening (zero caps, `NoNewPrivs: 1`, `Seccomp: 2`), `lo`-only networking & empty IPv4 route table, direct backend (`18001`) and external HTTPS (`api.github.com:443`) denial, relay (`18085`) `401 wrong_pass` rejection, live `llama-server 1.2.0` executable/SHA-256 & mapped `Qwen3-0.6B-Q8_0.gguf` identity, and live inference activity. Full inventory: [OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md](../docs/testing/OWNER-VERIFIED-ACCEPTANCE-2026-12-27.md).
 - **`AGENT_VERIFIED` (Podman trial, single-account):** upstream `openshelld` (`v0.1.14-pre.2`, `driver-podman`) admission controls, narrow `192.168.127.254/32` port-`18085`-only egress check, `request_checker.py` prohibited-tool (`400 bad_tool`) and unknown-field (`400 unknown_field`) rejections, and `verify_inference_runtime.py` live attestation + 11 fail-closed verifier unit tests.
@@ -24,26 +28,31 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## Waiting for the owner
 
+- [ ] Accept or change decision [0019](../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md)
+- [ ] Put the new settings into the live services, then do the [acceptance session](../docs/testing/INDEPENDENT-TESTING-GUIDEBOOK.md#5-persistent-assistant-one-acceptance-session)
+- [ ] Restart the Mac once and check that Hermes comes back with its data. Not tested
+
 - [ ] Confirm decision [0002](../architecture/decisions/0002-review-fixes.md): the request checker, a clean trial VM and no start when a check fails
 - [ ] Choose how to force MFA at every sign-in, before the real build. Conditional Access is paid and can insist on a passkey. Per-user MFA is free and can't
 - [ ] Confirm the design's [proposed answers](../architecture/design.md#2-answers-to-the-open-tensions)
 
 ## To do, in order
 
-- [ ] Join the Guard to Tailscale and the gateway
+- [ ] Make the OpenShell programs, `gateway.toml` and certificates reproducible. They exist only in the untracked `temp/` folder, so a new Mac can't be built from this repository alone
+- [ ] Check memory and persona files for changes at start. Approval alone doesn't stop a hijacked agent
 - [ ] Check and harden the host Mac and the routers: [plan, stage 0](plan.md#stage-0-discover-then-harden)
-- [ ] Create the four accounts on the real host with `agent_accounts.py`. Built and tested with pretend accounts only
+- [ ] On the production host: create the four accounts. Done on the development Mac only
 - [ ] Start the model and the request checker in their own accounts with `start_model.py` ([0013](../architecture/decisions/0013-model-server-and-its-key.md)). Tested with a pretend model and no other accounts
 - [ ] Write the other setup scripts for the real host, with its [four accounts](plan.md#accounts-on-the-real-host). The practice scripts must not be reused as they are
 - [ ] Prove the real envelope, with no agent and no real keys: [plan, stage 1](plan.md#stage-1-prove-the-envelope)
 - [ ] First agent, Hermes with a local model: [plan, stage 2](plan.md#stage-2-first-agent)
 - [ ] Direct chat with the local model, from a small VM of its own ([0011](../architecture/decisions/0011-two-ways-to-the-model.md)). First prove that the gateway can show a page from inside a VM
-- [ ] Before remote access: MFA enforced by Entra, the Guard's own account, and a designed link from the Guard to the gateway
+- [ ] MFA enforced by Entra at every sign-in
 
 ## Blocked
 
 - **The real envelope (MicroVM isolation), on a Mac.** OpenShell `v0.1.13`+ split compute drivers out of core releases into `ai-openshell/desktop` and `ai-openshell/packages`. On Apple Silicon, upstream CI builds `openshelld` with Docker and Podman drivers only—not the `libkrun` MicroVM driver. Controlled integration trials proceed on Apple Silicon with `openshelld` + Podman ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM isolation waits for either a Linux KVM host (`ai-openshell/packages`) or an upstream macOS MicroVM release. **Real credentials and sensitive workloads remain blocked** until the mandatory acceptance gates in [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md) pass.
-- **Real `hermes-agent:v1.1.1` image under `openshelld` strict admission:** Hardened non-root, volume-free image (`localhost/hermes-agent:v1.1.1-hardened`) built and admitted (`PHASE: Ready`); `/opt/hermes/bin/hermes` awaits a narrow read-only Landlock policy rule, and live authenticated local inference awaits owner approval to install `llama-server` (`mac-apple-silicon-dev`, [0015](../architecture/decisions/0015-authenticated-inference-profiles.md)).
+- **Real `hermes-agent:v1.1.1` image under `openshelld` strict admission:** Hardened non-root, volume-free image (`localhost/hermes-agent:v1.1.1-hardened`) built and admitted (`PHASE: Ready`) and running on the development Mac with authenticated local inference. Only the MicroVM boundary is still missing.
 - **Splash (`incoai/splash`) on earlier Apple Silicon:** Upstream Splash requires Apple M3+ on macOS 26.4+. Splash remains `NOT_TESTED` until compatible hardware is available.
 
 ## Done

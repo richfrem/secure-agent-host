@@ -52,6 +52,7 @@ Read in this order. Each file answers one question. These files describe the ful
 | Signing in through the Guard: Nginx, oauth2-proxy and Entra | [image](diagrams/flow_guard_sign_in.png) · [source](diagrams/flow_guard_sign_in.mermaid) | [technology_architecture.md](technology_architecture.md) |
 | Owner gives the agent a task | [image](diagrams/flow_owner_task.png) · [source](diagrams/flow_owner_task.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
 | Agent reads the web | [image](diagrams/flow_web_reading.png) · [source](diagrams/flow_web_reading.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
+| What Hermes keeps, and how it is exported and backed up | [image](diagrams/flow_persistence.png) · [source](diagrams/flow_persistence.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
 | A hijacked agent tries to leak data | [image](diagrams/flow_blocked_leak.png) · [source](diagrams/flow_blocked_leak.mermaid) | [information_systems_architecture.md](information_systems_architecture.md) |
 
 These show the design. What has actually been tested so far is in the [progress diagram](../implementation/rehearsal/progress.png).

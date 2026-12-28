@@ -77,6 +77,7 @@ import install_four_account_daemons as fad  # noqa: E402
 import owner_acceptance_test as oat  # noqa: E402
 import preflight_check as pc  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
+import workspace_schedule as schedule  # noqa: E402
 
 TRIAL_DIR = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
@@ -591,7 +592,8 @@ def print_remote_status() -> int:
 
     Returns:
         0 if all 7 daemons are running under their ADR 0012 accounts and Tailscale Serve
-        routes private HTTPS (Funnel OFF) to 127.0.0.1:9444, else 1.
+        routes private HTTPS (Funnel OFF) to 127.0.0.1:9444, else 1. A late backup or export is
+        printed but doesn't change the result, because access still works.
     """
     st = fad.verify_account_isolation()
     ts_ok, funnel_on, site = _tailscale_serve_status()
@@ -599,6 +601,10 @@ def print_remote_status() -> int:
     for fail in st.get("failures", []):
         print(f"  - {fail}")
     print(f"Tailscale Serve (tailnet only, Funnel OFF): {'PASS' if ts_ok else 'FAIL'} (funnel_on={funnel_on})")
+    late = schedule.problems(schedule.sync.state_dir())
+    print(f"Workspace export and daily backup: {'PASS' if not late else 'FAIL'}")
+    for line in late:
+        print(f"  - {line}")
     if site and ts_ok:
         print(f"Remote Hermes URL (Tailscale VPN + Entra MFA required): https://{site}/")
     elif not st["passed"]:

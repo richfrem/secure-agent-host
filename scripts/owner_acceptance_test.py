@@ -51,6 +51,8 @@ Key Functions:
     _check_t36_remote_guard() - Verify remote Guard valid TLS, Entra S256 redirect, CSRF & route blocks.
     _check_t37_hermes_ingress() - Verify OpenShell Hermes ingress (18772) serves Webapp and rejects unauth APIs.
     run_remote_browser_checks() - Execute T35, T36, and T37 remote browser access checks.
+    _check_t38_persistence() - Check that exports and backups run on time and the newest backup is sound.
+    _check_t39_assistant() - Check exact capture, the memory approval gate and the two scheduled jobs.
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
     run_interactive_tests() - Guide the owner through live Hermes tasks and verify artifacts via SSH.
     observe_live_logs() - Stream sanitized relay, backend, and supervisor logs until interrupted.
@@ -84,8 +86,10 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import preflight_check as pc  # noqa: E402
 import guard_nginx_config as gnc  # noqa: E402
+import hermes_backup  # noqa: E402
 import install_four_account_daemons as fad  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
+import workspace_schedule as schedule  # noqa: E402
 
 DEFAULT_OUT = ROOT / "temp" / "owner-acceptance"
 DEFAULT_SSH_CFG = ROOT / "temp" / "llama-server-trial" / "ssh-config-dev"
@@ -728,6 +732,59 @@ def run_remote_browser_checks(selected: set[str], session_id: str, profile: str)
     return records
 
 
+# Checks the newest backup file itself, not only the timer's record of it.
+def _check_t38_persistence(session_id: str, profile: str) -> dict[str, Any]:
+    """Check that exports and backups run on time and the newest backup is sound.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+
+    Returns:
+        Test record dictionary for T38.
+    """
+    t0 = time.monotonic()
+    folder = hermes_backup.backup_dir()
+    late = schedule.problems(hermes_backup.sync.state_dir())
+    kept = sorted(p for p in folder.iterdir() if hermes_backup.AUTOMATIC.fullmatch(p.name))
+    said = "no automatic backup"
+    if kept:
+        try:
+            holds = hermes_backup.verify(kept[-1])["holds"]
+            said = f"{kept[-1].name}: databases={len(holds['databases'])} work={len(holds['work'])} jobs={len(holds['jobs'])}"
+        except (RuntimeError, OSError, ValueError, KeyError) as error:
+            late.append(f"the newest backup is bad: {error}")
+    private = folder.stat().st_mode & 0o077 == 0 and all(p.stat().st_mode & 0o077 == 0 for p in kept)
+    apart = not folder.is_relative_to(hermes_backup.sync.resolve_workspace_dir())
+    ok = bool(kept) and not late and private and apart
+    return record_for("T38", session_id, profile, "workspace_schedule.py status and hermes_backup.py verify", "On time, sound, owner-only, outside the workspace",
+                      0 if ok else 1, f"{said} private={private} outside_workspace={apart}", "; ".join(late), round(time.monotonic() - t0, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
+# The idea is saved in a scratch folder in the sandbox, so the owner's notes aren't touched.
+def _check_t39_assistant(session_id: str, profile: str, sb_fn: Callable[[str], tuple[int, str, str, float]]) -> dict[str, Any]:
+    """Check exact capture, the memory approval gate and the two scheduled jobs.
+
+    Args:
+        session_id: Unique session UUID.
+        profile: Approved deployment profile name.
+        sb_fn: Callable executing sandbox commands.
+
+    Returns:
+        Test record dictionary for T39.
+    """
+    program = (
+        "import json,os,pathlib,sys,tempfile; f=tempfile.mkdtemp(dir='/tmp'); os.environ['HERMES_WORK_DIR']=f; h=pathlib.Path('/sandbox/hermes-data'); "
+        "sys.path.insert(0,str(h/'plugins/owner_workspace')); import workspace_tools as w; t='  odd   spacing\\n\\u202e$(id) \\U0001F600'; w.save_idea(t); "
+        "import shutil,yaml; same=w.read_ideas()[-1]['text']==t; shutil.rmtree(f); c=yaml.safe_load((h/'config.yaml').read_text()); "
+        "jobs=sorted(j['name'] for j in json.loads((h/'cron/jobs.json').read_text())['jobs'] if j.get('enabled',True)); "
+        "print('exact='+str(same),'gate='+str(c['memory']['write_approval']),'plugin='+str('owner-workspace' in c['plugins']['enabled']),'jobs='+','.join(jobs))")
+    rc, out, err, dur = sb_fn(f'/opt/hermes/.venv/bin/python -c "{program}"')
+    ok = rc == 0 and out.strip().startswith("exact=True gate=True plugin=True") and all(job in out for job in ("overnight-research", "morning-briefing"))
+    return record_for("T39", session_id, profile, "owner_workspace plugin, memory gate and jobs in hermes-dev", "exact=True gate=True plugin=True and both jobs on",
+                      rc, out.strip(), err.strip()[-600:], dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED")
+
+
 # Runs preflight, runtime attestation, sandbox checks, and host checks cleanly.
 def run_deterministic_tests(
     selected: set[str], session_id: str, profile: str, expected_sha: str,
@@ -776,6 +833,10 @@ def run_deterministic_tests(
     records.extend(run_web_gateway_checks(selected, session_id, profile, sb_fn))
     records.extend(run_platform_checks(selected, session_id, profile))
     records.extend(run_remote_browser_checks(selected, session_id, profile))
+    if "T38" in selected:
+        records.append(_check_t38_persistence(session_id, profile))
+    if "T39" in selected:
+        records.append(_check_t39_assistant(session_id, profile, sb_fn))
     return records, attest_ev
 
 

@@ -178,15 +178,17 @@ Loaded directly by `scripts/owner_acceptance_test.py` from [test-inventory.json]
 | `T31` | `--non-interactive --test T31` | `start_environment.py --test-web-search "Python 3.13 release date"` + direct curl probes | `provider=parallel`, `results>0`, nonce-framed, `req=<id>` logged, direct Parallel/Tavily `exit 7` | `AGENT_VERIFIED` (`req=66b22a0d7edf` + 10/10 queries + `fa45b8ec875d` autonomous) | `results.json` | Awaiting owner's independent Terminal run to promote to `OWNER_VERIFIED` |
 | `T32` | `--non-interactive --test T32` | `curl -sk -D - https://localhost:9443/` & `/oauth2/start?rd=/` | `302` → `login.microsoftonline.com` (verified via `urlsplit`), loopback-only `9443`/`4180` | `AGENT_VERIFIED` (`PID 92358`/`92355`, `PASS`) | `results.json` | Interactive Entra passkey sign-in verified separately in browser |
 | `T33` | `--non-interactive --test T33` | `python3 scripts/stop_agent.py root` | Exit `2` refusal on root/admin/self | `AGENT_VERIFIED` (`PASS`) | `results.json` | Proves fail-closed account refusal; live 4-account stop tested after cutover |
-| `T34` | `--non-interactive --test T34` | `python3 scripts/install_four_account_daemons.py status` | 4 non-admin `0700` accounts, `root:wheel` plists, live PIDs owned by designated accounts | `BLOCKED` (4 accounts `OWNER_VERIFIED`; LaunchDaemon `sudo` cutover pending) | `results.json` | See [ADR 0012](../../architecture/decisions/0012-four-accounts.md) for `launchd` lifecycle and compromise matrix |
+| `T34` | `--non-interactive --test T34` | `python3 scripts/install_four_account_daemons.py status` | 4 non-admin `0700` accounts, `root:wheel` plists, live PIDs owned by designated accounts | `OWNER_VERIFIED` 2026-12-27 | `results.json` | See [ADR 0012](../../architecture/decisions/0012-four-accounts.md) for `launchd` lifecycle and compromise matrix |
+| `T38` | `--non-interactive --test T38` | `workspace_schedule.py status`, `hermes_backup.py verify` | On time, sound, owner-only, outside the workspace | See `results.json` | `results.json` | Needs both timers on |
+| `T39` | `--non-interactive --test T39` | Owner workspace plugin, memory gate and jobs in `hermes-dev` | `exact=True gate=True plugin=True`, both jobs on | See `results.json` | `results.json` | Fails until the new settings are in, or while the jobs are paused |
 
 ---
 
 ## 4. Outstanding Architecture Acceptance Tests (Not Yet Implemented / Verified)
 
 These remain **`NOT_TESTED`** or **`BLOCKED`** — never marked verified by a `mac-apple-silicon-dev` session:
-1. **Four-account macOS service isolation** ([ADR 0012](../../architecture/decisions/0012-four-accounts.md): `agenthost`, `agentguard`, `agentrelay`, `agentmodel`).
-2. **Live Guard integration** (Tailscale → Entra MFA → Nginx + `oauth2-proxy` → live `openshelld` + Hermes; prior owner Tailscale/Entra tests used a simulated gateway).
+1. **Restarting the Mac**: that the services, the sandbox and its data come back by themselves.
+2. **MFA at every sign-in**, enforced by Entra.
 3. **Full-stack live emergency stop** (`scripts/stop_agent.py` against all live components).
 4. **Splash (`incoai/splash`) on Apple M3+ hardware** (`mac-m3plus-splash`).
 5. **Production MicroVM isolation** ([ADR 0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option A).
@@ -254,3 +256,46 @@ Compare `LIVE_EXE`'s SHA-256 against a **previously owner-approved hash** — ne
 | Manual spot-checks (Ref Sections A–C) | [ ] | | |
 | **Owner Decision:** [ ] Dev Trial Approved [ ] Blocked [ ] Review Required | | | |
 ```
+
+---
+
+## 5. Persistent assistant: one acceptance session
+
+About 20 minutes, in one go, after the change is merged. It covers [decision 0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md).
+
+**On the Mac** (steps 1 and 2 ask for your password; browser sessions end briefly):
+
+```bash
+cd ~/Projects/hobby-projects/secure-agent-host
+python3 scripts/hermes_backup.py create --label before-0019 --rehearse
+# 1. The web gateway's new daily search limit
+sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
+sudo python3 scripts/install_four_account_daemons.py stop
+sudo python3 scripts/install_four_account_daemons.py start
+# 2. The plugin, tools, memory approval and jobs. Nothing is deleted
+sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
+python3 scripts/hermes_workspace_sync.py push-index
+python3 scripts/workspace_schedule.py install
+python3 scripts/start_environment.py --remote-status
+python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35 --test T36 --test T37 --test T38 --test T39
+```
+
+**On the phone, on mobile data:**
+
+| # | Do | Expect |
+| :--- | :--- | :--- |
+| 1 | Open the address and sign in | MFA asked, then your older conversations |
+| 2 | `/idea` with odd spacing and an emoji | "Saved word for word" |
+| 3 | "Save this idea: a blue garden gate" | It uses `save_idea` |
+| 4 | "Remember that I prefer short answers", then `/memory pending` | It waits. `/memory approve ID` keeps it |
+| 5 | `/tonight` with a public topic | Queued for 02:00 |
+| 6 | Ask for something long, then close Safari for a minute | It finished without you |
+| 7 | New conversation: "What did I say about a garden gate?" | It finds it |
+
+**On the Mac again:** `python3 scripts/hermes_workspace_sync.py export`, and read your ideas in the inbox folder. Edit one, export again, and check that your edit is still there.
+
+**Next morning:** the briefing has the topic from step 5.
+
+**Once, when nothing is running:** [restart the Mac and check](../../implementation/guides/persistence_and_migration.md#after-a-restart-of-the-mac).
+
+**To undo it all:** [decision 0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md#undo).

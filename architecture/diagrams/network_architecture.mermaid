@@ -33,6 +33,7 @@ flowchart TB
     FW["Host firewall<br/>inbound blocked"]
     subgraph OWN["Zone 1: Restricted"]
       LLM["Local model, Splash (M3+) / llama-server (M1+/Linux)<br/>authenticated, not open to the network"]
+      WS["Owner's workspace and backups<br/>no mount, no listening port"]
     end
   end
   NO["Everything else:<br/>other sites, home network,<br/>other host services"]
@@ -47,6 +48,7 @@ flowchart TB
   SUP <-->|"3"| X
   SUP <-->|"3"| C
   A ~~~ LLM
+  WS -->|"6. owner's timers fetch documents<br/>and backups, over mTLS (18771)"| GW
   SUP -->|"4. chat requests only (18085)"| CHK
   CHK -->|"4. clean request + real key"| LLM
   CHK -->|"4. optional cloud model, HTTPS"| OK

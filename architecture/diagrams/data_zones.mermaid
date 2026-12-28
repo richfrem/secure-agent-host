@@ -1,10 +1,10 @@
 flowchart LR
-  Z1["<b>Zone 1: Restricted</b><br/>Personal files<br/>Keychain, SSH keys<br/>Local model"]
-  Z3["<b>Zone 3: Sandbox</b><br/>Not trusted<br/>Workspace copy<br/>Working memory<br/>Placeholder keys<br/>Web content"]
+  Z1["<b>Zone 1: Restricted</b><br/>Personal files<br/>Keychain, SSH keys<br/>Local model<br/>Exported documents<br/>Backups"]
+  Z3["<b>Zone 3: Sandbox</b><br/>Not trusted<br/>Workspace copy<br/>Conversations and memory<br/>Placeholder keys<br/>Web content"]
   Z2["<b>Zone 2: Management</b><br/>Real credentials<br/>Policy<br/>Audit log<br/>Approved skills and memory baseline"]
   Z4["<b>Zone 4: External</b><br/>Cloud model, optional<br/>Approved sites"]
   Z1 -->|"files I choose to copy in"| Z3
-  Z3 -->|"results I review and copy back"| Z1
+  Z3 -->|"results I review and copy back;<br/>documents and backups my timers fetch"| Z1
   Z3 -->|"requests, events,<br/>memory changes for review"| Z2
   Z2 -->|"checked skills and memory,<br/>untrusted responses"| Z3
   Z2 -->|"checked model requests"| Z1

@@ -50,7 +50,7 @@ All diagrams are listed in [architecture/](architecture/README.md#diagrams).
 | :--- | :--- |
 | Envelope | [OpenShell](https://github.com/ai-openshell/openshell) with its MicroVM driver |
 | Way in | Tailscale, then Nginx with oauth2-proxy and a Microsoft Entra sign-in |
-| First agent | [Hermes Agent](https://github.com/NousResearch/hermes-agent) with a local model. Chosen and [pinned](agent/Containerfile). Tried in a temporary container and in the practice VM, not installed for real use |
+| First agent | [Hermes Agent](https://github.com/NousResearch/hermes-agent) with a local model. Chosen and [pinned](agent/Containerfile). Runs on a development Mac, in a Podman sandbox. Not approved for real keys or sensitive work |
 | Host | Any Mac with Apple silicon that can run it, in a separate macOS account |
 
 All choices and alternatives: [technology matrix](architecture/technology_matrix.md).
@@ -65,7 +65,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | Remote access | Reach it from my phone, with everyone else blocked |
 | Add-ons | Only what is needed: web reading, memory, a cloud model or other agents |
 
-**Now** ([status board](implementation/status.md)): finishing the [rehearsal](implementation/rehearsal/rehearsal_guide.md#the-steps). Every part has passed alone, and the Guard works with the real Entra sign-in. The request checker is joined too. A small harmless script has done one job from start to finish. The real Hermes has done small jobs in a sealed container and in the practice VM, through the checker but without the Guard. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md). The real build then starts at stage 0 of the [plan](implementation/plan.md).
+**Now** ([status board](implementation/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) and the [plan](implementation/plan.md).
 
 ## Where things are
 
@@ -82,6 +82,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [rehearsal_guide.md](implementation/rehearsal/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
 | [local_model.md](implementation/guides/local_model.md) | What a local model server must do before the agent may use it |
 | [discovery_and_hardening.md](implementation/guides/discovery_and_hardening.md) | How to check the Macs and routers, then fix them |
+| [persistence_and_migration.md](implementation/guides/persistence_and_migration.md) | What Hermes keeps, backups, restoring, and moving to another Mac |
 | [remote_access.md](implementation/guides/remote_access.md) | Connecting from outside, and home router settings |
 | [operational_policy_matrix.md](implementation/operations/operational_policy_matrix.md) | What the agent may do |
 | [operational_workflows.md](implementation/operations/operational_workflows.md) | Daily use and emergency stop |

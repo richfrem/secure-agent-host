@@ -128,12 +128,12 @@ class WebGatewayTests(unittest.TestCase):
         self.assertEqual(wg.parallel_search("q", "s", resolve_fn=pub, transport_fn=lambda *_: (200, "", b"not-json"))[:3], (False, 502, "search_provider_bad_payload"))
         self.assertEqual(wg.parallel_search("q", "s", deadline=time.monotonic() - 1.0, resolve_fn=pub)[:3], (False, 504, "request_deadline_exceeded"))
 
-    # Verifies thread-safe concurrent session quota (50->2 in test) and zero fallback when disabled.
+    # Verifies thread-safe concurrent daily quota (50->2 in test) and zero fallback when disabled.
     def test_concurrent_session_quota_and_no_fallback(self) -> None:
-        """Concurrent requests obey session quota and search_provider=none fails closed (503)."""
+        """Concurrent requests obey daily quota and search_provider=none fails closed (503)."""
         wg.REQUEST_TIMES.clear()
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), wg.WebGatewayHandler)
-        srv.entry_pass, srv.search_provider, srv.max_searches, srv.search_count = "p1", "parallel", 2, 0  # type: ignore[attr-defined]
+        srv.entry_pass, srv.search_provider, srv.max_searches, srv.search_times = "p1", "parallel", 2, []  # type: ignore[attr-defined]
         srv.parallel_fn = lambda q, s: (True, 200, "ok", [{"title": "T", "url": "https://example.com", "snippet": "S"}])  # type: ignore[attr-defined]
         port = srv.server_address[1]
         t = threading.Thread(target=srv.serve_forever, daemon=True)

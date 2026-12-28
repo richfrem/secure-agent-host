@@ -40,3 +40,7 @@ temp/
 
 # Python makes these when a script runs
 __pycache__/
+
+# Files that macOS and draw.io leave behind
+.DS_Store
+.$*.bkp

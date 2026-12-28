@@ -106,7 +106,7 @@ Not before the envelope passes its tests. See the [build order](../../architectu
    sudo python3 scripts/install_four_account_daemons.py revoke-sessions
    ```
 
-### Daily Operations (Start, Phone Access, Workspace Sync, Stop, Revoke)
+### Daily Operations (Start, Phone Access, Stop, Revoke)
 
 All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`) have `RunAtLoad = true` and auto-start after a Mac reboot once FileVault is unlocked.
 
@@ -126,18 +126,8 @@ All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `age
    ```
 4. **On your phone:** Turn **Tailscale** on, open Safari, and open the `https://<host>.ts.net/` URL printed by step 1.
 
-#### Workspace sync, export, and backup (owner-initiated)
-```bash
-cd ~/Projects/hobby-projects/secure-agent-host
-# Push your curated projects-index.json + capture_idea.py into Hermes:
-python3 scripts/hermes_workspace_sync.py push-index
-
-# Export Hermes inbox/projects/briefings/handoffs to your workspace (Unicode-scanned):
-python3 scripts/hermes_workspace_sync.py export
-
-# Create a consistent SQLite + workspace backup snapshot in <workspace>/backups/:
-python3 scripts/hermes_workspace_sync.py backup
-```
+#### Workspace and backups
+These run by themselves. `--remote-status` in step 1 says if one is late. Commands, restoring, and moving to another Mac: [persistence_and_migration.md](persistence_and_migration.md).
 
 #### Stop & emergency session revocation
 ```bash
@@ -151,7 +141,7 @@ sudo python3 scripts/install_four_account_daemons.py revoke-sessions
 
 ### Setting Up a New Mac (Fresh Bring-Up Checklist)
 
-Use these exact steps on a fresh Mac after cloning this repo (never copy `cookie.secret`, `webapp-session.key`, or old keys from a previous Mac — let the installer generate fresh 256-bit keys):
+To bring your data across too, follow [moving to another Mac](persistence_and_migration.md#moving-to-another-mac), which uses this list. Use these exact steps on a fresh Mac after cloning this repo (never copy `cookie.secret`, `webapp-session.key`, or old keys from a previous Mac — let the installer generate fresh 256-bit keys):
 
 1. **Prerequisites (Stage 0):**
    - Complete [discovery and hardening](discovery_and_hardening.md) on the new Mac.

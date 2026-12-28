@@ -1,0 +1,39 @@
+%%{init: {'layout':'elk'}}%%
+flowchart LR
+  ME["Owner<br/>phone / laptop"]
+  subgraph MAC["One computer: the host"]
+    subgraph Z2["Zone 2: Management"]
+      G["Guard<br/>sign-in, owner role"]
+      SUP["OpenShell gateway<br/>and supervisor"]
+    end
+    subgraph Z3["Zone 3: Sandbox"]
+      A["<b>Agent: Hermes</b><br/><i>not trusted</i>"]
+      D["<b>Hermes's own data</b><br/>conversations, memory,<br/>tasks, jobs"]
+      W["<b>Its work folder</b><br/>ideas, research, briefings,<br/>handovers, proposals"]
+      A --> D
+      A --> W
+    end
+    subgraph Z1["Zone 1: Restricted"]
+      T["<b>Timers and scripts</b><br/>run by the owner,<br/>never by the agent"]
+      WS["<b>Owner's workspace</b><br/>plain documents<br/><i>notes, not instructions</i>"]
+      B["<b>Backups</b><br/>separate, owner only"]
+      P["<b>Everything else</b><br/>real projects, files,<br/>passwords"]
+    end
+  end
+  R["<b>Later, not built:</b><br/>security research sandbox<br/><i>own model, own passes,<br/>nothing shared</i>"]
+  ME -->|"chat"| G --> SUP --> A
+  T -->|"1. fetches every 15 minutes"| SUP
+  W -->|"2. documents,<br/>through OpenShell"| T
+  T -->|"3. checked: no links, programs<br/>or hidden characters"| WS
+  D -->|"4. daily copy, checked,<br/>through OpenShell"| T
+  T -->|"5. jobs paused,<br/>passes left out"| B
+  B -.->|"6. restore, only when<br/>the owner asks"| T
+  WS -->|"project list only"| T
+  A ~~~ P
+  A x-. "no path" .-x P
+  A x-. "no path" .-x R
+  style Z1 fill:#fdecea,stroke:#c0776f
+  style Z2 fill:#eaf7ec,stroke:#5f9e6e
+  style Z3 fill:#fff1dc,stroke:#d08a2e
+  style MAC fill:#ffffff,stroke:#666666
+  style R fill:#ffffff,stroke:#999999,stroke-dasharray:6 4

@@ -237,8 +237,8 @@
   <g id="WORK" class="box">
     <rect x="770" y="1030" width="220" height="102" rx="4"/>
     <text class="name" x="880" y="1066">Work in and out</text>
-    <text x="880" y="1090">sends a clean copy,</text>
-    <text x="880" y="1112">checks what returns</text>
+    <text x="880" y="1090">checks what returns,</text>
+    <text x="880" y="1112">backs up daily</text>
   </g>
   <g id="MODEL" class="box">
     <rect x="1010" y="1030" width="192" height="102" rx="4"/>
