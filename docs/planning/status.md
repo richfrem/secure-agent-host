@@ -6,7 +6,7 @@ One line for each piece of work. Move a line when its state changes, and add the
 
 ![Rehearsal progress](../results/rehearsal/progress.png)
 
-Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 scripts/run_tests.py --list`.
+Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list`.
 
 ## In progress
 
@@ -23,7 +23,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 - **`AGENT_VERIFIED` (Podman trial, single-account):** upstream `openshelld` (`v0.1.14-pre.2`, `driver-podman`) admission controls, narrow `192.168.127.254/32` port-`18085`-only egress check, `request_checker.py` prohibited-tool (`400 bad_tool`) and unknown-field (`400 unknown_field`) rejections, and `verify_inference_runtime.py` live attestation + 11 fail-closed verifier unit tests.
 - **`REVIEW_REQUIRED`:** four sensitive sandbox directories (`/.openshell/channel`, `/.openshell/channel/control`, `/run/secrets`, `/run/openshell-supervisor-ca`) report readable/writable under DAC checks while `ls` enumeration fails with `Permission denied`; requires upstream Landlock/mount review.
 - **`PARTIALLY_VERIFIED`:** authentication denial audit correlation (UTC timestamps match `live-model-relay.log`, but `model_relay.py` does not log unique request IDs); Guard + Entra MFA rehearsals (real Entra, simulated backend gateway).
-- **`MOCK_ONLY` / `SIMULATED`:** `tests/test_start_model.py` (Python pretend server); `tests/test_stop_agent.py` & `tests/live_test_stop_agent.py` (mocks/stubs); `tests/test_verify_inference_runtime.py` (synthetic verifier fixtures).
+- **`MOCK_ONLY` / `SIMULATED`:** `tests/test_start_model.py` (Python pretend server); `tests/test_stop_agent.py` & `tests/live_test_stop_agent.py` (mocks/stubs; the second is now `check_stop_agent.py` in `testing-agent-sandboxes`); `tests/test_verify_inference_runtime.py` (synthetic verifier fixtures).
 - **`UNAUTHORIZED_SUBSTITUTE` (preserved historical record, invalidated):** Dec 27 `model_relay.py` → plain Ollama `11435` live test; Dec 25–26 Ollama rehearsal runs (`model`, `hermesmodel`, `hermesvm`) do **not** verify Splash.
 - **`NOT_TESTED` / `BLOCKED`:** Real Splash (`incoai/splash`, `mac-m3plus-splash`), 4-account isolation ([0012](../../architecture/decisions/0012-four-accounts.md)), Guard wired to live `openshelld` + Hermes, full-stack emergency stop, and production MicroVM isolation ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) Option A).
 

@@ -95,4 +95,4 @@ Never start the trial Guard while the services run: both use port 9443. Entra se
 
 ## Verification
 
-After any change, run the status command for the layout in use. `python3 PROJECT/scripts/run_tests.py --list` shows what is due, and `docs/testing/independent_testing_guidebook.md` has the owner's tests. Say what ran, what passed, and what was not tested.
+After any change, run the status command for the layout in use. The `testing-agent-sandboxes` skill lists what is due, and `docs/testing/independent_testing_guidebook.md` has the owner's tests. Say what ran, what passed, and what was not tested.

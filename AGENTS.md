@@ -19,7 +19,7 @@ Secure Agent Host is the design and build plan for running a capable self-hosted
 **Testing.** Check what is due first. It shows each test's last pass, why to repeat it, and the last full regression:
 
 ```bash
-python3 scripts/run_tests.py --list
+python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list
 ```
 
 | When | Run | Who |
@@ -27,7 +27,7 @@ python3 scripts/run_tests.py --list
 | While editing a script | `regression.py --quick`: unit tests, about 20 seconds | Assistant |
 | After any change to a script, test, rule or setting, and ALWAYS before a commit or merge that includes one | `regression.py`: the full regression, about 6 minutes. The trial VM must be running | Assistant |
 | After updating OpenShell, Nginx, oauth2-proxy, Tailscale, Python or macOS | The full regression, then the owner's tests for that part | Both |
-| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 scripts/run_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
+| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
 | Only documents changed | `regression.py --quick`, because some tests compare the guides with the scripts | Assistant |
 
 ```bash
@@ -69,7 +69,7 @@ cd architecture && mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b wh
 - Nothing in a VM reaches the model except through the OpenShell supervisor and then the request checker. The first checks where a request goes, the second what is in it. NEVER skip or merge them.
 - The request checker is in Zone 2 but outside the OpenShell segment, because it alone holds the model's real key.
 - The agent NEVER gets a path to the owner's files, only a copy.
-- If you think one of these is wrong, ALWAYS explain why and get the owner's yes BEFORE changing any file. Then record it as a new decision. NEVER change `tests/test_zone_design.py` to make such a change pass.
+- If you think one of these is wrong, ALWAYS explain why and get the owner's yes BEFORE changing any file. Then record it as a new decision. NEVER change the `testing-agent-sandboxes` skill's `tests/test_zone_design.py` to make such a change pass.
 
 **Design**
 - ALWAYS judge a change against [intent.md](architecture/intent.md) and [principles.md](architecture/principles.md); NEVER weaken the three attack-direction defenses or owner-only access.

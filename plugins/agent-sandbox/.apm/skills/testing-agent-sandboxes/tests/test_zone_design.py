@@ -7,13 +7,14 @@ Purpose:
     It reads files only. It can't judge the wording of the documents.
 
 Usage Examples:
-    python3 tests/test_zone_design.py
-    python3 -m unittest discover -s tests    (runs every test in the repository)
+    python3 tests/test_zone_design.py        (from this skill's folder)
+    python3 -m unittest discover -s tests    (runs every test of this skill)
 
 Key Input Dependencies:
     - architecture/terminology.json, and the three diagrams in architecture/diagrams/ that draw machines or parts
     - architecture/diagrams/overview.svg and docs/results/rehearsal/progress.svg, the hand-placed pictures
-    - Python standard library only: json, re, unittest, pathlib
+    - scripts/application.py, which finds the project that holds those files
+    - Python standard library only: json, re, sys, unittest, pathlib
 
 Key Functions:
     read() - Read a diagram: which box is inside which frames, and which boxes are joined.
@@ -27,10 +28,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import application  # noqa: E402
+
+ROOT = application.scripts().parent
 DIAGRAMS = ("technology_topology", "network_architecture", "application_components")
 PICTURES = (ROOT / "architecture/diagrams/overview.svg", ROOT / "docs/results/rehearsal/progress.svg")
 

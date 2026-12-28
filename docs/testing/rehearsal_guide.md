@@ -69,7 +69,7 @@ python3 scripts/regression.py --folder ../../../../../docs/results/rehearsal
 For my own steps, use the tick boxes. The tests worth running are already ticked, with the reason. It then explains and runs them one at a time. From the project's folder:
 
 ```sh
-python3 scripts/run_tests.py
+python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py
 ```
 
 Every run adds a line with its date and result to `test-log.jsonl`. The log keeps the last pass even after a later failure. It holds no test output, because that can show names and addresses.

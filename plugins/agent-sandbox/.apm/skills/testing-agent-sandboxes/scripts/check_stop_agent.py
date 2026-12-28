@@ -12,11 +12,12 @@ Purpose:
     runs only in an interactive Terminal, and it never deletes files.
 
 Usage Examples:
-    python3 tests/live_test_stop_agent.py    (run in Terminal, with the trial VM started by trial_vm.py start)
+    python3 scripts/check_stop_agent.py    (from this skill's folder, in Terminal, with the trial VM started by trial_vm.py start)
 
 Key Input Dependencies:
     - The 'agenttest' account on the Mac, with its trial VM and OpenShell gateway running
-    - scripts/stop_agent.py, loaded here as a module and also run as a program
+    - The project's scripts/stop_agent.py, loaded here as a module and also run as a program
+    - scripts/application.py, which finds the project
     - /Users/Shared, for the test service's settings file. It is removed at the end
     - The owner's Mac password, typed into sudo in Terminal
     - Mac tools on the PATH: sudo, crontab, pkill, ps (through stop_agent.py)
@@ -42,7 +43,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 ACCOUNT = "agenttest"
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "stop_agent.py"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import application  # noqa: E402
+
+SCRIPT = application.scripts() / "stop_agent.py"
 spec = importlib.util.spec_from_file_location("stop_agent", SCRIPT)
 stop = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stop)
