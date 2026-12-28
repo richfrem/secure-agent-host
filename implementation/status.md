@@ -10,7 +10,6 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- Final iPhone Safari owner acceptance for Remote Hermes Browser Access (`Tailscale Serve` private HTTPS → `agentguard` Nginx + `oauth2-proxy` + Entra MFA `Agent.Owner` → `agenthost` `openshell forward service` `127.0.0.1:18772` → native Hermes `v1.1.1` Webapp `127.0.0.1:9120` inside `hermes-dev`, [0018](../architecture/decisions/0018-remote-hermes-browser-access.md)).
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
 
 ## Corrected Verification Snapshot (2026-12-27)
@@ -51,7 +50,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 | Date | What |
 | :--- | :--- |
-| 2026-12-28 | Implemented Remote Hermes Browser Access ([0018](../architecture/decisions/0018-remote-hermes-browser-access.md)): native Hermes `v1.1.1` Webapp (`127.0.0.1:9120`), dedicated `agenthost` OpenShell ingress daemon (`com.secureagenthost.hermes-ingress`, `127.0.0.1:18772`), hardened `agentguard` Nginx (`scripts/guard_nginx_config.py`, blocking `/api/host-terminal` & admin routes, enforcing WebSocket `Origin` & `auth_request`, injecting `X-Hermes-Session-Token`), `revoke-sessions` rotation, and `T35`–`T37` acceptance checks |
+| 2026-12-28 | Verified Remote Hermes Browser Access live on iPhone Safari ([0018](../architecture/decisions/0018-remote-hermes-browser-access.md)): private Tailscale Serve (Funnel OFF) → `agentguard` Nginx (`worker_connections 1024`, upstream keepalive/rate-queued asset cache, zero JS rewriting) + `oauth2-proxy` (Entra MFA + `Agent.Owner`) → `agenthost` `openshell forward service` (`127.0.0.1:18772`) → native Hermes `v1.1.1` Webapp (`webapp.public_url` + `SessionTokenProvider`), with live local Qwen3 inference and Parallel `web_search` |
 | 2026-12-27 | Completed ADR 0012 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`), Parallel keyless web search & fetch (`web_gateway.py`, ADR 0016/0017), and 28/28 owner-verified PASS consolidated acceptance (`T00`–`T34`, zero failures) |
 | 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |
 | 2026-12-27 | Aligned architecture docs, diagrams, `implementation/plan.md`, `implementation/operations/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
