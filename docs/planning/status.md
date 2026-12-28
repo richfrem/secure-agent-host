@@ -10,7 +10,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. A skill for running the sandbox isn't started.
+- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. A skill for running the sandbox is written, and not yet tried on a real task.
 - Persistent assistant, workspace export and backups ([0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
 
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
@@ -40,6 +40,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 ## To do, in order
 
 - [ ] Make the OpenShell programs, `gateway.toml` and certificates reproducible. They exist only in the untracked `temp/` folder, so a new Mac can't be built from this repository alone
+- [ ] Stop `test_work_with_vm.py` reaching into the `transferring-agent-work` skill ([0021](../../architecture/decisions/0021-where-scripts-live.md))
 - [ ] Check memory and persona files for changes at start. Approval alone doesn't stop a hijacked agent
 - [ ] Check and harden the host Mac and the routers: [plan, stage 0](plan.md#stage-0-discover-then-harden)
 - [ ] On the production host: create the four accounts. Done on the development Mac only

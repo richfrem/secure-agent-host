@@ -1,6 +1,6 @@
 # Scripts and skills: what goes where
 
-Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-where-hermes-files-live.md)). Progress is on the [status board](status.md).
+Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-where-hermes-files-live.md), and for every skill [0021](../../architecture/decisions/0021-where-scripts-live.md)). Progress is on the [status board](status.md).
 
 | Files | Place |
 | :--- | :--- |
@@ -11,4 +11,5 @@ Decided by the owner on 2026-12-28 ([0020](../../architecture/decisions/0020-whe
 
 ## Still to do
 
-- A `running-agent-sandboxes` skill in `agent-sandbox`: first set-up, start, status, stop, Guard settings, updates and a new Mac. It calls the programs in `scripts/`; it doesn't hold them.
+- Try the `running-agent-sandboxes` skill in `agent-sandbox` on a real task. It is written, and calls the programs in `scripts/`; it doesn't hold them.
+- `test_work_with_vm.py` runs scripts inside the `transferring-agent-work` skill, which [0021](../../architecture/decisions/0021-where-scripts-live.md) doesn't allow. Fix it as its own change.
