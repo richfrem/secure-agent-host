@@ -58,17 +58,27 @@ HERMES_CONFIG_YAML = """model:
   default: qwen-tiny
   provider: custom
   base_url: http://host.openshell.internal:18085/v1
+  api_key: {relay_pass}
+  context_length: 65536
+  max_tokens: 1024
+  streaming: false
 tools:
   tool_search:
     enabled: "off"
-toolsets:
-  - file
-  - terminal
-  - controlled_web
 plugins:
   entries:
     controlled-web:
       enabled: true
+      allow_tool_override: true
+  enabled:
+    - controlled-web
+  disabled: []
+model_overrides:
+  custom:
+    qwen-tiny:
+      stream_usage: false
+      unsupported_params:
+        - stream_options
 max_turns: 8
 """
 
@@ -209,6 +219,9 @@ def ensure_sandbox(recreate: bool, owner_uid: int, owner_gid: int) -> Path:
     ssh_cfg.write_text(cfg.stdout, encoding="utf-8")
     os.chown(ssh_cfg, owner_uid, owner_gid)
     os.chmod(ssh_cfg, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    kh = TRIAL / "xdg-config" / "openshell" / "known_hosts" / "trial-podman" / f"openshell-{SANDBOX_NAME}.default"
+    if kh.is_file():
+        os.chown(kh, owner_uid, owner_gid)
     return ssh_cfg
 
 
@@ -230,8 +243,8 @@ def configure_sandbox(ssh_cfg: Path) -> None:
     ssh = ["ssh", "-F", str(ssh_cfg), f"openshell-{SANDBOX_NAME}.default"]
     subprocess.run([*ssh, "mkdir -p /sandbox/hermes-data/plugins/controlled_web /sandbox/work"], env=env, check=True)
     uploads = [
-        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML, "600"),
-        ("/sandbox/hermes-data/.env", f"OPENAI_API_KEY={relay_pass}\n", "600"),
+        ("/sandbox/hermes-data/config.yaml", HERMES_CONFIG_YAML.format(relay_pass=relay_pass), "600"),
+        ("/sandbox/hermes-data/.env", f"CUSTOM_API_KEY={relay_pass}\nOPENAI_API_KEY={relay_pass}\n", "600"),
         ("/sandbox/hermes-data/web-gateway.pass", f"{web_pass}\n", "600"),
         ("/sandbox/hermes-data/plugins/controlled_web/__init__.py", (PLUGIN_DIR / "__init__.py").read_text(encoding="utf-8"), "644"),
         ("/sandbox/hermes-data/plugins/controlled_web/plugin.yaml", (PLUGIN_DIR / "plugin.yaml").read_text(encoding="utf-8"), "644"),

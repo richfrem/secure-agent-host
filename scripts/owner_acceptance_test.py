@@ -40,6 +40,7 @@ Key Functions:
     eval_http_auth() - Probe local TCP endpoint and fail closed if unauthenticated access succeeds.
     record_for() - Build one record using metadata looked up from TESTS.
     run_sandbox_checks() - Execute deterministic sandbox filesystem, kernel, and network checks.
+    _check_relay_log_discovery() - Verify T23 live relay log destination or agentrelay LaunchDaemon ownership.
     run_host_checks() - Execute host listener, log discovery, backend auth, and checker probes.
     _check_web_fetch_and_plugin() - Run T27 public fetch and T30 native Hermes plugin checks.
     _check_parallel_search() - Run T31 Parallel keyless search and direct-egress denial check.
@@ -382,6 +383,29 @@ def run_sandbox_checks(
     return records
 
 
+# Verifies T23 live relay log destination (or LaunchDaemon ownership under agentrelay).
+def _check_relay_log_discovery(relay_port: int, session_id: str, profile: str) -> dict[str, Any]:
+    """Verify T23 live relay log destination or isolated agentrelay LaunchDaemon ownership.
+
+    Args:
+        relay_port: Model relay loopback TCP port.
+        session_id: Session UUID.
+        profile: Deployment profile name.
+
+    Returns:
+        Standardized acceptance record for T23.
+    """
+    recs = vir.listener_records(relay_port)
+    rpid = recs[0]["pid"] if recs else 0
+    if rpid and recs[0].get("user") != "agentrelay":
+        rc, out, err, dur = run_cmd(["/usr/sbin/lsof", "-p", str(rpid), "-a", "-d", "1,2"])
+        return record_for("T23", session_id, profile, f"lsof -p {rpid} -a -d 1,2", "Identify live relay log destination", rc, out, err, dur, "PASS" if rc == 0 else "BLOCKED", "OWNER_VERIFIED" if rc == 0 else "BLOCKED")
+    spec = next(s for s in fad.service_specs() if s["port"] == relay_port)
+    pid, owner = fad._find_live_service_owner(spec, vir.listener_records, vir.process_info)
+    ok = pid is not None and owner == spec["account"]
+    return record_for("T23", session_id, profile, f"LaunchDaemon log ownership ({spec['label']})", f"Live relay under {spec['account']} logging to {spec['log']}", 0 if ok else 1, f"pid={pid} user={owner} log={spec['log']}", "" if ok else "relay not running", 0.0, "PASS" if ok else "BLOCKED", "OWNER_VERIFIED" if ok else "BLOCKED")
+
+
 # Runs host-side loopback listener, log discovery, native auth, and checker probes.
 def run_host_checks(
     selected: set[str], session_id: str, profile: str, model_port: int, relay_port: int,
@@ -408,16 +432,7 @@ def run_host_checks(
         outc = "PASS" if (all_up and loop_only) else "FAIL"
         records.append(record_for("T18", session_id, profile, f"Loopback listener check on {ports}", "127.0.0.1 only", 0 if outc == "PASS" else 1, json.dumps(found), "", round(time.monotonic() - t0, 3), outc, "OWNER_VERIFIED"))
     if "T23" in selected:
-        recs = vir.listener_records(relay_port)
-        rpid = recs[0]["pid"] if recs else 0
-        if rpid:
-            rc, out, err, dur = run_cmd(["/usr/sbin/lsof", "-p", str(rpid), "-a", "-d", "1,2"])
-            records.append(record_for("T23", session_id, profile, f"lsof -p {rpid} -a -d 1,2", "Identify live relay log destination", rc, out, err, dur, "PASS" if rc == 0 else "BLOCKED", "OWNER_VERIFIED" if rc == 0 else "BLOCKED"))
-        else:
-            spec = next(s for s in fad.service_specs() if s["port"] == relay_port)
-            pid, owner = fad._find_live_service_owner(spec, vir.listener_records, vir.process_info)
-            ok = pid is not None and owner == spec["account"]
-            records.append(record_for("T23", session_id, profile, f"LaunchDaemon log ownership ({spec['label']})", f"Live relay under {spec['account']} logging to {spec['log']}", 0 if ok else 1, f"pid={pid} user={owner} log={spec['log']}", "" if ok else "relay not running", 0.0, "PASS" if ok else "BLOCKED", "OWNER_VERIFIED" if ok else "BLOCKED"))
+        records.append(_check_relay_log_discovery(relay_port, session_id, profile))
     if "T24" in selected:
         t0 = time.monotonic()
         chat = {"model": "qwen-tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 4}
