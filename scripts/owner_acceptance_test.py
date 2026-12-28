@@ -65,6 +65,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -549,8 +550,10 @@ def run_platform_checks(selected: set[str], session_id: str, profile: str) -> li
             rc1, out1, err1, d1 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/"], timeout=8)
             rc2, out2, err2, d2 = run_cmd(["curl", "-sk", "-D", "-", "-o", "/dev/null", "https://localhost:9443/oauth2/start?rd=/"], timeout=8)
             loop_ok = all(r["address"].rsplit(":", 1)[0] in vir.LOOPBACK_HOSTS for r in ng + ck)
-            ok = rc1 == 0 and rc2 == 0 and loop_ok and "302" in out1 and "/oauth2/start" in out1 and "login.microsoftonline.com" in out2
-            records.append(record_for("T32", session_id, profile, "Guard 9443 -> oauth2-proxy 4180 -> Entra 302", "302 /oauth2/start -> 302 login.microsoftonline.com, loopback only", 0 if ok else 1, f"loop={loop_ok} entra={'login.microsoftonline.com' in out2}", f"{err1}{err2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+            loc2 = next((ln.split(":", 1)[1].strip() for ln in out2.splitlines() if ln.lower().startswith("location:")), "")
+            entra_ok = urllib.parse.urlsplit(loc2).hostname == "login.microsoftonline.com"
+            ok = rc1 == 0 and rc2 == 0 and loop_ok and "302" in out1 and "/oauth2/start" in out1 and entra_ok
+            records.append(record_for("T32", session_id, profile, "Guard 9443 -> oauth2-proxy 4180 -> Entra 302", "302 /oauth2/start -> 302 login.microsoftonline.com, loopback only", 0 if ok else 1, f"loop={loop_ok} entra={entra_ok}", f"{err1}{err2}", round(d1 + d2, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T33" in selected:
         rc, out, err, dur = run_cmd([sys.executable, str(SCRIPTS / "stop_agent.py"), "root"], timeout=8)
         ok = rc == 2 and "refus" in (out + err).lower()
