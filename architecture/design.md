@@ -43,7 +43,7 @@ At stage 2 the agent can reach only the local model, through the relay. The mode
 
 | Add-on | Add when I want to | Brings in | Must prove |
 | :--- | :--- | :--- | :--- |
-| **Remote access** | Use it from my phone | A remote interface (choose this first), then Tailscale and the Guard, together | Being on the private network isn't enough to get in |
+| **Remote access** | Use it from my phone | Native Hermes `v1.1.1` Webapp (`127.0.0.1:9120`), OpenShell authenticated ingress (`127.0.0.1:18772`), Tailscale Serve (`:443`, Funnel OFF), and the `agentguard` Guard ([0018](decisions/0018-remote-hermes-browser-access.md)) | Being on the private network isn't enough to get in; terminal/admin routes blocked (`403`) |
 | **Direct chat** | Use the local model without the agent ([0011](decisions/0011-two-ways-to-the-model.md)) | A small VM with only a chat page | It reaches the model only through the supervisor and the request checker |
 | **Web reading** | Let it research | Scout in its own VM, approved sites | Scout can't open a connection to the agent |
 | **Separate code VM** | Run code I trust less | Exec VM with no way out | Code there can't reach the agent or its key |

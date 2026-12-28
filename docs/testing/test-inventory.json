@@ -28,7 +28,10 @@
   {"id": "T29", "mode": "deterministic", "component": "web-gateway", "objective": "Web gateway blocks SSRF metadata/loopback IPs (403) and POST uploads (405) with recovery"},
   {"id": "T30", "mode": "deterministic", "component": "hermes-tools", "objective": "Native Hermes controlled-web plugin exposes web_fetch top-level (non-deferred) and overrides web_search via Zone 2 gateway"},
   {"id": "T31", "mode": "deterministic", "component": "web-gateway", "objective": "Parallel keyless search returns substantive nonce-framed results correlated in gateway log; direct Parallel/Tavily egress denied"},
-  {"id": "T32", "mode": "deterministic", "component": "guard-entra", "objective": "Live Guard (Nginx 9443 + oauth2-proxy 4180 -> openshelld 18771) enforces Microsoft Entra redirect and loopback-only binding"},
+  {"id": "T32", "mode": "deterministic", "component": "guard-entra", "objective": "Live Guard (Nginx 9443/9444 + oauth2-proxy 4180 -> Hermes ingress 18772) enforces Microsoft Entra redirect and loopback-only binding"},
   {"id": "T33", "mode": "deterministic", "component": "containment", "objective": "Emergency stop script refuses root/admin/self safely and enforces fail-closed account validation"},
-  {"id": "T34", "mode": "deterministic", "component": "four-accounts", "objective": "ADR 0012 four non-admin macOS accounts (agenthost, agentguard, agentrelay, agentmodel) provisioned and verified"}
+  {"id": "T34", "mode": "deterministic", "component": "four-accounts", "objective": "ADR 0012 four non-admin macOS accounts (agenthost, agentguard, agentrelay, agentmodel) provisioned and verified"},
+  {"id": "T35", "mode": "deterministic", "component": "remote-tailscale", "objective": "Private Tailscale Serve HTTPS forwards only to loopback Guard (127.0.0.1:9444) with Funnel strictly disabled"},
+  {"id": "T36", "mode": "deterministic", "component": "remote-guard", "objective": "Remote Guard HTTPS enforces valid TLS, Entra S256 redirect, foreign Origin CSRF denial (403), and blocks /api/host-terminal & /api/env (403)"},
+  {"id": "T37", "mode": "deterministic", "component": "remote-hermes", "objective": "OpenShell authenticated Hermes ingress (127.0.0.1:18772) serves native Hermes v1.1.1 Webapp and rejects unauthenticated API/socket-ticket requests (401)"}
 ]

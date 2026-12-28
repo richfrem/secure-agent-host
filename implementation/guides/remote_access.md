@@ -1,6 +1,6 @@
 # Remote Access and Home Routers
 
-**Status**: Rehearsed in parts, not set up on the real host · **Date**: 2026-12-25
+**Status**: Implemented for ADR 0012 four-account LaunchDaemons ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)); awaiting iPhone Safari owner acceptance · **Date**: 2026-12-28
 
 How I reach the Mac from outside while everyone else stays blocked, and what to change on the home routers.
 
@@ -41,7 +41,7 @@ Not before the envelope passes its tests. See the [build order](../../architectu
 ### Settle first
 
 - [x] **What is it for?** Using the agent, and chatting with the local model directly, from my other devices ([decision 0011](../../architecture/decisions/0011-two-ways-to-the-model.md)). Approvals happen only at the host ([decision 0005](../../architecture/decisions/0005-approvals-at-the-host.md))
-- [ ] **Through what page?** The first agent, Hermes, starts in the terminal. It has a web page of its own, which stays off until it is checked, so choose the interface first. Keep it small: give a task, see its status, read results, stop it. Not a full terminal
+- [x] **Through what page?** Native Hermes `v1.1.1` Webapp (`127.0.0.1:9120` inside `hermes-dev`), tunneled through `agenthost`'s `openshell forward service` (`127.0.0.1:18772`) behind `agentguard` Nginx + `oauth2-proxy` + Entra MFA (`Agent.Owner`). Nginx explicitly denies `/api/host-terminal`, `/api/pty`, and admin mutation routes (`403`) — see [decision 0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)
 - [ ] **MFA.** The sign-in at the Guard must need more than a password. Use a passkey (Face ID or a security key), because a fake site can trick me into typing a 6-digit code. Microsoft Authenticator can hold a passkey for an Entra ID account. If I use that, it must be a personal Entra setup, never my work account. Free Entra doesn't ask every time, so before the real build choose Conditional Access (paid, can insist on a passkey) or per-user MFA (free, can't)
 - [ ] **No way around MFA.** MFA is for people. The agent can't type a code each time it calls the local model, so that link uses a key. The model must not be reachable any other way from outside
 - [ ] **Open sessions.** Decide how long a sign-in lasts. Ending every session at the host is settled in [decision 0004](../../architecture/decisions/0004-guard-sessions-and-approvals.md); doing it from another device isn't built. A stolen phone that is already signed in doesn't need to reset anything
@@ -73,6 +73,27 @@ Not before the envelope passes its tests. See the [build order](../../architectu
 6. [ ] Install the Guard with passkey sign-in, reachable only through the private network
 7. [ ] Never turn on **Funnel**. It publishes to the public internet
 8. [ ] Don't make the Mac an exit node or subnet router. That would open a path to the home network
+
+### Persistent Tailscale Serve & Guard Cutover (ADR 0018)
+
+1. In Microsoft Entra ID (your app registration → **Authentication → Web → Redirect URIs**), add:
+   `https://<host>.ts.net/oauth2/callback` (using your Mac's private Tailscale MagicDNS hostname).
+2. Install and start all 7 four-account LaunchDaemons (includes `com.secureagenthost.hermes-ingress` on `127.0.0.1:18772` and hardened `agentguard` Nginx on `127.0.0.1:9444` / `9443`):
+   ```bash
+   sudo python3 scripts/install_four_account_daemons.py install --site <host>.ts.net
+   sudo python3 scripts/install_four_account_daemons.py stop
+   sudo python3 scripts/install_four_account_daemons.py start
+   sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
+   ```
+3. Persist private Tailscale Serve (valid browser-trusted Let's Encrypt HTTPS on port `443`, Funnel strictly **OFF**, never `https+insecure://`):
+   ```bash
+   tailscale serve --bg http://127.0.0.1:9444
+   tailscale serve status
+   ```
+4. Revoke all active browser sessions immediately at any time (rotates `agentguard` `cookie.secret` and restarts `guard-oauth2`):
+   ```bash
+   sudo python3 scripts/install_four_account_daemons.py revoke-sessions
+   ```
 
 ### Keep the Mac reachable
 

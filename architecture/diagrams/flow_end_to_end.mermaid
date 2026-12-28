@@ -5,11 +5,11 @@ sequenceDiagram
   participant N as Nginx<br/>Guard, front door:<br/>opens only on a yes<br/>[Zone 2]
   participant O as oauth2-proxy<br/>Guard, sign-in checker:<br/>is it me, with my role?<br/>[Zone 2]
   participant I as Microsoft Entra<br/>Sign-in:<br/>proves who I am<br/>[Zone 4]
-  participant W as OpenShell gateway<br/>VM manager:<br/>keeps rules and keys<br/>[Zone 2]
-  participant A as Agent: Hermes<br/>in an OpenShell VM:<br/>does the work<br/>[Zone 3]
+  participant W as OpenShell ingress<br/>forward service (18772)<br/>+ openshelld (agenthost)<br/>[Zone 2]
+  participant A as Agent: Hermes v1.1.1<br/>Webapp (127.0.0.1:9120)<br/>in sandbox (UID 1000)<br/>[Zone 3]
   participant S as OpenShell supervisor<br/>Only way out:<br/>rules, log<br/>[Zone 2]
-  participant C as Request checker<br/>Refuses the unknown,<br/>adds the real key<br/>[Zone 2]
-  participant L as LLM<br/>Local model first.<br/>A cloud model is optional<br/>[Zone 1 or 4]
+  participant C as Request checker and web<br/>model_relay (18085) +<br/>web_gateway (18086, agentrelay)<br/>[Zone 2]
+  participant L as LLM / Parallel<br/>Local model (Zone 1) or<br/>Parallel search / HTTPS (Zone 4)
 
   rect rgb(232, 242, 252)
     Note over Me,I: 1. Getting in
@@ -33,13 +33,13 @@ sequenceDiagram
   end
 
   rect rgb(234, 247, 236)
-    Note over Me,S: 2. Giving a task
-    Me->>N: Task, with the cookie
-    N->>O: Signed in?
-    O-->>N: Yes
-    N->>W: Pass on the task
-    W->>S: Task
-    S->>A: Task, over the VM's private channel
+    Note over Me,A: 2. Opening Hermes Webapp and chatting (HTTP + /api/ws)
+    Me->>N: Open / and mint WS ticket (with __Host-_oauth2_proxy cookie)
+    N->>O: Signed in with Agent.Owner?
+    O-->>N: Yes (202)
+    Note over N: Blocks /api/host-terminal, /api/pty and admin routes (403)<br/>strips cookies, injects X-Hermes-Session-Token
+    N->>W: Authorized HTTP and WebSocket (/api/ws) to 127.0.0.1:18772
+    W->>A: mTLS gRPC forward to sandbox 127.0.0.1:9120
   end
 
   rect rgb(255, 247, 224)
@@ -68,9 +68,8 @@ sequenceDiagram
   end
 
   rect rgb(243, 236, 250)
-    Note over Me,S: 4. Getting the result
-    A-->>S: Result
-    S-->>W: Result
-    W-->>N: Result
-    N-->>Me: Result, for me to review before I accept it
+    Note over Me,A: 4. Receiving streamed reply and web research results
+    A-->>W: Reply over /api/ws (via 127.0.0.1:9120)
+    W-->>N: Forwarded over mTLS gRPC (18772)
+    N-->>Me: Streamed answer in Safari over Tailscale Serve HTTPS
   end

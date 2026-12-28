@@ -8,9 +8,9 @@
 
 | Threat | Control | From | Test |
 | :--- | :--- | :--- | :--- |
-| Internet or LAN scanning | No public ports; private network only | Ours | A scan from another device finds nothing |
-| Stolen session or token | Passkey sign-in; all sessions can be ended at once; approvals only at the host ([0005](decisions/0005-approvals-at-the-host.md)) | Ours | A copied session stops working once sessions are ended, and can't approve |
-| Malicious web page reaches the agent's local interface (the CVE-2026-25253 pattern) | Guard checks origin and host; separate browser profile | Ours | A test page can't connect or read a token |
+| Internet or LAN scanning | No public ports, no Tailscale Funnel; private Tailscale Serve (`:443`) → loopback Nginx (`127.0.0.1:9444`) only ([0018](decisions/0018-remote-hermes-browser-access.md)) | Ours | `T18`, `T35` confirm loopback listeners and Funnel OFF |
+| Stolen session or token | Entra MFA (`Agent.Owner`), `__Host-_oauth2_proxy` (`Secure`/`HttpOnly`/`SameSite=Lax`, 1h); `install_four_account_daemons.py revoke-sessions` rotates `cookie.secret` immediately; approvals only at the host ([0005](decisions/0005-approvals-at-the-host.md), [0018](decisions/0018-remote-hermes-browser-access.md)) | Ours | A copied session stops working once sessions are ended, and can't approve |
+| Malicious web page reaches the agent's browser/WebSocket interface (the CVE-2026-25253 pattern) | Guard enforces exact `Host`, `Origin`, `Sec-Fetch-Site`, mandatory `Origin` on `/api/ws`, and `403` blocks `/api/host-terminal`, `/api/pty`, and admin mutation routes; browser never receives `X-Hermes-Session-Token` ([0018](decisions/0018-remote-hermes-browser-access.md)) | Ours | `T36`, `T37`, and `tests/test_four_account_daemons.py` verify `403` on foreign/missing Origin and blocked terminal/admin routes |
 | Phone stolen, with its passcode | Separate accounts for the private network and the Guard; phone theft protection. See [remote access](../implementation/guides/remote_access.md) | Ours | From the phone alone, neither account can be reset nor a new device added |
 | Strangers message the bot | No chat commands | Ours | An unknown sender gets no reply |
 
