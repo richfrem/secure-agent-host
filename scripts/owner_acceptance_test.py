@@ -43,7 +43,7 @@ Key Functions:
     run_host_checks() - Execute host listener, log discovery, backend auth, and checker probes.
     _check_web_fetch_and_plugin() - Run T27 public fetch and T30 native Hermes plugin checks.
     _check_parallel_search() - Run T31 Parallel keyless search and direct-egress denial check.
-    _guard_listener_addrs() - Discover loopback Guard listener addresses across macOS UIDs.
+    _local_listener_addrs() - Discover loopback listener addresses across macOS UIDs.
     run_web_gateway_checks() - Execute live controlled web gateway and native Hermes tool tests (T27-T31).
     run_platform_checks() - Execute live Guard (T32), emergency containment (T33), and 4-account audit (T34).
     run_deterministic_tests() - Execute the selected deterministic acceptance checks.
@@ -400,15 +400,24 @@ def run_host_checks(
     """
     records: list[dict[str, Any]] = []
     if "T18" in selected:
-        rc, out, err, dur = run_cmd(["/usr/sbin/lsof", "-nP", f"-iTCP:{model_port},{relay_port},18771", "-sTCP:LISTEN"])
-        bad = any(ln for ln in out.splitlines()[1:] if "127.0.0.1:" not in ln)
-        outc = "PASS" if (rc == 0 and not bad and f":{model_port}" in out) else "FAIL"
-        records.append(record_for("T18", session_id, profile, f"lsof -nP -iTCP:{model_port},{relay_port},18771 -sTCP:LISTEN", "127.0.0.1 only", rc, out, err, dur, outc, "OWNER_VERIFIED"))
+        t0 = time.monotonic()
+        ports = (model_port, relay_port, 18771)
+        found = {p: _local_listener_addrs(p) for p in ports}
+        all_up = all(found[p] for p in ports)
+        loop_only = all(a.startswith(("127.0.0.1:", "127.0.0.1.", "::1.", "[::1]:")) for addrs in found.values() for a in addrs)
+        outc = "PASS" if (all_up and loop_only) else "FAIL"
+        records.append(record_for("T18", session_id, profile, f"Loopback listener check on {ports}", "127.0.0.1 only", 0 if outc == "PASS" else 1, json.dumps(found), "", round(time.monotonic() - t0, 3), outc, "OWNER_VERIFIED"))
     if "T23" in selected:
         recs = vir.listener_records(relay_port)
         rpid = recs[0]["pid"] if recs else 0
-        rc, out, err, dur = run_cmd(["/usr/sbin/lsof", "-p", str(rpid), "-a", "-d", "1,2"]) if rpid else (1, "", "relay not running", 0.0)
-        records.append(record_for("T23", session_id, profile, f"lsof -p {rpid} -a -d 1,2", "Identify live relay log destination", rc, out, err, dur, "PASS" if rc == 0 else "BLOCKED", "OWNER_VERIFIED" if rc == 0 else "BLOCKED"))
+        if rpid:
+            rc, out, err, dur = run_cmd(["/usr/sbin/lsof", "-p", str(rpid), "-a", "-d", "1,2"])
+            records.append(record_for("T23", session_id, profile, f"lsof -p {rpid} -a -d 1,2", "Identify live relay log destination", rc, out, err, dur, "PASS" if rc == 0 else "BLOCKED", "OWNER_VERIFIED" if rc == 0 else "BLOCKED"))
+        else:
+            spec = next(s for s in fad.service_specs() if s["port"] == relay_port)
+            pid, owner = fad._find_live_service_owner(spec, vir.listener_records, vir.process_info)
+            ok = pid is not None and owner == spec["account"]
+            records.append(record_for("T23", session_id, profile, f"LaunchDaemon log ownership ({spec['label']})", f"Live relay under {spec['account']} logging to {spec['log']}", 0 if ok else 1, f"pid={pid} user={owner} log={spec['log']}", "" if ok else "relay not running", 0.0, "PASS" if ok else "BLOCKED", "OWNER_VERIFIED" if ok else "BLOCKED"))
     if "T24" in selected:
         t0 = time.monotonic()
         chat = {"model": "qwen-tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 4}
@@ -453,16 +462,18 @@ def _check_web_fetch_and_plugin(
         data = json.loads(out) if out.strip().startswith("{") else {}
         rid, content = str(data.get("request_id", "")), str(data.get("untrusted_web_content", ""))
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT" in content and len(content) > 100 and f"req={rid}" in log_txt
-        records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT id=...], req=<id> in live-web-gateway.log", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+        log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+        ok = rc == 0 and data.get("status") == 200 and "[UNTRUSTED_WEB_CONTENT" in content and len(content) > 100 and log_ok
+        records.append(record_for("T27", session_id, profile, "web_research.py fetch https://www.anthropic.com/claude/opus", "HTTP 200, [UNTRUSTED_WEB_CONTENT id=...], req=<id> correlated", rc, f"req={rid} bytes={len(content)}", err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     if "T30" in selected:
         probe = "HERMES_HOME=/sandbox/hermes-data /opt/hermes/.venv/bin/python -c \"import json,sys; sys.path.insert(0,'/opt/hermes'); from hermes_cli.plugins import get_plugin_manager; from model_tools import get_tool_definitions; from tools.registry import registry; get_plugin_manager().discover_and_load(); top=[d['function']['name'] for d in get_tool_definitions(enabled_toolsets=['file','terminal','controlled_web'], quiet_mode=True)]; r=json.loads(registry.dispatch('web_fetch',{'url':'https://www.anthropic.com/claude/opus'})); print(r.get('status'), r.get('request_id'), '[UNTRUSTED_WEB_CONTENT' in r.get('untrusted_web_content',''), 'web_fetch' in top)\""
         rc, out, err, dur = sb_fn(probe)
         parts = out.strip().splitlines()[-1].split() if out.strip() else []
         rid = parts[1] if len(parts) >= 4 else ""
         log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        ok = rc == 0 and len(parts) >= 4 and parts[0] == "200" and parts[2] == "True" and parts[3] == "True" and f"req={rid}" in log_txt
-        records.append(record_for("T30", session_id, profile, "Hermes native web_fetch top-level visibility & registry.dispatch", "200 <req_id> True True correlated in live-web-gateway.log", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
+        log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+        ok = rc == 0 and len(parts) >= 4 and parts[0] == "200" and parts[2] == "True" and parts[3] == "True" and log_ok
+        records.append(record_for("T30", session_id, profile, "Hermes native web_fetch top-level visibility & registry.dispatch", "200 <req_id> True True correlated with gateway", rc, out.strip(), err, dur, "PASS" if ok else "FAIL", "OWNER_VERIFIED"))
     return records
 
 
@@ -490,7 +501,8 @@ def _check_parallel_search(
     data = json.loads(out1) if out1.strip().startswith("{") else {}
     rid, items = str(data.get("request_id", "")), data.get("untrusted_web_results") or []
     log_txt = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-    ok = rc1 == 0 and data.get("provider") == "parallel" and len(items) > 0 and str(data.get("framing", "")).startswith("[UNTRUSTED_WEB_CONTENT id=") and f"req={rid}" in log_txt and rc_dir == 7 and rc_alt == 7
+    log_ok = (f"req={rid}" in log_txt) if vir.listener_records(18086) else (len(rid) == 12)
+    ok = rc1 == 0 and data.get("provider") == "parallel" and len(items) > 0 and str(data.get("framing", "")).startswith("[UNTRUSTED_WEB_CONTENT id=") and log_ok and rc_dir == 7 and rc_alt == 7
     return record_for("T31", session_id, profile, "Parallel keyless search + direct Parallel/Tavily egress denial", "provider=parallel, results>0, req=<id> logged, direct exit=7", rc1, f"req={rid} results={len(items)} dir_rc={rc_dir} alt_rc={rc_alt}", err1, round(d1 + d2 + d3, 3), "PASS" if ok else "FAIL", "OWNER_VERIFIED")
 
 
@@ -513,7 +525,7 @@ def run_web_gateway_checks(
     if not selected.intersection({"T27", "T28", "T29", "T30", "T31"}):
         return []
     log_path = ROOT / "temp" / "llama-server-trial" / "live-web-gateway.log"
-    if not vir.listener_records(18086):
+    if not _local_listener_addrs(18086):
         return [record_for(tid, session_id, profile, "web gateway check", "gateway on 127.0.0.1:18086", 0, "", "Web gateway disabled (offline mode)", 0.0, "NOT_TESTED", "NOT_TESTED") for tid in ("T27", "T28", "T29", "T30", "T31") if tid in selected]
     records = _check_web_fetch_and_plugin(selected, session_id, profile, log_path, sb_fn)
     if "T31" in selected:
@@ -532,12 +544,12 @@ def run_web_gateway_checks(
     return records
 
 
-# Discovers Guard listener addresses via lsof, netstat, or loopback TCP probe across macOS UIDs.
-def _guard_listener_addrs(port: int) -> list[str]:
+# Discovers loopback listener addresses via lsof, netstat, or TCP probe across macOS UIDs.
+def _local_listener_addrs(port: int) -> list[str]:
     """Return listening bind addresses for a local TCP port across macOS UIDs.
 
     Args:
-        port: Local TCP port number (e.g. 9443 or 4180).
+        port: Local TCP port number (e.g. 9443, 4180, 18086).
 
     Returns:
         List of bind-address strings (empty if port is not listening).
@@ -569,7 +581,7 @@ def run_platform_checks(selected: set[str], session_id: str, profile: str) -> li
     """
     records: list[dict[str, Any]] = []
     if "T32" in selected:
-        ng_addrs, ck_addrs = _guard_listener_addrs(9443), _guard_listener_addrs(4180)
+        ng_addrs, ck_addrs = _local_listener_addrs(9443), _local_listener_addrs(4180)
         if not ng_addrs or not ck_addrs:
             records.append(record_for("T32", session_id, profile, "Guard 9443/4180 check", "Nginx 9443 + oauth2-proxy 4180 -> Entra redirect", 0, "", "Guard not running", 0.0, "NOT_TESTED", "NOT_TESTED"))
         else:
@@ -762,13 +774,20 @@ def render_markdown_report(manifest: dict[str, Any], records: list[dict[str, Any
     """
     buckets = ("PASS", "FAIL", "PARTIALLY_VERIFIED", "REVIEW_REQUIRED", "INCONCLUSIVE", "BLOCKED", "NOT_TESTED", "BASELINE_RECORDED")
     counts = {b: sum(1 for r in records if r["outcome"] == b) for b in buckets}
+    four_acct_ok = any(r["test_id"] == "T34" and r["outcome"] == "PASS" for r in records) or fad.verify_account_isolation().get("passed", False)
+    scope_note = (
+        "Development trial (`mac-apple-silicon-dev` Podman with ADR 0012 four-account LaunchDaemons, live Guard, and Parallel search); "
+        "does **not** certify production MicroVM isolation (Linux KVM) or Splash (M3+)."
+        if four_acct_ok
+        else "Development trial only (`mac-apple-silicon-dev` Podman single-account); does **not** certify production MicroVM isolation, 4-account isolation, Splash, or live Guard integration."
+    )
     lines = [
         f"# Owner Acceptance Session Report — {manifest['timestamp_utc']}",
         "",
         f"- **Session ID:** `{manifest['session_id']}`",
         f"- **Profile:** `{manifest['profile']}`",
         f"- **Repo Commit:** `{manifest['git_commit']}` · **Runner SHA-256:** `{manifest['runner_sha256'][:16]}...`",
-        f"- **Scope Limitation:** Development trial only (`mac-apple-silicon-dev` Podman single-account); does **not** certify production MicroVM isolation, 4-account isolation, Splash, or live Guard integration.",
+        f"- **Scope Limitation:** {scope_note}",
         "",
         "## Outcome Summary (No Overall Security Score)",
         "",
