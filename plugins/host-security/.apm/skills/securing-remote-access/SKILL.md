@@ -51,4 +51,4 @@ From a phone on mobile data: works with the private network and passkey; refused
 
 - [ ] Choose the remote interface
 - [ ] Confirm private network and Guard products
-- [ ] Tested set-up steps and a test script. Start from the Tailscale, Entra and Guard guides and tests in `building-secure-agent-environments`. Those stay for the practice run. The real set-up is kept only here
+- [ ] Tested set-up steps and a test script. Start from the Tailscale, Entra and Guard guides and tests in `testing-agent-sandboxes`. Those stay for the practice run. The real set-up is kept only here

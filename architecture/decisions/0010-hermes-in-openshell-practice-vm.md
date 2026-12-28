@@ -4,7 +4,7 @@
 
 ## Context
 
-Real Hermes has passed alone inside a sealed Podman container through our request checker to the local model (`test_hermes_alone.py`). The full pipeline—copy in, VM, supervisor, request checker, local model, copy out—has passed with a small stand-in script (`test_everything_together.py`). What has not been tested is the **real Hermes agent running inside the OpenShell MicroVM**, including the image hand-over from Podman to OpenShell using `--from` and a `.tar` archive.
+Real Hermes has passed alone inside a sealed Podman container through our request checker to the local model (`check_hermes_alone.py`). The full pipeline—copy in, VM, supervisor, request checker, local model, copy out—has passed with a small stand-in script (`check_everything_together.py`). What has not been tested is the **real Hermes agent running inside the OpenShell MicroVM**, including the image hand-over from Podman to OpenShell using `--from` and a `.tar` archive.
 
 No OpenShell release from 0.1.13 onward publishes a Mac VM driver yet. OpenShell 0.1.12 has two critical flaws (MCP and GraphQL rule bypasses) and must never become the real host.
 
@@ -19,7 +19,7 @@ Run a **one-time rehearsal** of the real Hermes agent (`agent/Containerfile`, pi
 3. **Separate Podman machine (`hermes-test`)** sharing no host folders (`--volume ""`). Never touch `podman-machine-default`.
 4. **Checksum-checked `.tar` hand-over.** Prove `--from` with a harmless image first, then with Hermes.
 5. **Prove egress before Hermes starts.** Before running Hermes inside the new VM, prove that the VM has no network interface and can reach only our relay / request checker (and nothing else on the Mac or internet).
-6. **Same off-switches as `test_hermes_alone.py`.** Disable lazy installs, updates, catalog checks, plugin auto-updates, background review, title generation, memory, and telemetry.
+6. **Same off-switches as `check_hermes_alone.py`.** Disable lazy installs, updates, catalog checks, plugin auto-updates, background review, title generation, memory, and telemetry.
 7. **Do not loosen `request_checker.py`** just to make a test pass. Any new refused field must be understood and approved by the owner first.
 8. **Not a security approval.** A pass here never counts towards Gate 1 or Gate 2, and OpenShell 0.1.12 must never hold real keys, real files, or run as the real host.
 

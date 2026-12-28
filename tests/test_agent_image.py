@@ -10,7 +10,7 @@ Usage Examples:
 
 Key Input Dependencies:
     - agent/Containerfile and .github/dependabot.yml
-    - assets/agents.json in the building-secure-agent-environments skill, for the chosen agent
+    - assets/agents.json in the building-agent-sandboxes skill, for the chosen agent
     - Python standard library only: json, re, unittest, pathlib
 
 Key Functions:
@@ -26,7 +26,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AGENTS = ROOT / "plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/assets/agents.json"
+AGENTS = ROOT / "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/assets/agents.json"
 IMAGES = re.findall(r"^FROM\s+(\S+)", (ROOT / "agent/Containerfile").read_text(), re.MULTILINE)
 
 

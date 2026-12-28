@@ -59,7 +59,7 @@ A fix counts only when the audit shows `PASS`, or the owner confirms a hand chec
 
 ## To build
 
-- [ ] Run `agent_accounts.py create` and `prove` on the real host. The practice account, `agenttest`, belongs to `building-secure-agent-environments`
+- [ ] Run `agent_accounts.py create` and `prove` on the real host. The practice account, `agenttest`, belongs to `testing-agent-sandboxes`
 - [ ] A check that no local service answers without a password
 - [x] Tests for how the script reports open and unknown ports
 - [ ] Tests for its other checks, including commands that fail or are missing

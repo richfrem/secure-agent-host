@@ -2,9 +2,9 @@
 """The application must work with no skill installed, and the skills must not hold copies of its code.
 
 Purpose:
-    scripts/ is the application: running parts, safety controls and the tools that install them. Skills guide a person
-    or an assistant, and call it. These tests fail when the application reaches into plugins/, when a skill copies one
-    of its files, or when anything from plugins/ would be placed in the sandbox. See decision 0020.
+    scripts/ holds the running parts, safety controls and shared code. Skills hold their own set-up and operating
+    programs, and may use it. These tests fail when the application reaches into plugins/, when a skill copies one
+    of its files, or when anything from plugins/ would be placed in the sandbox. See decisions 0020 and 0021.
 
 Usage Examples:
     python3 tests/test_application_boundary.py
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHORTCUTS = {"run_tests.py"}
 # The owner chose to keep the Hermes data tools in their skill. These three may call them, and only them.
 DATA_TOOLS = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"
-CALLERS = {"owner_acceptance_test.py", "provision_agenthost_sandbox.py", "start_environment.py"}
+CALLERS = {"owner_acceptance_test.py", "provision_agenthost_sandbox.py"}
 SMALL = 4  # shorter functions, such as main(), may look alike by chance
 
 
@@ -55,7 +55,7 @@ def code_without_header(path: Path) -> dict[str, str]:
     return {"": ast.unparse(tree), **{node.name: "\n".join(map(ast.unparse, node.body)) for node in tree.body if isinstance(node, ast.FunctionDef)}}
 
 
-# The reasons are in decision 0020. If a test fails, fix the dependency, not the test.
+# The reasons are in decisions 0020 and 0021. If a test fails, fix the dependency, not the test.
 class Boundary(unittest.TestCase):
     """Which way the dependencies point."""
 

@@ -13,7 +13,7 @@ Key Input Dependencies:
     - architecture/terminology.json, the list of zones, labels and segments
     - The diagrams: architecture/**/*.mermaid, architecture/**/*.svg and docs/results/rehearsal/progress.svg
     - ARCHITECTURE.md and architecture/information_systems_architecture.md
-    - plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/assets/stages.json, read as the build checklist
+    - plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/stages.json, read as the build checklist
     - Python standard library only: json, re, unittest, pathlib
 
 Key Functions:
@@ -56,7 +56,7 @@ class Terminology(unittest.TestCase):
     def test_progress_picture_has_every_box_and_line_the_checklist_colours(self) -> None:
         """Proves the progress picture has each box and arrow the checklist names, exactly once."""
         text = (ROOT / "docs/results/rehearsal/progress.svg").read_text()
-        skill = ROOT / "plugins/agent-sandbox/.apm/skills/building-secure-agent-environments"
+        skill = ROOT / "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
         for name, stage in json.loads((skill / "assets/stages.json").read_text()).items():
             for part in [*stage["boxes"], *(f"a{n}" for n in stage["arrows"])]:
                 self.assertEqual(text.count(f'id="{part}"'), 1, f"{name}: {part}")

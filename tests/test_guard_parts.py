@@ -3,7 +3,7 @@
 
 Purpose:
     Checks the pinned program's fingerprint check, the Entra settings and the generated keys. The practice skill's
-    test_guard.py runs the same module with the real Nginx and oauth2-proxy.
+    check_guard.py runs the same module with the real Nginx and oauth2-proxy.
 
 Usage Examples:
     python3 tests/test_guard_parts.py

@@ -1,6 +1,6 @@
 # 0020: Where Hermes's files live
 
-**Status:** Accepted by the owner  
+**Status:** Accepted by the owner. Where the host's set-up and start-up programs live is superseded by [0021](0021-where-scripts-live.md), which also adds a testing skill  
 **Date:** 2026-12-28
 
 ## Decided

@@ -4,7 +4,7 @@
 Purpose:
     Used by the service installer and guard_service.py, and by the practice tests that check the same pieces.
     It belongs to the application, so nothing that installs or runs the Guard depends on a test or a skill.
-    It asks no questions and downloads nothing: test_guard.py in the practice skill does that, with the owner's yes.
+    It asks no questions and downloads nothing: check_guard.py in the practice skill does that, with the owner's yes.
 
 Usage Examples:
     From another script: import guard_parts, then guard_parts.verified()

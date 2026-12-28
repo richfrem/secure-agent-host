@@ -1,70 +1,4 @@
 {
-  "model": {
-    "result": "passed",
-    "date": "2026-12-28 09:35",
-    "computer": "2a3b601f250f",
-    "version": "654b91080d60"
-  },
-  "ready": {
-    "result": "passed",
-    "date": "2026-12-28 09:35",
-    "computer": "2a3b601f250f",
-    "version": "5300ed76cc31"
-  },
-  "account": {
-    "result": "passed",
-    "date": "2026-12-28 09:35",
-    "computer": "2a3b601f250f",
-    "version": "5300ed76cc31"
-  },
-  "vm": {
-    "result": "passed",
-    "date": "2026-12-28 09:35",
-    "computer": "2a3b601f250f",
-    "version": "5300ed76cc31"
-  },
-  "join1": {
-    "result": "passed",
-    "date": "2026-12-28 08:37",
-    "computer": "2a3b601f250f",
-    "version": "9920dfa6156b"
-  },
-  "join2": {
-    "result": "passed",
-    "date": "2026-12-28 08:37",
-    "computer": "2a3b601f250f",
-    "version": "321ba877ff64"
-  },
-  "join3": {
-    "result": "passed",
-    "date": "2026-12-28 08:38",
-    "computer": "2a3b601f250f",
-    "version": "382abda59ee0"
-  },
-  "signin": {
-    "result": "passed",
-    "date": "2026-12-26 16:28",
-    "computer": "2a3b601f250f",
-    "version": "45e82e80e03d"
-  },
-  "refused": {
-    "result": "passed",
-    "date": "2026-12-26 16:30",
-    "computer": "2a3b601f250f",
-    "version": "45e82e80e03d"
-  },
-  "mfa": {
-    "result": "passed",
-    "date": "2026-12-26 16:30",
-    "computer": "2a3b601f250f",
-    "version": "92a7e1553434"
-  },
-  "tunnel": {
-    "result": "passed",
-    "date": "2026-12-26 16:49",
-    "computer": "2a3b601f250f",
-    "version": "be5091489b0b"
-  },
   "stop": {
     "result": "passed",
     "date": "2026-12-26 16:52",
@@ -73,32 +7,98 @@
   },
   "checker": {
     "result": "passed",
-    "date": "2026-12-28 09:35",
+    "date": "2026-12-28 10:17",
     "computer": "2a3b601f250f",
     "version": "773fd223af84"
   },
+  "work": {
+    "result": "passed",
+    "date": "2026-12-28 10:19",
+    "computer": "2a3b601f250f",
+    "version": "4c62af7baaf6"
+  },
+  "ready": {
+    "result": "passed",
+    "date": "2026-12-28 10:17",
+    "computer": "2a3b601f250f",
+    "version": "1abad609eb06"
+  },
+  "account": {
+    "result": "passed",
+    "date": "2026-12-28 10:17",
+    "computer": "2a3b601f250f",
+    "version": "1abad609eb06"
+  },
+  "vm": {
+    "result": "passed",
+    "date": "2026-12-28 10:17",
+    "computer": "2a3b601f250f",
+    "version": "1abad609eb06"
+  },
+  "model": {
+    "result": "passed",
+    "date": "2026-12-28 10:17",
+    "computer": "2a3b601f250f",
+    "version": "e7304a157693"
+  },
   "jobs": {
     "result": "passed",
-    "date": "2026-12-28 09:36",
+    "date": "2026-12-28 10:17",
     "computer": "2a3b601f250f",
-    "version": "74ab9ac02c26"
+    "version": "88429f5647de"
   },
   "hermesmodel": {
     "result": "passed",
-    "date": "2026-12-28 08:36",
+    "date": "2026-12-28 10:19",
     "computer": "2a3b601f250f",
-    "version": "5d0455d4775e"
+    "version": "38e3be603e7a"
+  },
+  "guard": {
+    "result": "passed",
+    "date": "2026-12-28 10:19",
+    "computer": "2a3b601f250f",
+    "version": "b14b6c8d3bbb"
+  },
+  "join1": {
+    "result": "passed",
+    "date": "2026-12-28 10:20",
+    "computer": "2a3b601f250f",
+    "version": "6d3fa74b9773"
+  },
+  "join2": {
+    "result": "passed",
+    "date": "2026-12-28 10:20",
+    "computer": "2a3b601f250f",
+    "version": "22c7a9de9850"
+  },
+  "join3": {
+    "result": "passed",
+    "date": "2026-12-28 10:21",
+    "computer": "2a3b601f250f",
+    "version": "b1fc11cad268"
   },
   "join4": {
     "result": "passed",
-    "date": "2026-12-28 08:39",
+    "date": "2026-12-28 10:22",
     "computer": "2a3b601f250f",
-    "version": "b498ffbf0171"
+    "version": "35074d7b1503"
+  },
+  "join5": {
+    "result": "passed",
+    "date": "2026-12-28 10:22",
+    "computer": "2a3b601f250f",
+    "version": "76fffa8220d9"
+  },
+  "together": {
+    "result": "passed",
+    "date": "2026-12-28 10:22",
+    "computer": "2a3b601f250f",
+    "version": "7755258da56b"
   },
   "hermesvm": {
     "result": "passed",
-    "date": "2026-12-28 08:44",
+    "date": "2026-12-28 10:27",
     "computer": "2a3b601f250f",
-    "version": "1569bc6c0dfc"
+    "version": "e4069a69f71b"
   }
 }
