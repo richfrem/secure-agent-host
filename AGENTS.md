@@ -11,9 +11,9 @@ Secure Agent Host is the design and build plan for running a capable self-hosted
 - The superseded design, research and old reviews were removed on 2026-12-25. They aren't part of this repo. NEVER bring them back into a tracked file, because they hold household details.
 - Companion folder, outside this repo: `~/Projects/new-macbook-setup`. It holds everything about the owner's own Macs: models, memory, plans for each one, and the local model runbook. NEVER put those details here. Its `README.md` summarises hardening and remote access from here; ALWAYS keep the two in step.
 - Companion folder, outside this repo: `~/Projects/hobby-projects/device-security-scan`. It owns the home router checklists and the smart-device inventory. NEVER copy its results, weaknesses, router or device brands, network layout, device names, addresses or household details into this repo, because it is on GitHub.
-- `agent/Containerfile`: the agent's exact release (pinned by version and SHA-256 fingerprint), watched by Dependabot. NEVER use a floating tag such as `latest`, and NEVER merge an update without the steps in the skill's [looking-after.md](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/looking-after.md#updating-the-agent).
+- `agent/Containerfile`: the agent's exact release (pinned by version and SHA-256 fingerprint), watched by Dependabot. NEVER use a floating tag such as `latest`, and NEVER merge an update without the steps in the skill's [looking-after.md](plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md#updating-the-agent).
 - `agent/hermes_*_plugin/`: Hermes's two add-ons, which run inside the sandbox. `provision_agenthost_sandbox.py` copies them in. Their test is in `tests/`.
-- `scripts/` and `tests/`: the stop script, request checker, model relay and commit checks, which must work without a skill or an assistant, with their tests and the diagram checks. A skill's own scripts and tests stay in that skill's folder; Hermes's export, backup and timers are in `managing-hermes-data`; the copy-in and copy-out scripts are in `transferring-agent-work`. Read [rehearsal_guide.md](docs/testing/rehearsal_guide.md) for what has been tried.
+- `scripts/` and `tests/`: the installed runtime, security controls, stop script, shared code and commit checks, with their tests and the diagram checks ([0021](architecture/decisions/0021-where-scripts-live.md)). The installed runtime NEVER depends on a skill. A skill's own scripts and tests stay in that skill's folder: start-up is in `running-agent-sandboxes`; Hermes's export, backup and timers are in `managing-hermes-data`; the copy-in and copy-out scripts are in `transferring-agent-work`. Read [rehearsal_guide.md](docs/testing/rehearsal_guide.md) for what has been tried.
 
 ## Core Commands
 **Testing.** Check what is due first. It shows each test's last pass, why to repeat it, and the last full regression:
@@ -31,7 +31,7 @@ python3 scripts/run_tests.py --list
 | Only documents changed | `regression.py --quick`, because some tests compare the guides with the scripts | Assistant |
 
 ```bash
-python3 plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/scripts/regression.py
+python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py
 ```
 
 - NEVER call a change working, or merge it, while something shows Failed. Say which tests were not run.

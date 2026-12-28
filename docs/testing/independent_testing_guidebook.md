@@ -14,7 +14,7 @@ Every command below uses tested, existing scripts in `scripts/`. One-time provis
 ```bash
 cd ~/Projects/hobby-projects/secure-agent-host
 APPROVED_SHA="7753b80cb1d28880069e09c339eff2cc03e9329fb00c305c97e7d417dd56bedf"
-python3 scripts/start_environment.py --profile mac-apple-silicon-dev \
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --profile mac-apple-silicon-dev \
   --expected-sha256 "$APPROVED_SHA" --follow-logs
 ```
 - **Idempotent:** Reuses verified running services without duplicates, fails closed on unexpected runtimes or missing prerequisites (`BLOCKED`), and saves a timestamped startup report under `temp/startup-reports/`.
@@ -35,13 +35,13 @@ python3 scripts/owner_acceptance_test.py --profile mac-apple-silicon-dev --expec
 python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-silicon-dev --expected-sha256 "$APPROVED_SHA"
 
 # Or normal interactive Hermes chat / single prompt (no manual XDG exports needed):
-python3 scripts/start_environment.py --chat
-python3 scripts/start_environment.py --chat --toolsets file,terminal,controlled_web
-python3 scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal,controlled_web
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --chat
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --chat --toolsets file,terminal,controlled_web
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --ask "Explain what a sandbox is." --toolsets file,terminal,controlled_web
 
 # Independently verify controlled web retrieval & Parallel search without involving the model:
-python3 scripts/start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus
-python3 scripts/start_environment.py --test-web-search "Python 3.13 release date"
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --test-web-fetch https://www.anthropic.com/claude/opus
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --test-web-search "Python 3.13 release date"
 ```
 
 ### Step 4 — Complete Guided Interactive Hermes Tests (`T03`, `T17`) — Two Terminals Only
@@ -72,11 +72,11 @@ Local access never bypasses sandbox containment, supervisor egress enforcement, 
 - **Controlled Web Gateway (ADR 0016 & ADR 0017 — enabled by default on normal startup):**
   ```bash
   # Start in explicit offline mode (no web gateway):
-  python3 scripts/start_environment.py --profile mac-apple-silicon-dev --offline
+  python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --profile mac-apple-silicon-dev --offline
   # Disable web access anytime without restarting local inference:
-  python3 scripts/start_environment.py --stop-web-gateway
+  python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --stop-web-gateway
   # Re-enable Parallel keyless search & web fetch (auto-syncs session pass):
-  python3 scripts/start_environment.py --enable-web-gateway
+  python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --enable-web-gateway
   ```
 - **Trial stack shutdown (only when you choose to stop):**
   ```bash
@@ -198,7 +198,7 @@ These remain **`NOT_TESTED`** or **`BLOCKED`** — never marked verified by a `m
 
 ## Reference Section A — Manual Sandbox Access & Troubleshooting
 
-If you open a **manual Terminal** without `scripts/start_environment.py`, export the three OpenShell XDG directories first:
+If you open a **manual Terminal** without `plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py`, export the three OpenShell XDG directories first:
 ```bash
 cd ~/Projects/hobby-projects/secure-agent-host
 export XDG_CONFIG_HOME="$PWD/temp/podman-sandbox-trial/xdg-config"
@@ -230,9 +230,9 @@ Compare `LIVE_EXE`'s SHA-256 against a **previously owner-approved hash** — ne
 ## Reference Section C — Manual Live Observability & Runner Review
 
 - **Manual Terminal 2 log observer:** `python3 scripts/owner_acceptance_test.py --observe-only` (streams `[RELAY]`, `[BACKEND]`, `[WEB-GW]`, and `[SUPERVISOR]` live; or manually: `tail -n 0 -f temp/llama-server-trial/live-model-relay.log temp/llama-server-trial/live-llama-server.log temp/llama-server-trial/live-web-gateway.log` and `podman --connection hermes-test logs -f --since 10s "$(podman --connection hermes-test ps --format '{{.Names}}' | grep openshell-supervisor | tail -n 1)"`).
-- **Reviewing the automated runners:** Inspect [scripts/start_environment.py](../../scripts/start_environment.py), [scripts/owner_acceptance_test.py](../../scripts/owner_acceptance_test.py), and [scripts/verify_inference_runtime.py](../../scripts/verify_inference_runtime.py) directly, and run their synthetic fail-closed unit tests (`MOCK_ONLY`):
+- **Reviewing the automated runners:** Inspect [start_environment.py](../../plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py), [scripts/owner_acceptance_test.py](../../scripts/owner_acceptance_test.py), and [scripts/verify_inference_runtime.py](../../scripts/verify_inference_runtime.py) directly, and run their synthetic fail-closed unit tests (`MOCK_ONLY`):
   ```bash
-  python3 tests/test_start_environment.py
+  python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py
   python3 tests/test_owner_acceptance_test.py
   python3 tests/test_verify_inference_runtime.py
   ```
@@ -276,7 +276,7 @@ sudo python3 scripts/install_four_account_daemons.py start
 sudo python3 scripts/provision_agenthost_sandbox.py --configure-only
 python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py push-index
 python3 plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py install
-python3 scripts/start_environment.py --remote-status
+python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
 python3 scripts/owner_acceptance_test.py --non-interactive --test T34 --test T35 --test T36 --test T37 --test T38 --test T39
 ```
 

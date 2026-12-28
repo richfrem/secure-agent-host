@@ -3,40 +3,60 @@
 **Status:** Accepted by the owner  
 **Date:** 2026-12-28
 
-Extends [0020](0020-where-hermes-files-live.md), which settled this for Hermes. 0020 still stands.
+Supersedes one row of [0020](0020-where-hermes-files-live.md): "Where are the other programs?". The rest of 0020 stands.
 
 ## Decided
 
-| Kind | Rule |
+A skill holds the programs for its job. A program can be run by hand from a skill, with no assistant.
+
+| Place | Holds |
 | :--- | :--- |
-| Reusable skills | Self-contained: their scripts, tests, references and assets are inside the skill |
-| Skills that operate this project | May run the project's scripts, and must say that they need this project |
-| Code that several components need | One copy, in the project's `scripts/` |
-| Running, installing and security controls | In `scripts/`. They work without a skill or an AI assistant |
-| One skill needing another's work | Names the other skill. It doesn't run or load that skill's scripts, and no script is copied into two skills |
+| `building-agent-sandboxes` | Installation, set-up, provisioning and first settings |
+| `testing-agent-sandboxes` | The practice run, security and isolation checks, regression and evidence |
+| `running-agent-sandboxes` | Start, stop, service management, status, health checks and diagnostics |
+| `managing-hermes-data` | Backup, restore, export and the workspace |
+| `scripts/` | Installed runtime, independent security controls, code that several parts share, and repository tools |
 
-## Existing exceptions
+- The installed runtime never depends on a skill.
+- No skill runs or loads a file inside another skill. It names the other skill.
+- No script is copied, or split only to move it.
+- A skill that operates this project says that it needs the project.
+- `building-secure-agent-environments` is renamed `building-agent-sandboxes`.
+- A check of a real environment is `check_*.py` in `scripts/`; its unit test is `test_check_*.py` in `tests/`.
 
-**Allowed.** 0020 lets the project's programs use the `managing-hermes-data` skill for backups and timer checks:
+## Moved
 
-| Program in `scripts/` | What it uses the skill for |
+| Script | To |
 | :--- | :--- |
-| `provision_agenthost_sandbox.py` | Backs Hermes up before recreating the sandbox, and restores it |
-| `start_environment.py` | Says whether the export and backup timers are late |
-| `owner_acceptance_test.py` | Checks the timers and the newest backup |
+| `start_environment.py`, `start_model.py`, `guard_service.py` | `running-agent-sandboxes` |
+| `openshelld_profile.py` | `building-agent-sandboxes` |
+| The `check_*.py` checks (were `test_*.py`), `results_log.py`, the test runner, the practice VM and their unit tests | `testing-agent-sandboxes` |
 
-**Known issues, to fix later.** These don't meet the rules above:
+## Stays in `scripts/` although it sets up or operates
+
+| Script | Why |
+| :--- | :--- |
+| `install_four_account_daemons.py` | Start-up and acceptance testing load it, and it also controls the services |
+| `provision_agenthost_sandbox.py` | It runs the Hermes backup script. Moving it would make one skill depend on a file in another |
+| `preflight_check.py`, `verify_inference_runtime.py`, `guard_parts.py`, `guard_nginx_config.py` | Shared by several programs |
+| `owner_acceptance_test.py` | An independent security test, which start-up also loads |
+
+## Exceptions and known issues
+
+**Allowed**, as in 0020: `provision_agenthost_sandbox.py` and `owner_acceptance_test.py` use the `managing-hermes-data` scripts for backups and timer checks. `start_environment.py`, now in a skill, reaches the timer check through `owner_acceptance_test.py`.
+
+**To fix later:**
 
 | Where | Problem |
 | :--- | :--- |
-| `scripts/run_tests.py` | Only starts `choose_tests.py` inside `building-secure-agent-environments` |
-| `building-secure-agent-environments` | `test_work_with_vm.py` runs scripts in `transferring-agent-work`, and `assets/stages.json` runs that skill's test and watches its scripts |
-| `transferring-agent-work` | Needs the project's `content_rules.py`, and its `SKILL.md` doesn't say it needs the project |
-| `building-secure-agent-environments` | Loads the project's Guard, relay and checker code, and its `SKILL.md` doesn't clearly say it needs the project |
+| `scripts/run_tests.py` | Only starts a script inside `testing-agent-sandboxes` |
+| `testing-agent-sandboxes` | `check_work_with_vm.py` and `assets/stages.json` use files in `transferring-agent-work` |
+| `transferring-agent-work` | Its `SKILL.md` doesn't say it needs the project |
 
-`managing-hermes-data` also needs the project's `content_rules.py`, and says it needs the project. These were found by searching the scripts and skills for paths and imports, not by a full audit. The project's `tests/` were not checked.
+Found by searching scripts and skills for paths and imports, not by a full audit.
 
 ## What this costs
 
-- A skill that operates this project is of no use without it.
-- `provision_agenthost_sandbox.py` holds Hermes-specific steps, so replacing Hermes means changing `scripts/` as well as the `hermes-assistant` plugin.
+- Without the `agent-sandbox` plugin there is no start or status command. The installed services, and `stop_agent.py`, still work.
+- Guides name longer paths.
+- `provision_agenthost_sandbox.py` holds Hermes-specific steps, so replacing Hermes means changing `scripts/` too.

@@ -1,13 +1,13 @@
 ---
 name: transferring-agent-work
-description: "Moves project files safely into and out of an AI agent sandbox, removing secrets and git history on the way in, then trial-running, checking and showing the changes on the way out. Use when giving a sandboxed agent a project, or reviewing and accepting its results. Not for creating sandboxes or installing an agent (use building-secure-agent-environments)."
+description: "Moves project files safely into and out of an AI agent sandbox, removing secrets and git history on the way in, then trial-running, checking and showing the changes on the way out. Use when giving a sandboxed agent a project, or reviewing and accepting its results. Not for creating sandboxes or installing an agent (use building-agent-sandboxes)."
 ---
 
 # Transferring Agent Work
 
 Gives the agent a copy of a project, and brings back only what the owner accepts.
 
-**Status: draft.** Packing and review work, tested with made-up projects. Moving files into and out of the VM works in the practice run only, as a test (`test_work_with_vm.py` in `building-secure-agent-environments`). For real work it isn't built, and neither is `try-out`: say so, and don't make up commands.
+**Status: draft.** Packing and review work, tested with made-up projects. Moving files into and out of the VM works in the practice run only, as a test (`check_work_with_vm.py` in `testing-agent-sandboxes`). For real work it isn't built, and neither is `try-out`: say so, and don't make up commands.
 
 **Notes, research and briefings are a different job.** Use the `managing-hermes-data` skill. They leave on a timer, and are plain documents only. Never use it for code, and never use this skill to skip its refusals.
 

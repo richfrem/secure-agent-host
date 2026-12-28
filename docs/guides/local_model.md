@@ -1,6 +1,6 @@
 # Local Model
 
-**Status**: The start script supports approved authenticated profiles (`splash` and `llama-server`) per [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md). Unit tests (`tests/test_start_model.py`) are `MOCK_ONLY`; live `splash` and `llama-server` verification are `NOT_TESTED`. First agent's model chosen in [0007](../../architecture/decisions/0007-local-model-and-hermes.md).
+**Status**: The start script supports approved authenticated profiles (`splash` and `llama-server`) per [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md). Unit tests (`plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py`) are `MOCK_ONLY`; live `splash` and `llama-server` verification are `NOT_TESTED`. First agent's model chosen in [0007](../../architecture/decisions/0007-local-model-and-hermes.md).
 
 How a local model joins the envelope. A model is only a large file. A **model server** is the program that loads it and answers requests. Per [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md), two authenticated backends are approved via `architecture/baseline.json` with **no automatic fallback**:
 - **Splash (`mac-m3plus-splash`)**: preferred on Apple M3+ Macs running macOS 26.4+.
@@ -28,11 +28,11 @@ For the real host only, after its [four accounts](../planning/plan.md#accounts-o
 2. Run the deterministic preflight check for your explicitly chosen profile (`mac-m3plus-splash` or `mac-apple-silicon-dev`):
    ```bash
    python3 scripts/preflight_check.py --profile mac-m3plus-splash
-   python3 scripts/start_model.py --backend splash
+   python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py --backend splash
    ```
 3. Start the model and the request checker with the approved backend (`splash` or `llama-server`). Later starts need only `start`:
    ```bash
-   python3 scripts/start_model.py start --backend splash --name NAME --folder /Users/Shared/agent-model/NAME --memory SIZE
+   python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py start --backend splash --name NAME --folder /Users/Shared/agent-model/NAME --memory SIZE
    ```
    `SIZE` is the most memory the model may use (Splash), such as `28G`. Leave room for the VMs.
 4. To stop them, run this for `agentrelay`, then for `agentmodel`:
@@ -45,9 +45,9 @@ OpenShell isn't connected to it yet, so no VM can use the model this way.
 ## Settle before connecting the agent
 
 - [ ] Give the agent its own copy of the model server, with its own key. The rehearsal's Ollama asks for no key and lets any program on the Mac load or send models, so don't use it for real work. Sharing mine would let an attack on it reach my zone and my conversations. It runs in an account of its own, `agentmodel` ([0012](../../architecture/decisions/0012-four-accounts.md))
-- [ ] Check the model file against its publisher's checksum before loading it, as `test_tiny_model.py` and `test_bigger_model.py` do. A changed file could attack the server
+- [ ] Check the model file against its publisher's checksum before loading it, as `check_tiny_model.py` and `check_bigger_model.py` do. A changed file could attack the server
 - [ ] Test on the chosen OpenShell version that a VM can reach the relay, and can't reach the model server itself
-- [x] How the relay gets the model server's key: `scripts/start_model.py` makes a new one at every start ([0013](../../architecture/decisions/0013-model-server-and-its-key.md))
+- [x] How the relay gets the model server's key: `plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py` makes a new one at every start ([0013](../../architecture/decisions/0013-model-server-and-its-key.md))
 - [ ] Prove that Splash can use the graphics chip when it runs as `agentmodel`, which isn't signed in at the screen
 - [ ] Do the model and the VMs fit in the host's memory without swapping?
 - [ ] Does the model handle Hermes' tools well enough, and read enough text at once? Check what Hermes needs in its own documentation. Hermes 1.1.1 refuses a model that holds less than 64,000 tokens at once ([source](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/agent/model_metadata.py)). The tiny practice model holds 40,960, so it can't be used. The rehearsal uses Qwen3.5 2B instead

@@ -28,8 +28,8 @@ Full rules: [workspace flow](../../architecture/information_systems_architecture
 
 | Look at | Command |
 | :--- | :--- |
-| Validate gateway config | `python3 scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
-| Verify build provenance | `python3 scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
+| Validate gateway config | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
+| Verify build provenance | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
 | Is OpenShell healthy? | `openshell status` |
 | Recent activity | `openshell logs NAME --since 5m --source sandbox` |
 | Full record | The detailed event log (OCSF) files |

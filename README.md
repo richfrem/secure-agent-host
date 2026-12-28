@@ -65,7 +65,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | Remote access | Reach it from my phone, with everyone else blocked |
 | Add-ons | Only what is needed: web reading, memory, a cloud model or other agents |
 
-**Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
+**Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
 
 ## Where things are
 
@@ -78,7 +78,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [status.md](docs/planning/status.md) | What is in progress, waiting, to do and done |
 | [owner_verified_acceptance_2026-12-27.md](docs/results/owner_verified_acceptance_2026-12-27.md) | Historical owner-verified security acceptance report for the `mac-apple-silicon-dev` Podman trial |
 | [independent_testing_guidebook.md](docs/testing/independent_testing_guidebook.md) | Reusable, owner-operated independent testing guidebook, daily two-terminal startup workflow, and blank acceptance checklist |
-| `scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
+| `plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
 | [plan.md](docs/planning/plan.md) | Build steps and tests |
 | [rehearsal_guide.md](docs/testing/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
 | [local_model.md](docs/guides/local_model.md) | What a local model server must do before the agent may use it |
@@ -87,7 +87,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [remote_access.md](docs/guides/remote_access.md) | Connecting from outside, and home router settings |
 | [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) | What the agent may do |
 | [operational_workflows.md](docs/guides/operational_workflows.md) | Daily use and emergency stop |
-| [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-secure-agent-environments`, which guides the whole process. Its practice run and the Mac audit are in use. The rest are drafts or stubs |
+| [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-agent-sandboxes`, which guides the whole process. Its practice run and the Mac audit are in use. The rest are drafts or stubs |
 | `scripts/`, `tests/` | The stop script, the request checker with its relay, the script that starts the model, the commit checks, and their tests |
 
 Details of the owner's own computers, home and network are kept outside this repo.

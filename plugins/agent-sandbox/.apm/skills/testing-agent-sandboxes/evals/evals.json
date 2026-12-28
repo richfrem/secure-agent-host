@@ -1,0 +1,42 @@
+[
+  {
+    "query": "will openshell's vm work on this mac?",
+    "should_trigger": true
+  },
+  {
+    "query": "try out the vm technology before we build anything",
+    "should_trigger": true
+  },
+  {
+    "query": "is there enough memory here to run a test vm?",
+    "should_trigger": true
+  },
+  {
+    "query": "compare two vm runtimes on my new mac",
+    "should_trigger": true
+  },
+  {
+    "query": "prove the sandbox can't reach my home network",
+    "should_trigger": true
+  },
+  {
+    "query": "what tests are due?",
+    "should_trigger": true
+  },
+  {
+    "query": "run the full regression",
+    "should_trigger": true
+  },
+  {
+    "query": "upgrade the agent's sandbox",
+    "should_trigger": false
+  },
+  {
+    "query": "start the agent on my mac",
+    "should_trigger": false
+  },
+  {
+    "query": "run the unit tests for my web app",
+    "should_trigger": false
+  }
+]

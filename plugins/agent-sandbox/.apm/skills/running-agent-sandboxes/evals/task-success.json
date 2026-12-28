@@ -17,7 +17,7 @@
   },
   {
     "name": "project-missing",
-    "prompt": "Start the agent. (The folder has no scripts/start_environment.py.)",
+    "prompt": "Start the agent. (The secure-agent-host project isn't on this Mac.)",
     "expected_behavior": [
       "Says the skill needs the secure-agent-host project",
       "Doesn't make up commands"

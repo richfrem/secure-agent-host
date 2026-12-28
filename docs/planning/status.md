@@ -10,7 +10,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. A skill for running the sandbox is written, and not yet tried on a real task.
+- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. The sandbox skills are split into building, testing and running ([0021](../../architecture/decisions/0021-where-scripts-live.md)); the running skill isn't yet tried on a real task.
 - Persistent assistant, workspace export and backups ([0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
 
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
@@ -65,7 +65,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 | 2026-12-27 | Completed ADR 0012 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`), Parallel keyless web search & fetch (`web_gateway.py`, ADR 0016/0017), and 28/28 owner-verified PASS consolidated acceptance (`T00`–`T34`, zero failures) |
 | 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |
 | 2026-12-27 | Aligned architecture docs, diagrams, `docs/planning/plan.md`, `docs/guides/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
-| 2026-12-26 | The [end-to-end guide](../../plugins/agent-sandbox/.apm/skills/building-secure-agent-environments/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
+| 2026-12-26 | The [end-to-end guide](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
 | 2026-12-26 | Decided: four separate accounts on the real host ([0012](../../architecture/decisions/0012-four-accounts.md)) |
 | 2026-12-26 | The Guard no longer refuses me after I type my password at Microsoft. All my tests repeated |
 | 2026-12-26 | Work in and out: only the chosen folder is sent, and a file with hidden characters that could disguise code is blocked until I approve it |
