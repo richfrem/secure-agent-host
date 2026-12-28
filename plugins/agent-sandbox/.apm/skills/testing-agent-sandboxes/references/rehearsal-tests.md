@@ -19,7 +19,7 @@ A pass shows the parts fit together on this Mac. It doesn't approve the version 
 | Guard | The owner's role gets in. No sign-in, no role, another role and a forged sign-in don't. Nobody gets through when it stops | No | `check_guard.py` |
 | Guard with real Entra | The owner signs in and gets in, while another browser stays out. A real account without the role is refused by the Guard itself | No | `check_guard_entra.py allowed`, then `check_guard_entra.py refused` |
 | Private tunnel | A phone on mobile data reaches one port and no other, and nothing with Tailscale off | No | `check_tailscale.py` |
-| Stop script | Stops the trial, a stubborn program, a service that restarts itself and a timed job, leaves the owner's programs alone, refuses other accounts | Yes | `scripts/stop_agent.py` and `tests/live_test_stop_agent.py` in the project |
+| Stop script | Stops the trial, a stubborn program, a service that restarts itself and a timed job, leaves the owner's programs alone, refuses other accounts | Yes | `check_stop_agent.py`, which checks `scripts/stop_agent.py` in the project |
 
 ## 2. Join one at a time
 

@@ -69,7 +69,7 @@ cd architecture && mmdc -i diagrams/NAME.mermaid -o diagrams/NAME.png -s 2 -b wh
 - Nothing in a VM reaches the model except through the OpenShell supervisor and then the request checker. The first checks where a request goes, the second what is in it. NEVER skip or merge them.
 - The request checker is in Zone 2 but outside the OpenShell segment, because it alone holds the model's real key.
 - The agent NEVER gets a path to the owner's files, only a copy.
-- If you think one of these is wrong, ALWAYS explain why and get the owner's yes BEFORE changing any file. Then record it as a new decision. NEVER change `tests/test_zone_design.py` to make such a change pass.
+- If you think one of these is wrong, ALWAYS explain why and get the owner's yes BEFORE changing any file. Then record it as a new decision. NEVER change the `testing-agent-sandboxes` skill's `tests/test_zone_design.py` to make such a change pass.
 
 **Design**
 - ALWAYS judge a change against [intent.md](architecture/intent.md) and [principles.md](architecture/principles.md); NEVER weaken the three attack-direction defenses or owner-only access.
