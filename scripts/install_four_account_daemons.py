@@ -299,7 +299,7 @@ def _ensure_dir(path: Path, uid: int, gid: int, mode: int) -> None:
 # Provisions pinned oauth2-proxy, cookie.secret, TLS keys, token conf, and nginx.conf for agentguard.
 def _write_guard_assets(
     owner_home: Path, g_base: Path, g_uid: int, staff_gid: int, webapp_token: str, site: Optional[str] = None,
-) -> None:
+) -> str:
     """Provision pinned oauth2-proxy, cookie.secret, TLS keys, token conf, and nginx.conf.
 
     Args:
@@ -309,6 +309,9 @@ def _write_guard_assets(
         staff_gid: Numeric GID for staff.
         webapp_token: Scoped 256-bit Hermes Webapp session token (0600, never sent to browser).
         site: Optional MagicDNS hostname (falls back to guard.json 'site', Tailscale DNS, or localhost).
+
+    Returns:
+        Resolved public site hostname (e.g. '<host>.ts.net' or 'localhost').
     """
     if str(SKILL_SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SKILL_SCRIPTS))
@@ -329,11 +332,13 @@ def _write_guard_assets(
     atomic_write_file(tok_conf, f'proxy_set_header X-Hermes-Session-Token "{webapp_token.strip()}";\n'.encode("utf-8"), g_uid, staff_gid, 0o600)
     conf_text = gnc.build_guard_nginx_conf(g_base, resolved_site, checker_port=4180, ingress_port=18772, token_conf_path=tok_conf)
     atomic_write_file(g_base / "nginx.conf", conf_text.encode("utf-8"), g_uid, staff_gid, 0o600)
+    _ensure_dir(g_base / "cache", g_uid, staff_gid, 0o700)
     for fname, fmode in (("oauth2-proxy", 0o700), ("cookie.secret", 0o600), ("tls.key", 0o600), ("tls.crt", 0o644)):
         fpath = g_base / fname
         if fpath.is_file():
             os.chown(fpath, g_uid, staff_gid)
             os.chmod(fpath, fmode)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    return resolved_site
 
 
 # Writes self-contained root:staff launchers with zero imports from the owner's personal repo.
@@ -507,7 +512,12 @@ def _provision_account_dirs(
     dst_model = m_base / "Qwen3-0.6B-Q8_0.gguf"
     if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != expected_model_sha.lower():
         atomic_write_file(dst_model, src_model.read_bytes(), m_uid, staff_gid, 0o400)
-    _write_guard_assets(owner_home, g_base, g_uid, staff_gid, webapp_token, site=site)
+    resolved_site = _write_guard_assets(owner_home, g_base, g_uid, staff_gid, webapp_token, site=site)
+    pub_url_file = h_base / "webapp-public-url.txt"
+    if resolved_site != "localhost":
+        atomic_write_file(pub_url_file, f"https://{resolved_site}\n".encode("utf-8"), h_uid, staff_gid, 0o600)
+    else:
+        pub_url_file.unlink(missing_ok=True)
     src_gw = ROOT / "temp" / "podman-sandbox-trial" / "gateway.toml"
     if src_gw.is_file():
         gw_lines: list[str] = []

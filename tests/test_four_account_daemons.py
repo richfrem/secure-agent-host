@@ -93,22 +93,25 @@ class FourAccountDaemonTests(unittest.TestCase):
 
     # Verifies Guard Nginx blocks host-terminal/admin routes, enforces WS Origin, and binds loopback only.
     def test_guard_nginx_blocks_terminal_and_admin_routes(self) -> None:
-        """Guard Nginx denies host-terminal/admin routes, requires auth_request, and routes only to 18772."""
+        """Guard Nginx denies host-terminal/admin routes, pools upstream ingress, and avoids JS rewriting."""
         conf = gnc.build_guard_nginx_conf(Path("/tmp/guard-test"), "agent.tailnet.example.ts.net")
+        self.assertIn("worker_connections 1024;", conf)
         self.assertIn("listen 127.0.0.1:9444;", conf)
         self.assertIn("listen 127.0.0.1:9443 ssl;", conf)
         self.assertIn("absolute_redirect off;", conf)
         self.assertIn("port_in_redirect off;", conf)
-        self.assertIn('crossorigin="use-credentials"', conf)
-        self.assertIn("r.crossOrigin=`use-credentials`", conf)
-        self.assertIn("t=e.__HERMES_AUTH_REQUIRED__===!0", conf)
+        self.assertNotIn("sub_filter", conf)
         self.assertNotIn("0.0.0.0", conf)
         self.assertIn("auth_request /oauth2/auth;", conf)
         self.assertIn("location ^~ /api/host-terminal { return 403; }", conf)
         self.assertIn("location ^~ /api/pty { return 403; }", conf)
+        self.assertIn("location ^~ /api/profiles {", conf)
+        self.assertIn("if ($request_method != GET) { return 403; }", conf)
         self.assertIn('if ($arg_socket != "gateway") { return 403; }', conf)
         self.assertIn('if ($http_origin = "") { return 403; }', conf)
-        self.assertIn("proxy_pass http://127.0.0.1:18772;", conf)
+        self.assertIn("upstream hermes_ingress { server 127.0.0.1:18772; keepalive 8; }", conf)
+        self.assertIn("proxy_pass http://hermes_ingress;", conf)
+        self.assertIn("limit_req zone=hermes_assets burst=500;", conf)
         self.assertNotIn("18771", conf)
         self.assertNotIn("18001", conf)
         self.assertNotIn("18085", conf)
