@@ -774,7 +774,12 @@ def render_markdown_report(manifest: dict[str, Any], records: list[dict[str, Any
     """
     buckets = ("PASS", "FAIL", "PARTIALLY_VERIFIED", "REVIEW_REQUIRED", "INCONCLUSIVE", "BLOCKED", "NOT_TESTED", "BASELINE_RECORDED")
     counts = {b: sum(1 for r in records if r["outcome"] == b) for b in buckets}
-    four_acct_ok = any(r["test_id"] == "T34" and r["outcome"] == "PASS" for r in records) or fad.verify_account_isolation().get("passed", False)
+    four_acct_ok = any(r["test_id"] == "T34" and r["outcome"] == "PASS" for r in records)
+    if not four_acct_ok and sys.platform == "darwin":
+        try:
+            four_acct_ok = bool(fad.verify_account_isolation().get("passed", False))
+        except OSError:
+            four_acct_ok = False
     scope_note = (
         "Development trial (`mac-apple-silicon-dev` Podman with ADR 0012 four-account LaunchDaemons, live Guard, and Parallel search); "
         "does **not** certify production MicroVM isolation (Linux KVM) or Splash (M3+)."
