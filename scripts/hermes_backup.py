@@ -17,7 +17,7 @@ Usage Examples:
     python3 scripts/hermes_backup.py --sandbox hermes-rehearsal restore FILE --yes
 
 Key Input Dependencies:
-    - scripts/hermes_workspace_sync.py, for the connection and the protected folder
+    - scripts/hermes_workspace_sync.py, for the connection and the protected folder, and scripts/content_rules.py
     - Hermes v1.1.1 in the sandbox, for `hermes backup` and `hermes import`
     - Python 3.12 or later, standard library only
 
@@ -60,6 +60,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import content_rules  # noqa: E402
 import hermes_workspace_sync as sync  # noqa: E402
 
 MAX_BACKUP, MAX_UNPACKED, KEEP = 2 * 2**30, 8 * 2**30, 14
@@ -247,7 +248,7 @@ def fetch(sandbox: str, target: Path) -> list[str]:
         said = errors.read(1 << 20).decode("utf-8", "replace")
     if code:
         raise RuntimeError(f"the backup failed inside {sandbox}: {said[-1500:]}")
-    return [sync.copy_out.shown(line)[:300] for line in said.splitlines() if line.startswith("NOTE: ")][:50]
+    return [content_rules.shown(line)[:300] for line in said.splitlines() if line.startswith("NOTE: ")][:50]
 
 
 # Only the three expected names are ever written, so the archive can't choose where a file lands.

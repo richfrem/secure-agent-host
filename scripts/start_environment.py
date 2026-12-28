@@ -601,7 +601,8 @@ def print_remote_status() -> int:
     for fail in st.get("failures", []):
         print(f"  - {fail}")
     print(f"Tailscale Serve (tailnet only, Funnel OFF): {'PASS' if ts_ok else 'FAIL'} (funnel_on={funnel_on})")
-    late = schedule.problems(schedule.sync.state_dir())
+    state = schedule.sync.state_dir()
+    late = schedule.problems(state) + schedule.runtime_problems(state)
     print(f"Workspace export and daily backup: {'PASS' if not late else 'FAIL'}")
     for line in late:
         print(f"  - {line}")

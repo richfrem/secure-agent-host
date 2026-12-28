@@ -19,13 +19,15 @@ Usage Examples:
 Key Input Dependencies:
     - ~/.config/secure-agent-host/workspace.json, which holds the owner's folder locations
     - The owner's OpenShell client settings in temp/podman-sandbox-trial/ and temp/upstream-build/bin/openshell
-    - copy_out.py in the transferring-agent-work skill, for its lists of risky names and hidden characters
+    - scripts/content_rules.py, for the lists of risky names and hidden characters
+    - installed.json beside this file, in the timers' installed copy only. It names the project's folder
     - Python 3.12 or later, standard library only
 
 Output:
     WORKSPACE/{inbox,projects,research,briefings,handoffs}, and STATE/{exported.json,versions/}.
 
 Key Functions:
+    project_folder() - Find the project's folder, also from the timers' installed copy.
     load_config() - Read the owner's folder locations.
     resolve_workspace_dir() - Find the workspace folder.
     state_dir() - Find the protected folder for records, versions and backups.
@@ -65,10 +67,25 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import IO, Any, Optional
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "plugins" / "agent-sandbox" / ".apm" / "skills" / "transferring-agent-work" / "scripts"))
-import copy_out  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import content_rules  # noqa: E402
 
+
+# The timers run an installed copy, outside the project. The OpenShell program and settings stay in the project's temp/.
+def project_folder(here: Path = Path(__file__).resolve().parent) -> Path:
+    """Find the project's folder.
+
+    Args:
+        here: The folder that holds this script.
+
+    Returns:
+        The folder named in installed.json when this is the timers' installed copy, otherwise the one above scripts/.
+    """
+    note = here / "installed.json"
+    return Path(json.loads(note.read_text(encoding="utf-8"))["project"]) if note.is_file() else here.parent
+
+
+ROOT = project_folder()
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
 CONFIG_FILE = Path.home() / ".config" / "secure-agent-host" / "workspace.json"
@@ -271,13 +288,13 @@ def name_problem(name: str) -> str:
         A short reason, or an empty string when the name is fine.
     """
     parts = name.split("/")
-    if any(copy_out.hidden(c) or c in "\\\n\t:" for c in name):
+    if any(content_rules.hidden(c) or c in "\\\n\t:" for c in name):
         return "unusual characters in the name"
     if len(parts) < 2 or len(parts) > MAX_DEPTH or parts[0] not in EXPORT_SUBDIRS or any(p in ("", ".", "..") or p.startswith((".", "-")) for p in parts):
         return "not in an approved folder"
     if len(name) > 400 or Path(name).suffix.lower() not in ALLOWED_TYPES or FROM_HERMES in name.lower():
         return "not an approved document type"
-    risky = [pattern for _, patterns in copy_out.RISKS for pattern in patterns.split()]
+    risky = [pattern for _, patterns in content_rules.RISKS for pattern in patterns.split()]
     if any(fnmatchcase(part.lower(), pattern) for part in parts for pattern in risky):
         return "a name that other tools or agents act on"
     return ""
@@ -292,12 +309,12 @@ def content_problem(content: bytes) -> str:
     Returns:
         A short reason, or an empty string when it is plain text with nothing hidden.
     """
-    if not copy_out.is_text(content):
+    if not content_rules.is_text(content):
         return "not plain text"
     if content.startswith(b"#!"):
         return "starts like a program"
     text = JOINED_EMOJI.sub("", content.decode("utf-8"))
-    found = sorted({code for line in text.split("\n") for code in copy_out.disguising(line)})
+    found = sorted({code for line in text.split("\n") for code in content_rules.disguising(line)})
     return f"hidden characters {' '.join(found[:5])}" if found else ""
 
 
@@ -359,13 +376,13 @@ def read_export(stream: Any) -> tuple[dict[str, bytes], list[str]]:
                 continue
             why = "a link or special file" if not item.isreg() or item.issparse() else name_problem(name)
             why = why or (f"larger than {MAX_FILE} bytes" if item.size > MAX_FILE else "")
-            why = why or ("the same name as another file on a Mac" if copy_out.fold(name) in seen else "")
+            why = why or ("the same name as another file on a Mac" if content_rules.fold(name) in seen else "")
             content = b"" if why else archive.extractfile(item).read()
             why = why or content_problem(content)
             if why:
-                refused.append(f"{copy_out.shown(name)[:200]}: {why}")
+                refused.append(f"{content_rules.shown(name)[:200]}: {why}")
                 continue
-            seen.add(copy_out.fold(name))
+            seen.add(content_rules.fold(name))
             files[name] = content
     return files, refused
 
@@ -489,7 +506,7 @@ def export_workspace(workspace_dir: Path, sandbox: str = SANDBOX) -> int:
             process.wait()
             code, files, refused = -1, {}, [str(error)]
         errors.seek(0)
-        said = copy_out.shown(errors.read(500).decode("utf-8", "replace").strip())
+        said = content_rules.shown(errors.read(500).decode("utf-8", "replace").strip())
     if code:
         print(f"FAILED. Nothing was placed. {'; '.join(refused[:3])} {said}", file=sys.stderr)
         return 2

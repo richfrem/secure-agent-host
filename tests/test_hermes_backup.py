@@ -32,6 +32,14 @@ Key Functions:
     Schedule.test_results_and_messages() - Report a change once, and a crash as a failure.
     Schedule.test_late_jobs_are_reported() - Notice a job that stopped.
     Schedule.test_timers_run_as_the_owner() - Check the launchd settings.
+    InstalledCopy.setUp() - Make a project whose reviewed branch holds the real programs.
+    InstalledCopy.git() - Run git in the throwaway project.
+    InstalledCopy.point_timers() - Write both timer files.
+    InstalledCopy.test_only_the_reviewed_version_is_installed() - Ignore unfinished and unreviewed edits.
+    InstalledCopy.test_it_runs_when_the_project_changes_branch() - Start the copy with the project's scripts gone.
+    InstalledCopy.test_problems_are_reported() - Notice a missing copy, an old timer and a changed program.
+    InstalledCopy.test_a_failed_install_keeps_the_old_copy() - Replace nothing on failure.
+    InstalledCopy.test_install_refuses_before_touching_the_timers() - Leave working timers alone.
 """
 from __future__ import annotations
 
@@ -42,6 +50,7 @@ import sqlite3
 import subprocess
 import sys
 import tarfile
+import subprocess
 import tempfile
 import time
 import unittest
@@ -281,10 +290,107 @@ class Schedule(unittest.TestCase):
     def test_timers_run_as_the_owner(self) -> None:
         """Check the launchd settings."""
         for job in schedule.JOBS:
-            settings = schedule.timer(job)
-            self.assertEqual(settings["ProgramArguments"][2:], ["run", job])
+            settings = schedule.timer(job, Path("/safe/runtime"))
+            self.assertEqual(settings["ProgramArguments"][1:], ["/safe/runtime/workspace_schedule.py", "run", job])
             self.assertNotIn("UserName", settings)
             self.assertTrue(str(schedule.plist_path(job)).startswith(str(Path.home())))
+
+
+# git is real here, in a throwaway project. launchd is never contacted.
+class InstalledCopy(unittest.TestCase):
+    """The timers run a reviewed copy, whatever the project folder holds."""
+
+    # The reviewed branch is made by hand here, because there is no GitHub to fetch it from.
+    def setUp(self) -> None:
+        """Make a project whose reviewed branch holds the real programs, and a place for the timer files."""
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        self.state, self.project, agents = base / "state", base / "project", base / "agents"
+        for folder in (self.state, self.project / "scripts", agents):
+            folder.mkdir(parents=True)
+        for name in schedule.RUNTIME:
+            (self.project / "scripts" / name).write_bytes((Path(schedule.__file__).parent / name).read_bytes())
+        self.git("init", "-q", "-b", "main")
+        self.git("add", ".")
+        self.git("commit", "-qm", "reviewed")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        patch = mock.patch.object(schedule, "AGENTS", agents)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def git(self, *args: str) -> None:
+        """Run git in the throwaway project.
+
+        Args:
+            args: Its arguments.
+        """
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                        *args], cwd=self.project, check=True, capture_output=True)
+
+    def point_timers(self, folder: Path) -> None:
+        """Write both timer files.
+
+        Args:
+            folder: The folder they run from.
+        """
+        for job in schedule.JOBS:
+            schedule.plist_path(job).write_bytes(schedule.plistlib.dumps(schedule.timer(job, folder)))
+
+    # One bad edit is committed and another isn't, because both must be ignored.
+    def test_only_the_reviewed_version_is_installed(self) -> None:
+        """Ignore unfinished edits, and commits that aren't on the reviewed branch."""
+        program = self.project / "scripts" / "content_rules.py"
+        good = program.read_bytes()
+        program.write_text("raise SystemExit('unreviewed')")
+        self.git("commit", "-qam", "not reviewed")
+        program.write_text("raise SystemExit('unfinished')")
+        folder = schedule.install_runtime(self.state, self.project)
+        self.assertEqual((folder / "content_rules.py").read_bytes(), good)
+        self.assertFalse(schedule.newer(self.state))
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assertTrue(schedule.newer(self.state))
+
+    def test_it_runs_when_the_project_changes_branch(self) -> None:
+        """Start every installed program with the project's own scripts gone."""
+        folder = schedule.install_runtime(self.state, self.project)
+        for name in schedule.RUNTIME:
+            (self.project / "scripts" / name).unlink()
+        for name in schedule.RUNTIME[:3]:
+            done = subprocess.run([sys.executable, "-I", str(folder / name), "--help"], capture_output=True, text=True, cwd="/")
+            self.assertEqual(done.returncode, 0, done.stderr)
+        found = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(folder)!r}); import hermes_workspace_sync as s; print(s.ROOT)"],
+                               capture_output=True, text=True, cwd="/").stdout.strip()
+        self.assertEqual(found, str(self.project))
+
+    def test_problems_are_reported(self) -> None:
+        """Notice a missing copy, an old timer and a changed program."""
+        self.assertIn("missing", schedule.runtime_problems(self.state)[0])
+        folder = schedule.install_runtime(self.state, self.project)
+        self.point_timers(self.project / "scripts")
+        self.assertEqual(len(schedule.runtime_problems(self.state)), 2)
+        self.point_timers(folder)
+        self.assertEqual(schedule.runtime_problems(self.state), [])
+        (folder / "hermes_backup.py").write_text("changed")
+        self.assertIn("hermes_backup.py has changed", schedule.runtime_problems(self.state)[0])
+
+    def test_a_failed_install_keeps_the_old_copy(self) -> None:
+        """Replace nothing when the reviewed branch lacks a program."""
+        folder = schedule.install_runtime(self.state, self.project)
+        before = (folder / "installed.json").read_bytes()
+        self.git("rm", "-q", "scripts/hermes_backup.py")
+        self.git("commit", "-qm", "gone")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        with self.assertRaises(RuntimeError):
+            schedule.install_runtime(self.state, self.project)
+        self.assertEqual((folder / "installed.json").read_bytes(), before)
+
+    def test_install_refuses_before_touching_the_timers(self) -> None:
+        """Leave working timers alone when the project can't run the jobs."""
+        with mock.patch.object(schedule.sync, "OSHELL_BIN", self.project / "none"), mock.patch.object(schedule.sync, "state_dir", return_value=self.state), \
+                mock.patch.object(schedule, "launchctl") as launchctl, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(schedule.install(), 1)
+        launchctl.assert_not_called()
 
 
 if __name__ == "__main__":

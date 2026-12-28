@@ -745,7 +745,8 @@ def _check_t38_persistence(session_id: str, profile: str) -> dict[str, Any]:
     """
     t0 = time.monotonic()
     folder = hermes_backup.backup_dir()
-    late = schedule.problems(hermes_backup.sync.state_dir())
+    state = hermes_backup.sync.state_dir()
+    late = schedule.problems(state) + schedule.runtime_problems(state)
     kept = sorted(p for p in folder.iterdir() if hermes_backup.AUTOMATIC.fullmatch(p.name))
     said = "no automatic backup"
     if kept:

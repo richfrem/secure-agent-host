@@ -27,7 +27,7 @@ Key Input Dependencies:
     - Four non-admin macOS accounts: agentmodel, agentrelay, agentguard, agenthost
     - Approved host binaries: /opt/homebrew/bin/llama-server, /opt/homebrew/bin/nginx, python3, podman
     - Source model weights + expected SHA-256, openshelld + openshell binaries, Entra Guard config, pinned oauth2-proxy
-    - scripts/guard_nginx_config.py and scripts/verify_inference_runtime.py
+    - scripts/guard_nginx_config.py, scripts/guard_parts.py and scripts/verify_inference_runtime.py
     - Root privileges (sudo) for install, start, stop, revoke-sessions, and uninstall actions
 
 Output:
@@ -77,7 +77,6 @@ from typing import Any, Callable, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
-SKILL_SCRIPTS = ROOT / "plugins" / "agent-sandbox" / ".apm" / "skills" / "building-secure-agent-environments" / "scripts"
 APP_SUPPORT = Path("/Library/Application Support/secure-agent-host")
 BIN_DIR = APP_SUPPORT / "bin"
 DAEMONS_DIR = Path("/Library/LaunchDaemons")
@@ -87,6 +86,7 @@ DEFAULT_MODEL_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d
 
 sys.path.insert(0, str(SCRIPTS))
 import guard_nginx_config as gnc  # noqa: E402
+import guard_parts  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
 
@@ -200,10 +200,7 @@ def _check_guard_prereqs(owner_home: Path, guard_verified_fn: Optional[Callable[
     if guard_verified_fn is not None:
         ok = guard_verified_fn()
     else:
-        if str(SKILL_SCRIPTS) not in sys.path:
-            sys.path.insert(0, str(SKILL_SCRIPTS))
-        import test_guard as tg  # noqa: E402
-        ok = tg.verified()
+        ok = parts.verified()
     if not ok:
         errs.append("missing_or_invalid_oauth2_proxy_archive")
     return errs
@@ -313,9 +310,6 @@ def _write_guard_assets(
     Returns:
         Resolved public site hostname (e.g. '<host>.ts.net' or 'localhost').
     """
-    if str(SKILL_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(SKILL_SCRIPTS))
-    import test_guard as tg  # noqa: E402
     guard_cfg = json.loads((owner_home / ".config" / "secure-agent-host" / "guard.json").read_text(encoding="utf-8"))
     resolved_site = (site or guard_cfg.get("site") or gnc.detect_tailscale_dns() or "localhost").strip().rstrip(".").lower()
     guard_cfg["site"] = resolved_site
@@ -323,11 +317,11 @@ def _write_guard_assets(
     src_secret = owner_home / ".config" / "secure-agent-host" / "guard-client-secret"
     atomic_write_file(g_base / "guard-client-secret", src_secret.read_bytes(), g_uid, staff_gid, 0o600)
     if not (g_base / "oauth2-proxy").is_file():
-        tg.unpack(g_base)
+        parts.unpack(g_base)
     if not (g_base / "cookie.secret").is_file():
         atomic_write_file(g_base / "cookie.secret", base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
     if not (g_base / "tls.crt").is_file() or not (g_base / "tls.key").is_file():
-        tg.make_keys(g_base, "localhost")
+        parts.make_keys(g_base, "localhost")
     tok_conf = g_base / "hermes-token.conf"
     atomic_write_file(tok_conf, f'proxy_set_header X-Hermes-Session-Token "{webapp_token.strip()}";\n'.encode("utf-8"), g_uid, staff_gid, 0o600)
     conf_text = gnc.build_guard_nginx_conf(g_base, resolved_site, checker_port=4180, ingress_port=18772, token_conf_path=tok_conf)
