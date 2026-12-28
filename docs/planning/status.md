@@ -10,7 +10,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- [Reorganising](reorganisation.md) the documents, scripts and skills. Phase 1 (one `docs/` folder, shell scripts settled) is done; phases 2 to 4 follow.
+- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. A skill for running the sandbox isn't started.
 - Persistent assistant, workspace export and backups ([0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
 
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.

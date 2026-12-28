@@ -4,7 +4,7 @@
 Purpose:
     scripts/ is the application: running parts, safety controls and the tools that install them. Skills guide a person
     or an assistant, and call it. These tests fail when the application reaches into plugins/, when a skill copies one
-    of its files, or when anything from plugins/ would be placed in the sandbox. See decision 0020.
+    of its files, or when anything from plugins/ but the two Hermes add-ons would be placed in the sandbox. See decision 0020.
 
 Usage Examples:
     python3 tests/test_application_boundary.py
@@ -33,8 +33,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # run_tests.py is a shortcut to the practice skill's test chooser. Nothing that runs or installs the host needs it.
 SHORTCUTS = {"run_tests.py"}
-# The owner chose to keep the Hermes data tools in their skill. These three may call them, and only them.
-DATA_TOOLS = "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+# The owner chose to keep the Hermes data tools and add-ons in one skill. These three may call them, and only them.
+DATA_TOOLS = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"
 CALLERS = {"owner_acceptance_test.py", "provision_agenthost_sandbox.py", "start_environment.py"}
 SMALL = 4  # shorter functions, such as main(), may look alike by chance
 
@@ -93,7 +93,7 @@ class Boundary(unittest.TestCase):
         """Check where the sandbox's plugins come from."""
         sys.path.insert(0, str(ROOT / "scripts"))
         import provision_agenthost_sandbox as provision
-        self.assertEqual({path.parent for path in provision.PLUGINS.values()}, {ROOT / "scripts"})
+        self.assertEqual({path.parent for path in provision.PLUGINS.values()}, {ROOT / DATA_TOOLS / "assets" / "sandbox"})
 
 
 if __name__ == "__main__":

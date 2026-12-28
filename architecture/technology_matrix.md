@@ -47,7 +47,7 @@ What each part does, and the product that does it. This is the only list of prod
 | Direct chat | Lets me use the local model without the agent, from a chat page in its own VM ([0011](decisions/0011-two-ways-to-the-model.md)) | To be chosen | Through the agent only |
 | Scout | Reads web pages in its own VM, then is thrown away | Chromium | No browsing |
 | Exec | Runs code in its own VM, then is thrown away | OpenShell base image | Run inside the agent's VM |
-| Assistant features | Exact idea capture, project matching, research notes, briefings, handovers | Our own small Hermes plugin, `scripts/hermes_owner_workspace_plugin/` ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | Plain chat |
+| Assistant features | Exact idea capture, project matching, research notes, briefings, handovers | Our own small Hermes plugin, `plugins/hermes-assistant/.apm/skills/managing-hermes-data/assets/sandbox/hermes_owner_workspace_plugin/` ([0019](decisions/0019-persistent-assistant-and-owner-workspace.md)) | Plain chat |
 | Memory approval | Each new memory waits for the owner | Hermes `memory.write_approval` ([limits](decisions/0019-persistent-assistant-and-owner-workspace.md#limits)) | Memory off |
 | Skill and memory checks | Catch a changed file before it is used | Our own hash check and review | None |
 | Cloud model | Harder work than the local model can do. The provider sees everything the agent reads | Anthropic, with a separate key and a spending limit | Local model only |
