@@ -46,12 +46,14 @@ Key Functions:
     _run_launchctl_one() - Run launchctl bootstrap or bootout for one daemon and return optional error.
     control_daemons() - Start, stop, or uninstall LaunchDaemons while failing closed on launchctl errors.
     _verify_paths_and_perms() - Audit root-owned bin/, LaunchDaemons, and per-account 0700 state dirs.
+    _find_live_service_owner() - Discover PID and OS user for a service via lsof or ps+TCP probe.
     verify_account_isolation() - Audit accounts, permissions, root assets, and live per-account PID ownership.
     main() - Parse CLI action and execute dry-run, status, install, start, stop, or uninstall.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import grp
 import json
 import os
@@ -59,6 +61,7 @@ import plistlib
 import pwd
 import secrets
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -121,7 +124,12 @@ def service_specs(python_bin: str = sys.executable) -> list[dict[str, Any]]:
         },
         {
             "label": f"{LABEL_PREFIX}.guard-nginx", "account": "agentguard", "port": 9443, "zone": "Zone 2: Management",
-            "program": ["/opt/homebrew/bin/nginx", "-g", "daemon off;", "-p", "/Users/agentguard/Library/Application Support/secure-agent-host", "-c", "/Users/agentguard/Library/Application Support/secure-agent-host/nginx.conf"],
+            "program": [
+                "/opt/homebrew/bin/nginx",
+                "-e", "/Users/agentguard/Library/Application Support/secure-agent-host/nginx-error.log",
+                "-p", "/Users/agentguard/Library/Application Support/secure-agent-host",
+                "-c", "/Users/agentguard/Library/Application Support/secure-agent-host/nginx.conf",
+            ],
             "workdir": "/Users/agentguard/Library/Application Support/secure-agent-host",
             "log": "/Users/agentguard/Library/Application Support/secure-agent-host/nginx.log",
         },
@@ -290,8 +298,10 @@ def _write_guard_assets(owner_home: Path, g_base: Path, g_uid: int, staff_gid: i
     for cfg in ("guard.json", "guard-client-secret"):
         src = owner_home / ".config" / "secure-agent-host" / cfg
         atomic_write_file(g_base / cfg, src.read_bytes(), g_uid, staff_gid, 0o600)
-    if not (g_base / "oauth2-proxy").is_file() or not (g_base / "cookie.secret").is_file():
+    if not (g_base / "oauth2-proxy").is_file():
         tg.unpack(g_base)
+    if not (g_base / "cookie.secret").is_file():
+        atomic_write_file(g_base / "cookie.secret", base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
     if not (g_base / "site.crt").is_file() or not (g_base / "site.key").is_file():
         tg.make_keys(g_base, "localhost")
     conf_text = tg.nginx_settings(g_base, 9443, 4180, 18771, "localhost")
@@ -317,8 +327,8 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
     relay_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
-        "data = (base / 'backend-api.key').read_text().strip() + '\\n' + (base / 'relay-pass.key').read_text().strip() + '\\n'\n"
-        "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider-port', '18001'], input=data.encode()).returncode)\n"
+        "data = (base / 'relay-pass.key').read_text().strip() + '\\n' + (base / 'backend-api.key').read_text().strip() + '\\n'\n"
+        "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', 'qwen-tiny'], input=data.encode()).returncode)\n"
     )
     web_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
@@ -341,10 +351,19 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path) -> None:
         "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
     openshell_launch = (
-        "#!/usr/bin/env python3\nimport shutil, subprocess\n"
+        "#!/usr/bin/env python3\nimport pathlib, shutil, subprocess\n"
+        "base = pathlib.Path('/Users/agenthost/Library/Application Support/secure-agent-host')\n"
         "podman = shutil.which('podman') or '/opt/homebrew/bin/podman'\n"
         "subprocess.run([podman, 'machine', 'start', 'hermes-test'], check=False)\n"
-        "raise SystemExit(subprocess.run(['/Library/Application Support/secure-agent-host/bin/openshelld', '--listen', '127.0.0.1:18771'], check=False).returncode)\n"
+        "cmd = [\n"
+        "  '/Library/Application Support/secure-agent-host/bin/openshelld',\n"
+        "  '--config', str(base / 'gateway.toml'),\n"
+        "  '--tls-cert', str(base / 'tls' / 'server' / 'tls.crt'),\n"
+        "  '--tls-key', str(base / 'tls' / 'server' / 'tls.key'),\n"
+        "  '--tls-client-ca', str(base / 'tls' / 'ca.crt'),\n"
+        "  '--data-dir', str(base / 'data'),\n"
+        "]\n"
+        "raise SystemExit(subprocess.run(cmd, check=False).returncode)\n"
     )
     for fname, body in (
         ("launch_relay.py", relay_launch), ("launch_web_gateway.py", web_launch),
@@ -389,6 +408,16 @@ def _provision_account_dirs(owner_home: Path, expected_model_sha: str) -> None:
     if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != expected_model_sha.lower():
         atomic_write_file(dst_model, src_model.read_bytes(), m_uid, staff_gid, 0o400)
     _write_guard_assets(owner_home, g_base, g_uid, staff_gid)
+    src_gw = ROOT / "temp" / "podman-sandbox-trial" / "gateway.toml"
+    if src_gw.is_file():
+        atomic_write_file(h_base / "gateway.toml", src_gw.read_bytes(), h_uid, staff_gid, 0o600)
+    src_tls = ROOT / "temp" / "podman-sandbox-trial" / "tls"
+    if src_tls.is_dir() and not (h_base / "tls").is_dir():
+        shutil.copytree(src_tls, h_base / "tls")
+        for p in [h_base / "tls", *(h_base / "tls").rglob("*")]:
+            os.chown(p, h_uid, staff_gid)
+            os.chmod(p, 0o700 if p.is_dir() else 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    _ensure_dir(h_base / "data", h_uid, staff_gid, 0o700)
 
 
 # Validates all prerequisites fail-closed before writing immutable bin/, assets, and plists.
@@ -503,6 +532,41 @@ def _verify_paths_and_perms(specs: list[dict[str, Any]]) -> tuple[bool, list[str
     return len(failures) == 0, failures
 
 
+# Discovers a live service's PID and OS user even when non-root lsof hides other UIDs' sockets.
+def _find_live_service_owner(spec: dict[str, Any], listeners_fn: Any, proc_fn: Any) -> tuple[Optional[int], str]:
+    """Discover PID and OS user for a service via lsof or ps+TCP probe.
+
+    Args:
+        spec: One service specification dictionary.
+        listeners_fn: Listener lookup callable.
+        proc_fn: Process metadata callable.
+
+    Returns:
+        Tuple of (pid_or_none, username_or_empty).
+    """
+    recs = listeners_fn(spec["port"])
+    if recs:
+        pid = recs[0]["pid"]
+        return pid, proc_fn(pid).get("user", "")
+    sock = socket.socket()
+    sock.settimeout(0.5)
+    listening = sock.connect_ex(("127.0.0.1", spec["port"])) == 0
+    sock.close()
+    if not listening:
+        return None, ""
+    markers = {
+        18001: "llama-server", 18085: "model_relay.py", 18086: "web_gateway.py",
+        4180: "oauth2-proxy", 9443: "nginx", 18771: "openshelld",
+    }
+    needle = markers.get(spec["port"], "")
+    out = subprocess.run(["/bin/ps", "-axo", "pid,user,command"], capture_output=True, text=True, check=False).stdout
+    for ln in out.splitlines():
+        parts = ln.strip().split(None, 2)
+        if len(parts) == 3 and needle and needle in parts[2] and "launch_" not in parts[2]:
+            return int(parts[0]), parts[1]
+    return None, ""
+
+
 # Independently audits accounts, non-admin status, 0700 homes, root plists, and live PID owners.
 def verify_account_isolation(
     specs: Optional[list[dict[str, Any]]] = None,
@@ -540,13 +604,12 @@ def verify_account_isolation(
     failures.extend(path_errs)
     proc_ok, proc_details = True, {}
     for spec in items:
-        recs = listeners_fn(spec["port"])
-        if not recs:
+        pid, owner = _find_live_service_owner(spec, listeners_fn, proc_fn)
+        if pid is None:
             proc_ok = False
             failures.append(f"service_not_listening:{spec['label']}:{spec['port']}")
             continue
-        owner = proc_fn(recs[0]["pid"]).get("user", "")
-        proc_details[spec["label"]] = {"port": spec["port"], "pid": recs[0]["pid"], "expected_user": spec["account"], "actual_user": owner}
+        proc_details[spec["label"]] = {"port": spec["port"], "pid": pid, "expected_user": spec["account"], "actual_user": owner}
         if owner != spec["account"]:
             proc_ok = False
             failures.append(f"wrong_process_owner:{spec['label']}:expected={spec['account']}:actual={owner}")
