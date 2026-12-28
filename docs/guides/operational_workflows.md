@@ -58,6 +58,8 @@ If it may have reached the Mac, follow [host hardening section 7](../../architec
 
 ## Routine
 
+The `workspace_schedule.py` and `hermes_backup.py` scripts are in the [`managing-hermes-data`](../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md) skill. Run them from that folder, with `python3 scripts/` in front.
+
 | When | Do |
 | :--- | :--- |
 | Weekly | `workspace_schedule.py status`. Read what was refused |
