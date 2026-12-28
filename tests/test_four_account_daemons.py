@@ -5,8 +5,8 @@
 
 Purpose:
     Verifies LaunchDaemon plist generation (non-admin UserName, umask 0077, RunAtLoad,
-    root-owned immutable paths, zero sudoers/passwordless sudo) and verifies that
-    verify_account_isolation() fails closed when processes run under the wrong account.
+    root-owned immutable paths, zero sudoers/passwordless sudo), fail-closed prerequisite
+    and model SHA-256 validation, launchctl error propagation, and fail-closed PID-owner checks.
 
 Usage Examples:
     python3 tests/test_four_account_daemons.py
@@ -17,11 +17,15 @@ Key Input Dependencies:
 
 Key Functions:
     FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 6 plists.
+    FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_and_bad_hash() - Rejects missing assets & hash mismatch.
+    FourAccountDaemonTests.test_control_daemons_propagates_launchctl_failure() - Fails closed on launchctl error.
     FourAccountDaemonTests.test_verify_fails_on_single_account_processes() - Fails when PIDs are not isolated.
 """
 from __future__ import annotations
 
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,7 +34,7 @@ sys.path.insert(0, str(SCRIPTS))
 import install_four_account_daemons as fad  # noqa: E402
 
 
-# Verifies ADR 0012 LaunchDaemon plist invariants and fail-closed owner checks (MOCK_ONLY).
+# Verifies ADR 0012 LaunchDaemon plist invariants, preflight, launchctl errors, and owner checks (MOCK_ONLY).
 class FourAccountDaemonTests(unittest.TestCase):
     """Unit tests for ADR 0012 four-account LaunchDaemon definitions (MOCK_ONLY)."""
 
@@ -51,6 +55,27 @@ class FourAccountDaemonTests(unittest.TestCase):
             self.assertTrue(pl["RunAtLoad"])
             self.assertEqual(pl["GroupName"], "staff")
             self.assertNotIn("sudo", " ".join(pl["ProgramArguments"]))
+
+    # Verifies missing Guard config, bad model SHA-256, and unverified archive all fail closed.
+    def test_prerequisites_fail_closed_on_missing_and_bad_hash(self) -> None:
+        """validate_prerequisites fails closed on missing Guard config or wrong model SHA-256."""
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            fake_model = home / "m.gguf"
+            fake_model.write_bytes(b"not-the-approved-model")
+            errs = fad.validate_prerequisites(
+                home, expected_model_sha="0" * 64, model_path=fake_model,
+                openshelld_bin=home / "missing_openshelld", guard_verified_fn=lambda: False,
+            )
+            self.assertTrue(any("model_sha256_mismatch" in e for e in errs))
+            self.assertTrue(any("missing_openshelld" in e for e in errs))
+            self.assertTrue(any("missing_guard_config:guard.json" in e for e in errs))
+            self.assertTrue(any("missing_or_invalid_oauth2_proxy_archive" in e for e in errs))
+
+    def test_control_daemons_propagates_launchctl_failure(self) -> None:
+        """control_daemons returns exit 1 when launchctl returns a non-zero error."""
+        fake_fail = lambda *a, **k: subprocess.CompletedProcess(a[0], 5, "", "Input/output error")
+        self.assertEqual(fad.control_daemons("stop", run_fn=fake_fail), 1)
 
     def test_verify_fails_on_single_account_processes(self) -> None:
         """verify_account_isolation fails closed when services run under a single owner account."""

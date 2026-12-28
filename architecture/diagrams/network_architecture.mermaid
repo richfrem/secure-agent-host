@@ -3,7 +3,8 @@ flowchart TB
   subgraph EXT["Zone 4: External"]
     ATT["Internet:<br/>attackers, scanners"]
     DEV["Home network: router,<br/>NAS, other devices"]
-    OK["Approved hostnames<br/>HTTPS only"]
+    OK["Approved hostnames<br/>HTTPS port 443 only"]
+    PAR["Parallel Keyless Search<br/>mcp.parallel.ai:443/mcp"]
     IDP["Microsoft Entra<br/>sign-in service"]
   end
   subgraph TN["Private network (Tailscale)"]
@@ -26,7 +27,8 @@ flowchart TB
         GW["OpenShell gateway<br/>openshelld (schema v2),<br/>in its own account"]
         SUP["OpenShell supervisor<br/>DNS + HTTPS allowlist"]
       end
-      CHK["Request checker<br/>the only way to the model"]
+      CHK["Request checker + model relay<br/>127.0.0.1:18085 (agentrelay)"]
+      WGW["Controlled web gateway<br/>127.0.0.1:18086 (agentrelay)"]
     end
     FW["Host firewall<br/>inbound blocked"]
     subgraph OWN["Zone 1: Restricted"]
@@ -45,11 +47,13 @@ flowchart TB
   SUP <-->|"3"| X
   SUP <-->|"3"| C
   A ~~~ LLM
-  SUP -->|"4. chat requests only"| CHK
-  CHK -->|"4. clean request"| LLM
+  SUP -->|"4. chat requests only (18085)"| CHK
+  CHK -->|"4. clean request + real key"| LLM
   CHK -->|"4. optional cloud model, HTTPS"| OK
+  SUP -->|"5. controlled web (18086)"| WGW
+  WGW -->|"5a. fixed JSON-RPC search"| PAR
+  WGW -->|"5b. SSRF-checked GET /fetch"| OK
   SUP -. "blocked + logged" ..-x NO
-  OK <-->|"5. allowed"| SUP
   style EXT fill:#f2f2f2,stroke:#999999
   style GD fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4
   style CT fill:#ffffff,stroke:#5f9e6e,stroke-dasharray:4 4

@@ -1,15 +1,14 @@
 sequenceDiagram
-  participant A as Agent: Hermes<br/>in an OpenShell VM<br/>[Zone 3]
-  participant B as Scout<br/>in another OpenShell VM<br/>[Zone 3]
+  participant A as Agent: Hermes<br/>[Zone 3]
   participant S as OpenShell supervisor<br/>[Zone 2]
-  participant W as Website<br/>[Zone 4]
-  A->>S: Ask Scout to read a page
-  S->>B: Allowed direction only
-  B->>S: Fetch the page
-  S->>S: Is the site approved?
-  S->>W: Yes, fetch and log
-  W-->>S: Page, possibly hostile
-  S-->>B: Page
-  B-->>S: Extracted content
-  S-->>A: Content, treated as untrusted
-  Note over B: Scout VM is destroyed
+  participant WG as Controlled Web Gateway<br/>127.0.0.1:18086 [Zone 2]
+  participant P as Parallel Keyless Search<br/>mcp.parallel.ai:443 [Zone 4]
+  participant W as Public HTTPS Website<br/>port 443 [Zone 4]
+  A->>S: web_search(q) or web_fetch(url)
+  S->>WG: Port 18086 only (direct internet denied)
+  WG->>WG: Auth pass, rate/quota, SSRF & port 443 check
+  WG->>P: Fixed JSON-RPC web_search (no redirects)
+  P-->>WG: Search snippets
+  WG->>W: SSRF-checked GET /fetch (pinned public IP)
+  W-->>WG: HTML page, possibly hostile
+  WG-->>A: Nonce-framed [UNTRUSTED_WEB_CONTENT id=...] + req_id audit
