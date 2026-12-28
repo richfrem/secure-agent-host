@@ -51,7 +51,6 @@ BLOCKED_PREFIXES = (
     "/api/oauth",
     "/api/cloud",
     "/api/mcp",
-    "/api/cron",
     "/api/transfer",
     "/api/uploads",
     "/api/peer",
