@@ -634,7 +634,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--status", action="store_true", help="display component readiness without starting services")
     parser.add_argument("--chat", action="store_true", help="open interactive Hermes chat inside hermes-dev")
     parser.add_argument("--ask", help="submit one prompt to Hermes inside hermes-dev")
-    parser.add_argument("--toolsets", default="file,terminal,controlled_web", help="Hermes toolsets for --chat and --ask")
+    parser.add_argument("--toolsets", default="file,terminal", help="Hermes toolsets for --chat and --ask (controlled-web plugin loads automatically)")
     parser.add_argument("--logs", action="store_true", help="stream live sanitized logs (Ctrl+C safe)")
     parser.add_argument("--follow-logs", action="store_true", help="stream live logs after readiness check")
     parser.add_argument("--enable-web-gateway", action="store_true", help="start owner-authorized read-only web gateway (ADR 0016 & 0017)")
