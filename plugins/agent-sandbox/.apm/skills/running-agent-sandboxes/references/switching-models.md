@@ -1,0 +1,84 @@
+# Switching the Live Model
+
+For the four-account services. `PROJECT/` is the project's folder. Not every step has been proven: see [Not yet proven](#not-yet-proven).
+
+## Contents
+
+[Before](#before) · [Where the model is named](#where-the-model-is-named) · [Trial](#trial-before-switching) · [Switch](#switch) · [Check](#check) · [If it fails](#if-it-fails) · [Not yet proven](#not-yet-proven)
+
+## Before
+
+- Get the owner's yes for the model **and** the server. A new model is not approval of a new server. Only backends in `PROJECT/architecture/baseline.json` are allowed, and each must ask for a key.
+- A model's publisher saying it "fits" says nothing about fitting beside the running VMs. Check free memory and swap with everything that will be running.
+- Hermes needs a context of at least 64,000 tokens.
+- Download to `~/models/NAME`, and compare the SHA-256 with the publisher's.
+
+## Where the model is named
+
+Change all of these together, on a branch:
+
+| File in the project | What |
+| :--- | :--- |
+| `scripts/install_four_account_daemons.py` | Model file, folder, name, SHA-256, server flags, and the name the request checker allows |
+| `scripts/provision_agenthost_sandbox.py` | Hermes's model name, twice |
+| `scripts/owner_acceptance_test.py` | Model path and name |
+| This skill's `scripts/start_environment.py` | Model path and name |
+
+The practice tests keep their own small model. Don't change them.
+
+## Trial before switching
+
+Run the new model with the same server flags on a spare port on `127.0.0.1`, with a temporary key. Stop it and delete the key afterwards. Check:
+
+1. No key, or a wrong one, is refused.
+2. A tool call works.
+3. A prompt of at least 15,000 tokens **gets an answer** within the output limit. Short prompts hide this.
+4. Speed, and swap before and after.
+
+A model that "thinks" can use the whole output limit and return nothing. Try `--reasoning off`, and repeat the trial with it.
+
+## Switch
+
+1. Run `python3 PROJECT/scripts/install_four_account_daemons.py install --dry-run --site HOST.ts.net --expected-model-sha256 SHA`.
+2. Run the full regression. Report anything failed or not tested before going on.
+3. Say that `--configure-only` also applies every other pending Hermes setting in the branch.
+4. Give the owner these, to run in Terminal:
+
+```bash
+sudo python3 PROJECT/scripts/install_four_account_daemons.py stop
+sudo python3 PROJECT/scripts/install_four_account_daemons.py install --site HOST.ts.net --expected-model-sha256 SHA
+sudo python3 PROJECT/scripts/install_four_account_daemons.py start
+sudo python3 PROJECT/scripts/provision_agenthost_sandbox.py --configure-only
+python3 PROJECT/scripts/install_four_account_daemons.py status
+```
+
+Never leave out `--site`: without it, phone sign-in is reset to `localhost`.
+
+## Check
+
+- `status` says `"passed": true`.
+- The running `llama-server` command names the new file.
+- The owner starts a **new chat**. An existing conversation may keep old connection details.
+- One short question, then one tool task. Only this shows the switch works: passing services do not.
+
+Built-in cloud providers can appear in Hermes's model list. The sandbox can't reach them. Don't select them.
+
+## If it fails
+
+| What you see | Look at |
+| :--- | :--- |
+| `openshelld` and `hermes-ingress` not listening | `openshelld.log`. If `openshell-sandbox` is missing, the file staged under `/tmp` was cleared by a restart. Restore the version and fingerprint in decision 0014, and never a different one |
+| "custom rejected your API key" | The request checker's `model-relay.log`. `wrong_pass` means the caller's pass is wrong. Try a new chat before changing keys |
+| `bad_header` or `wrong_address` in that log | Seen when Hermes probes addresses the checker doesn't serve |
+| A request never appears in that log | It didn't reach the checker |
+
+Logs belong to the service accounts, so the owner reads them with `sudo`. Never print a key or pass: compare fingerprints, or test whether the checker accepts it.
+
+To go back, restore the old model lines and repeat the switch. Keep the old model file until the new one has passed.
+
+## Not yet proven
+
+The owner has had one question answered through Hermes after a switch, with `--reasoning off`. Still unproven:
+
+- A tool task through Hermes, its speed, and a long conversation.
+- A lasting home for `openshell-sandbox`, so a restart doesn't clear it. This needs the owner's decision.

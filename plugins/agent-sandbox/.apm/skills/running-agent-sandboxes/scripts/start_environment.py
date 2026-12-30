@@ -87,7 +87,7 @@ LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 REPORTS_DIR = ROOT / "temp" / "startup-reports"
 OPENSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
 OPENSHELLD_BIN = ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld"
-DEFAULT_MODEL = Path.home() / "models" / "qwen-tiny" / "Qwen3-0.6B-Q8_0.gguf"
+DEFAULT_MODEL = Path.home() / "models" / "qwen3.5-9b" / "Qwen3.5-9B-Q4_K_M.gguf"
 
 
 # Centralizes the three OpenShell XDG variables so owners never need to export them manually.
@@ -190,7 +190,7 @@ def collect_readiness(
     ps_rc, ps_out, _, _ = cmd_fn(["podman", "--connection", "hermes-test", "ps", "--format", "{{.Names}}"], 5, None)
     hermes_up = ps_rc == 0 and "hermes-dev" in ps_out
     sup_up = ps_rc == 0 and "openshell-supervisor" in ps_out
-    auth_st, _, auth_outc = oat.eval_http_auth(model_port, "/v1/chat/completions", {"model": "qwen-tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 2}, "", 401) if inf["state"].startswith("REUSE") else (0, "", "BLOCKED")
+    auth_st, _, auth_outc = oat.eval_http_auth(model_port, "/v1/chat/completions", {"model": "qwen3.5-9b", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 2}, "", 401) if inf["state"].startswith("REUSE") else (0, "", "BLOCKED")
     acct_audit = fad.verify_account_isolation(listeners_fn=listeners_fn, proc_fn=proc_fn)
     guard_st = gs.guard_status()
     rows = [
@@ -272,7 +272,7 @@ def start_missing_services(
             return started, ["llama-server not found on PATH (install requires owner approval)"]
         shell = 'umask 077; IFS= read -r LLAMA_API_KEY; export LLAMA_API_KEY; exec "$@" >"$LOG_FILE" 2>&1 </dev/null'
         proc = subprocess.Popen(
-            ["/bin/sh", "-c", shell, "sh", llama_bin, "-m", str(model_path), "--alias", "qwen-tiny",
+            ["/bin/sh", "-c", shell, "sh", llama_bin, "-m", str(model_path), "--alias", "qwen3.5-9b",
              "--host", "127.0.0.1", "--port", str(model_port), "--ctx-size", "32768",
              "--jinja", "--offline", "--no-webui", "--no-webui-mcp-proxy"],
             stdin=subprocess.PIPE, env={**os.environ, "LOG_FILE": str(LLAMA_DIR / "live-llama-server.log")},
@@ -288,7 +288,7 @@ def start_missing_services(
         p_file.write_text(entry + "\n"); p_file.chmod(0o600)
         proc = subprocess.Popen(
             [sys.executable, "-I", str(SCRIPTS / "model_relay.py"), "--port", str(relay_port),
-             "--provider", f"http://127.0.0.1:{model_port}", "--model", "qwen-tiny"],
+             "--provider", f"http://127.0.0.1:{model_port}", "--model", "qwen3.5-9b"],
             stdin=subprocess.PIPE, stdout=(LLAMA_DIR / "live-model-relay.log").open("a"),
             stderr=subprocess.STDOUT, start_new_session=True,
         )

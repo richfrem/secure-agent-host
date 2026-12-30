@@ -83,7 +83,8 @@ BIN_DIR = APP_SUPPORT / "bin"
 DAEMONS_DIR = Path("/Library/LaunchDaemons")
 LABEL_PREFIX = "com.secureagenthost"
 ACCOUNTS = ("agentmodel", "agentrelay", "agentguard", "agenthost")
-DEFAULT_MODEL_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+DEFAULT_MODEL_SHA256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+MODEL_NAME, MODEL_FOLDER, MODEL_FILE = "qwen3.5-9b", "qwen3.5-9b", "Qwen3.5-9B-Q4_K_M.gguf"
 
 sys.path.insert(0, str(SCRIPTS))
 import guard_nginx_config as gnc  # noqa: E402
@@ -106,9 +107,9 @@ def service_specs(python_bin: str = sys.executable) -> list[dict[str, Any]]:
             "label": f"{LABEL_PREFIX}.model", "account": "agentmodel", "port": 18001, "zone": "Zone 1: Restricted",
             "program": [
                 "/opt/homebrew/bin/llama-server", "--host", "127.0.0.1", "--port", "18001",
-                "--model", "/Users/agentmodel/Library/Application Support/secure-agent-host/Qwen3-0.6B-Q8_0.gguf",
+                "--model", f"/Users/agentmodel/Library/Application Support/secure-agent-host/{MODEL_FILE}",
                 "--api-key-file", "/Users/agentmodel/Library/Application Support/secure-agent-host/backend-api.key",
-                "--offline", "--no-webui", "--no-webui-mcp-proxy", "-c", "65536",
+                "--offline", "--no-webui", "--no-webui-mcp-proxy", "-c", "65536", "--reasoning", "off",
             ],
             "workdir": "/Users/agentmodel/Library/Application Support/secure-agent-host",
             "log": "/Users/agentmodel/Library/Application Support/secure-agent-host/llama-server.log",
@@ -201,7 +202,7 @@ def _check_guard_prereqs(owner_home: Path, guard_verified_fn: Optional[Callable[
     if guard_verified_fn is not None:
         ok = guard_verified_fn()
     else:
-        ok = parts.verified()
+        ok = guard_parts.verified()
     if not ok:
         errs.append("missing_or_invalid_oauth2_proxy_archive")
     return errs
@@ -242,7 +243,7 @@ def validate_prerequisites(
     os_bin = openshelld_bin or (ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld")
     if not os_bin.is_file():
         errors.append(f"missing_openshelld:{os_bin}")
-    mpath = model_path or (owner_home / "models" / "qwen-tiny" / "Qwen3-0.6B-Q8_0.gguf")
+    mpath = model_path or (owner_home / "models" / MODEL_FOLDER / MODEL_FILE)
     if not mpath.is_file():
         errors.append(f"missing_model:{mpath}")
     elif not expected_model_sha or vir.sha256_file(mpath).lower() != expected_model_sha.lower():
@@ -252,12 +253,12 @@ def validate_prerequisites(
 
 
 # Writes via O_CREAT|O_EXCL|O_NOFOLLOW temp file + fchown + fchmod + atomic os.replace.
-def atomic_write_file(dst: Path, content: bytes, uid: int, gid: int, mode: int) -> None:
+def atomic_write_file(dst: Path, content: bytes | Path, uid: int, gid: int, mode: int) -> None:
     """Write a file atomically with O_NOFOLLOW, fchown, fchmod, and os.replace.
 
     Args:
         dst: Destination file path.
-        content: Raw bytes to write.
+        content: Raw bytes to write, or a file to copy in pieces (a model is too big to hold in memory).
         uid: Numeric owner UID.
         gid: Numeric owner GID.
         mode: Explicit POSIX permission bits (0o400, 0o600, 0o644, or 0o750).
@@ -268,7 +269,11 @@ def atomic_write_file(dst: Path, content: bytes, uid: int, gid: int, mode: int) 
     fd = os.open(tmp, flags, 0o600)
     try:
         with os.fdopen(fd, "wb") as handle:
-            handle.write(content)
+            if isinstance(content, Path):
+                with content.open("rb") as source:
+                    shutil.copyfileobj(source, handle, 1024 * 1024)
+            else:
+                handle.write(content)
             handle.flush()
             os.fchown(handle.fileno(), uid, gid)
             # Least-privilege modes only (0400/0600 secrets, 0644 root:wheel plists, 0750 root:staff bin).
@@ -318,11 +323,11 @@ def _write_guard_assets(
     src_secret = owner_home / ".config" / "secure-agent-host" / "guard-client-secret"
     atomic_write_file(g_base / "guard-client-secret", src_secret.read_bytes(), g_uid, staff_gid, 0o600)
     if not (g_base / "oauth2-proxy").is_file():
-        parts.unpack(g_base)
+        guard_parts.unpack(g_base)
     if not (g_base / "cookie.secret").is_file():
         atomic_write_file(g_base / "cookie.secret", base64.urlsafe_b64encode(secrets.token_bytes(32)), g_uid, staff_gid, 0o600)
     if not (g_base / "tls.crt").is_file() or not (g_base / "tls.key").is_file():
-        parts.make_keys(g_base, "localhost")
+        guard_parts.make_keys(g_base, "localhost")
     tok_conf = g_base / "hermes-token.conf"
     atomic_write_file(tok_conf, f'proxy_set_header X-Hermes-Session-Token "{webapp_token.strip()}";\n'.encode("utf-8"), g_uid, staff_gid, 0o600)
     conf_text = gnc.build_guard_nginx_conf(g_base, resolved_site, checker_port=4180, ingress_port=18772, token_conf_path=tok_conf)
@@ -353,7 +358,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path, openshell_cli_bin: Pa
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
         "data = (base / 'relay-pass.key').read_text().strip() + '\\n' + (base / 'backend-api.key').read_text().strip() + '\\n'\n"
-        "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', 'qwen-tiny'], input=data.encode()).returncode)\n"
+        "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', 'qwen3.5-9b'], input=data.encode()).returncode)\n"
     )
     web_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
@@ -473,7 +478,7 @@ def _provision_account_dirs(
 
     Args:
         owner_home: Calling owner's home directory.
-        expected_model_sha: Approved SHA-256 for Qwen3-0.6B-Q8_0.gguf.
+        expected_model_sha: Approved SHA-256 for the model file.
         rotate_keys: When True, regenerate backend, relay, web, and webapp secrets.
         site: Optional MagicDNS hostname for Guard Nginx and oauth2-proxy.
     """
@@ -503,10 +508,10 @@ def _provision_account_dirs(
     atomic_write_file(h_base / "web-pass.key", web_pass.encode(), h_uid, staff_gid, 0o600)
     atomic_write_file(h_base / "webapp-session.key", webapp_token.encode(), h_uid, staff_gid, 0o600)
     atomic_write_file(g_base / "webapp-session.key", webapp_token.encode(), g_uid, staff_gid, 0o600)
-    src_model = owner_home / "models" / "qwen-tiny" / "Qwen3-0.6B-Q8_0.gguf"
-    dst_model = m_base / "Qwen3-0.6B-Q8_0.gguf"
+    src_model = owner_home / "models" / MODEL_FOLDER / MODEL_FILE
+    dst_model = m_base / MODEL_FILE
     if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != expected_model_sha.lower():
-        atomic_write_file(dst_model, src_model.read_bytes(), m_uid, staff_gid, 0o400)
+        atomic_write_file(dst_model, src_model, m_uid, staff_gid, 0o400)
     resolved_site = _write_guard_assets(owner_home, g_base, g_uid, staff_gid, webapp_token, site=site)
     pub_url_file = h_base / "webapp-public-url.txt"
     if resolved_site != "localhost":
@@ -832,7 +837,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="validate prerequisites and print planned plists")
     parser.add_argument("--rotate-keys", action="store_true", help="regenerate scoped backend, relay, web, and webapp secrets during install")
     parser.add_argument("--site", default=None, help="private Tailscale MagicDNS hostname (e.g. <host>.ts.net) for Guard HTTPS & Entra callback")
-    parser.add_argument("--expected-model-sha256", default=DEFAULT_MODEL_SHA256, help="approved SHA-256 of Qwen3-0.6B-Q8_0.gguf")
+    parser.add_argument("--expected-model-sha256", default=DEFAULT_MODEL_SHA256, help="approved SHA-256 of the model file")
     args = parser.parse_args(argv)
     sudo_user = os.environ.get("SUDO_USER")
     owner_home = Path(pwd.getpwnam(sudo_user).pw_dir) if sudo_user else Path.home()

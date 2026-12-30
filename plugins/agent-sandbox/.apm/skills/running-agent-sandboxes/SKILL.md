@@ -1,6 +1,6 @@
 ---
 name: running-agent-sandboxes
-description: "Operates the secure-agent-host project's running host: first set-up, start, status, stop, emergency stop, Guard sign-in settings, updates and moving to a new Mac. Use when the user asks to start or stop the agent, check whether it is running, reach it from a phone, end browser sessions, update a part of the host or set up another Mac. Needs the secure-agent-host project. Not for the practice build (use building-agent-sandboxes), copying code in or out (use transferring-agent-work) or backing up Hermes (use managing-hermes-data)."
+description: "Operates the secure-agent-host project's running host: first set-up, start, status, stop, emergency stop, Guard sign-in settings, updates, switching the local model and moving to a new Mac. Use when the user asks to start or stop the agent, check whether it is running, reach it from a phone, end browser sessions, update a part of the host, change which local model the agent uses or set up another Mac. Needs the secure-agent-host project. Not for the practice build (use building-agent-sandboxes), copying code in or out (use transferring-agent-work) or backing up Hermes (use managing-hermes-data)."
 ---
 
 # Running Agent Sandboxes
@@ -96,4 +96,4 @@ Never start the trial Guard while the services run: both use port 9443. Entra se
 
 ## Verification
 
-After any change, run the status command for the layout in use. The `testing-agent-sandboxes` skill lists what is due, and `docs/testing/independent_testing_guidebook.md` has the owner's tests. Say what ran, what passed, and what was not tested.
+Switching the model, services down after a restart, or a refused key: follow [switching-models.md](references/switching-models.md). After any change, run the status command for the layout in use. The `testing-agent-sandboxes` skill lists what is due, and `docs/testing/independent_testing_guidebook.md` has the owner's tests. Say what ran, what passed, and what was not tested.
