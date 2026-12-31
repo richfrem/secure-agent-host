@@ -19,6 +19,7 @@ Key Input Dependencies:
 Key Functions:
     FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 7 plists.
     FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_and_bad_hash() - Rejects missing assets & hash mismatch.
+    FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_extra_shard() - Rejects missing split-GGUF shards.
     FourAccountDaemonTests.test_control_daemons_propagates_launchctl_failure() - Fails closed on launchctl error.
     FourAccountDaemonTests.test_repeating_start_or_stop_is_not_a_failure() - A second start or stop succeeds.
     FourAccountDaemonTests.test_verify_fails_on_single_account_processes() - Fails when PIDs are not isolated.
@@ -60,6 +61,9 @@ class FourAccountDaemonTests(unittest.TestCase):
             self.assertTrue(pl["RunAtLoad"])
             self.assertEqual(pl["GroupName"], "staff")
             self.assertNotIn("sudo", " ".join(pl["ProgramArguments"]))
+        model_args = by_port[18001]["ProgramArguments"]
+        for flag in ("--alias", fad.MODEL_NAME, "--reasoning", "off", "--flash-attn", "on", "-ctk", "q4_0", "-ctv", "q4_0", "--parallel", "1"):
+            self.assertIn(flag, model_args)
 
     # Verifies missing Guard config, bad model SHA-256, and unverified archive all fail closed.
     def test_prerequisites_fail_closed_on_missing_and_bad_hash(self) -> None:
@@ -76,6 +80,22 @@ class FourAccountDaemonTests(unittest.TestCase):
             self.assertTrue(any("missing_openshelld" in e for e in errs))
             self.assertTrue(any("missing_guard_config:guard.json" in e for e in errs))
             self.assertTrue(any("missing_or_invalid_oauth2_proxy_archive" in e for e in errs))
+
+    # Verifies split-GGUF validation fails closed when any secondary shard is absent.
+    def test_prerequisites_fail_closed_on_missing_extra_shard(self) -> None:
+        """validate_prerequisites checks every configured split-GGUF shard when model_path is omitted."""
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            mdir = home / "models" / fad.MODEL_FOLDER
+            mdir.mkdir(parents=True)
+            shard1 = mdir / fad.MODEL_FILE
+            shard1.write_bytes(b"shard-one")
+            errs = fad.validate_prerequisites(
+                home, expected_model_sha="0" * 64, model_path=None,
+                openshelld_bin=home / "missing_openshelld", guard_verified_fn=lambda: False,
+            )
+            for extra_name, _ in fad.EXTRA_MODEL_SHARDS:
+                self.assertTrue(any(f"missing_model:{mdir / extra_name}" == e for e in errs))
 
     def test_control_daemons_propagates_launchctl_failure(self) -> None:
         """control_daemons returns exit 1 when launchctl returns a non-zero error."""

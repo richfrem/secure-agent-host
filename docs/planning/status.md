@@ -1,6 +1,6 @@
 # Status
 
-**Updated**: 2026-12-28 · **Phase**: four-account LaunchDaemon isolation ([0012](../../architecture/decisions/0012-four-accounts.md)), Parallel keyless web search ([0017](../../architecture/decisions/0017-controlled-web-search-parallel-keyless.md)), and remote Hermes browser access ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)) on Apple Silicon Podman trial ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
+**Updated**: 2026-12-31 · **Phase**: four-account LaunchDaemon isolation ([0012](../../architecture/decisions/0012-four-accounts.md)), Parallel keyless web search ([0017](../../architecture/decisions/0017-controlled-web-search-parallel-keyless.md)), and remote Hermes browser access ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)) on Apple Silicon Podman trial ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
 
 One line for each piece of work. Move a line when its state changes, and add the date when it is done. Steps and gates are in the [plan](plan.md).
 
@@ -10,7 +10,7 @@ Green means a practice test passed, not that it's safe for real use. For the lat
 
 ## In progress
 
-- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. The sandbox skills are split into building, testing and running ([0021](../../architecture/decisions/0021-where-scripts-live.md)); the running skill isn't yet tried on a real task.
+- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. The sandbox skills are split into building, testing and running ([0021](../../architecture/decisions/0021-where-scripts-live.md)); `running-agent-sandboxes` is now exercised on live bring-up and model switches.
 - Persistent assistant, workspace export and backups ([0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
 
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
@@ -61,6 +61,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 
 | Date | What |
 | :--- | :--- |
+| 2026-12-31 | Switched the live development trial model to `qwen4-35b-a3b` (`Qwen4-35B-A3B-UD-Q4_K_M`, 2 SHA-256-verified shards), suppressed `reasoning_effort` in Hermes `model_overrides` to match Qwen 4's Jinja template with `--reasoning off`, added `stage_openshell_sandbox.py` for deterministic post-restart `/tmp` recovery, and verified phone chat + tool/web-search end-to-end over private Tailscale Serve |
 | 2026-12-28 | Verified Remote Hermes Browser Access live on iPhone Safari ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)): private Tailscale Serve (Funnel OFF) → `agentguard` Nginx (`worker_connections 1024`, upstream keepalive/rate-queued asset cache, zero JS rewriting) + `oauth2-proxy` (Entra MFA + `Agent.Owner`) → `agenthost` `openshell forward service` (`127.0.0.1:18772`) → native Hermes `v1.1.1` Webapp (`webapp.public_url` + `SessionTokenProvider`), with live local Qwen3 inference and Parallel `web_search` |
 | 2026-12-27 | Completed ADR 0012 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`), Parallel keyless web search & fetch (`web_gateway.py`, ADR 0016/0017), and 28/28 owner-verified PASS consolidated acceptance (`T00`–`T34`, zero failures) |
 | 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |

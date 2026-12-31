@@ -67,7 +67,7 @@ IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"
 SANDBOX_NAME = "hermes-dev"
 
 HERMES_CONFIG_YAML = """model:
-  default: qwen3.5-9b
+  default: qwen4-35b-a3b
   provider: custom
   base_url: http://host.openshell.internal:18085/v1
   api_key: {relay_pass}
@@ -122,10 +122,11 @@ plugins:
   disabled: []
 model_overrides:
   custom:
-    qwen3.5-9b:
+    qwen4-35b-a3b:
       stream_usage: false
       unsupported_params:
         - stream_options
+        - reasoning_effort
 max_turns: 8
 """
 

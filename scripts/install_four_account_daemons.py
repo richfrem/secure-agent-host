@@ -45,6 +45,7 @@ Key Functions:
     _write_launchers() - Write self-contained root:staff launchers with zero personal-repo imports.
     _load_or_create_key() - Reuse an existing scoped secret unless rotation is requested.
     _provision_agenthost_client() - Provision agenthost's isolated OpenShell CLI mTLS config.
+    _provision_model_files() - Copy and SHA-verify all configured model shards into agentmodel state.
     _provision_account_dirs() - Create 0700 per-account state directories, validated model, and scoped 0600 secrets.
     install_daemons() - Validate prerequisites, install immutable bin/, per-account assets, and LaunchDaemons.
     _run_launchctl_one() - Run launchctl bootstrap or bootout for one daemon and return optional error.
@@ -83,8 +84,13 @@ BIN_DIR = APP_SUPPORT / "bin"
 DAEMONS_DIR = Path("/Library/LaunchDaemons")
 LABEL_PREFIX = "com.secureagenthost"
 ACCOUNTS = ("agentmodel", "agentrelay", "agentguard", "agenthost")
-DEFAULT_MODEL_SHA256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
-MODEL_NAME, MODEL_FOLDER, MODEL_FILE = "qwen3.5-9b", "qwen3.5-9b", "Qwen3.5-9B-Q4_K_M.gguf"
+DEFAULT_MODEL_SHA256 = "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+MODEL_NAME = "qwen4-35b-a3b"
+MODEL_FOLDER = "audit/qwen4-original/UD-Q4_K_M"
+MODEL_FILE = "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+EXTRA_MODEL_SHARDS: tuple[tuple[str, str], ...] = (
+    ("Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"),
+)
 
 sys.path.insert(0, str(SCRIPTS))
 import guard_nginx_config as gnc  # noqa: E402
@@ -108,8 +114,11 @@ def service_specs(python_bin: str = sys.executable) -> list[dict[str, Any]]:
             "program": [
                 "/opt/homebrew/bin/llama-server", "--host", "127.0.0.1", "--port", "18001",
                 "--model", f"/Users/agentmodel/Library/Application Support/secure-agent-host/{MODEL_FILE}",
+                "--alias", MODEL_NAME,
                 "--api-key-file", "/Users/agentmodel/Library/Application Support/secure-agent-host/backend-api.key",
-                "--offline", "--no-webui", "--no-webui-mcp-proxy", "-c", "65536", "--reasoning", "off",
+                "--offline", "--no-webui", "--no-webui-mcp-proxy",
+                "-c", "65536", "--reasoning", "off",
+                "--flash-attn", "on", "-ctk", "q4_0", "-ctv", "q4_0", "--parallel", "1", "--jinja",
             ],
             "workdir": "/Users/agentmodel/Library/Application Support/secure-agent-host",
             "log": "/Users/agentmodel/Library/Application Support/secure-agent-host/llama-server.log",
@@ -243,11 +252,15 @@ def validate_prerequisites(
     os_bin = openshelld_bin or (ROOT / "temp" / "upstream-build" / "desktop" / "target" / "release" / "openshelld")
     if not os_bin.is_file():
         errors.append(f"missing_openshelld:{os_bin}")
-    mpath = model_path or (owner_home / "models" / MODEL_FOLDER / MODEL_FILE)
-    if not mpath.is_file():
-        errors.append(f"missing_model:{mpath}")
-    elif not expected_model_sha or vir.sha256_file(mpath).lower() != expected_model_sha.lower():
-        errors.append(f"model_sha256_mismatch:{mpath}")
+    model_checks = [(model_path, expected_model_sha)] if model_path else [
+        (owner_home / "models" / MODEL_FOLDER / fname, fsha)
+        for fname, fsha in ((MODEL_FILE, expected_model_sha), *EXTRA_MODEL_SHARDS)
+    ]
+    for mpath, msha in model_checks:
+        if not mpath.is_file():
+            errors.append(f"missing_model:{mpath}")
+        elif not msha or vir.sha256_file(mpath).lower() != msha.lower():
+            errors.append(f"model_sha256_mismatch:{mpath}")
     errors.extend(_check_guard_prereqs(owner_home, guard_verified_fn))
     return errors
 
@@ -358,7 +371,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path, openshell_cli_bin: Pa
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
         "data = (base / 'relay-pass.key').read_text().strip() + '\\n' + (base / 'backend-api.key').read_text().strip() + '\\n'\n"
-        "raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', 'qwen3.5-9b'], input=data.encode()).returncode)\n"
+        f"raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', '{MODEL_NAME}'], input=data.encode()).returncode)\n"
     )
     web_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
@@ -470,6 +483,25 @@ def _provision_agenthost_client(h_base: Path, h_uid: int, staff_gid: int) -> Non
             atomic_write_file(mtls_dir / name, src.read_bytes(), h_uid, staff_gid, 0o600)
 
 
+# Copies and SHA-verifies every configured GGUF shard into agentmodel's 0700 state directory.
+def _provision_model_files(
+    owner_home: Path, m_base: Path, m_uid: int, staff_gid: int, expected_model_sha: str,
+) -> None:
+    """Copy and SHA-verify all configured model shards into agentmodel's state directory.
+
+    Args:
+        owner_home: Calling owner's home directory holding source model files.
+        m_base: agentmodel 0700 state directory.
+        m_uid: Numeric UID for agentmodel.
+        staff_gid: Numeric GID for staff.
+        expected_model_sha: Approved SHA-256 for the primary model file.
+    """
+    for fname, fsha in ((MODEL_FILE, expected_model_sha), *EXTRA_MODEL_SHARDS):
+        src_model, dst_model = owner_home / "models" / MODEL_FOLDER / fname, m_base / fname
+        if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != fsha.lower():
+            atomic_write_file(dst_model, src_model, m_uid, staff_gid, 0o400)
+
+
 # Creates each account's 0700 state dir, copies SHA-verified model, and writes scoped 0600 keys.
 def _provision_account_dirs(
     owner_home: Path, expected_model_sha: str, rotate_keys: bool = False, site: Optional[str] = None,
@@ -508,10 +540,7 @@ def _provision_account_dirs(
     atomic_write_file(h_base / "web-pass.key", web_pass.encode(), h_uid, staff_gid, 0o600)
     atomic_write_file(h_base / "webapp-session.key", webapp_token.encode(), h_uid, staff_gid, 0o600)
     atomic_write_file(g_base / "webapp-session.key", webapp_token.encode(), g_uid, staff_gid, 0o600)
-    src_model = owner_home / "models" / MODEL_FOLDER / MODEL_FILE
-    dst_model = m_base / MODEL_FILE
-    if not dst_model.is_file() or vir.sha256_file(dst_model).lower() != expected_model_sha.lower():
-        atomic_write_file(dst_model, src_model, m_uid, staff_gid, 0o400)
+    _provision_model_files(owner_home, m_base, m_uid, staff_gid, expected_model_sha)
     resolved_site = _write_guard_assets(owner_home, g_base, g_uid, staff_gid, webapp_token, site=site)
     pub_url_file = h_base / "webapp-public-url.txt"
     if resolved_site != "localhost":

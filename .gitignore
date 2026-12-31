@@ -44,3 +44,6 @@ __pycache__/
 # Files that macOS and draw.io leave behind
 .DS_Store
 .$*.bkp
+
+# The owner's private comparison of one computer and two
+architecture/variants/two-computers/pros_and_cons.md

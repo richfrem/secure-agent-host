@@ -114,5 +114,5 @@ Not tested yet, so do it once when nothing is running:
 
 1. `hermes_backup.py create --label before-restart --rehearse`
 2. Restart, and sign in
-3. `start_environment.py --remote-status`. If the sandbox isn't running, `openshell sandbox start hermes-dev`, then `provision_agenthost_sandbox.py --configure-only`
+3. `start_environment.py --remote-status`. Because `/tmp` is cleared on restart, if `openshelld` and `hermes-ingress` aren't listening, re-stage the pinned `openshell-sandbox` binary and restart them with `sudo python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py --restart-daemons`. If the sandbox isn't running, `openshell sandbox start hermes-dev`, then `provision_agenthost_sandbox.py --configure-only`
 4. Open an old conversation from the phone
