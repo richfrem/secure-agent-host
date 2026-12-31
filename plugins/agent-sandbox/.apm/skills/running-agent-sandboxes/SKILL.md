@@ -9,7 +9,7 @@ Runs the host that this project builds. Starting, status and the trial Guard are
 
 **Needs the `secure-agent-host` project.** Run `scripts/` commands from this skill's folder, and `PROJECT/` commands with the project's folder in its place. If the project isn't there, say so and stop.
 
-**Status: draft.** Written from the project's guides and scripts. It hasn't been tried on a real task. The host is a development trial: don't use real keys or private work with it.
+**Status: in use on the development trial host.** Don't use real keys or private work with it until MicroVM isolation is in place.
 
 ## Contents
 
@@ -49,6 +49,7 @@ There are two layouts. Find out which is in use with the commands above, and don
 | Status | `scripts/start_environment.py --remote-status` | `scripts/start_environment.py --status` |
 | Start | `sudo python3 PROJECT/scripts/install_four_account_daemons.py start` | `scripts/start_environment.py --expected-sha256 SHA` |
 | Stop | `sudo python3 PROJECT/scripts/install_four_account_daemons.py stop` | `scripts/start_environment.py --stop` |
+| Re-stage `openshell-sandbox` after reboot | `sudo python3 scripts/stage_openshell_sandbox.py --restart-daemons` (`--check` is read-only) | — |
 
 Put `python3` in front of a script. `SHA` is the model server's fingerprint that the owner approved: ask for it, and never take it from the running program.
 

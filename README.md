@@ -15,7 +15,7 @@ Any AI agent can be tricked by what it reads. So this project doesn't try to fin
 
 **The envelope** is everything wrapped around the agent to contain it: its own VM, one guarded way out, keys kept outside, and my review of its work. The envelope is what this project builds. The agent inside can be swapped.
 
-**Status**: working on a development Mac, with a small local model. Not ready for real keys or sensitive work, because the sandbox there isn't the MicroVM the design calls for. [What is open](docs/planning/status.md) · [what was rehearsed](docs/testing/rehearsal_guide.md).
+**Status**: working on a development Mac, with a local model. Not ready for real keys or sensitive work, because the sandbox there isn't the MicroVM the design calls for. [What is open](docs/planning/status.md) · [what was rehearsed](docs/testing/rehearsal_guide.md).
 
 ![The whole design](architecture/diagrams/overview.png)
 

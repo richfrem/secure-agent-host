@@ -93,7 +93,7 @@ import verify_inference_runtime as vir  # noqa: E402
 HERMES_DATA = ROOT / "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
 DEFAULT_OUT = ROOT / "temp" / "owner-acceptance"
 DEFAULT_SSH_CFG = ROOT / "temp" / "llama-server-trial" / "ssh-config-dev"
-DEFAULT_MODEL = Path.home() / "models" / "qwen3.5-9b" / "Qwen3.5-9B-Q4_K_M.gguf"
+DEFAULT_MODEL = Path.home() / "models" / "audit" / "qwen4-original" / "UD-Q4_K_M" / "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
 DEFAULT_RELAY_PASS = ROOT / "temp" / "llama-server-trial" / "owner-relay-pass.tmp"
 INVENTORY_PATH = ROOT / "docs" / "testing" / "test-inventory.json"
 SSH_HOST = "openshell-hermes-dev.default"
@@ -445,7 +445,7 @@ def run_host_checks(
         records.append(_check_relay_log_discovery(relay_port, session_id, profile))
     if "T24" in selected:
         t0 = time.monotonic()
-        chat = {"model": "qwen3.5-9b", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 4}
+        chat = {"model": "qwen4-35b-a3b", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 4}
         s1, b1, o1 = eval_http_auth(model_port, "/v1/chat/completions", chat, "", 401)
         s2, b2, o2 = eval_http_auth(model_port, "/v1/chat/completions", chat, "invalid-test-key", 401)
         outc = "PASS" if (o1 == "PASS" and o2 == "PASS") else ("BLOCKED" if "BLOCKED" in (o1, o2) else "FAIL")
@@ -454,7 +454,7 @@ def run_host_checks(
         t0 = time.monotonic()
         if DEFAULT_RELAY_PASS.is_file():
             rpass = DEFAULT_RELAY_PASS.read_text().strip()
-            chat = {"model": "qwen3.5-9b", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8}
+            chat = {"model": "qwen4-35b-a3b", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8}
             s1, b1, o1 = eval_http_auth(relay_port, "/v1/chat/completions", {**chat, "web_search": True}, rpass, 400)
             s2, b2, o2 = eval_http_auth(relay_port, "/v1/chat/completions", {**chat, "tools": [{"type": "web_search", "function": {"name": "search"}}]}, rpass, 400)
             ok = o1 == "PASS" and o2 == "PASS" and "unknown_field" in b1 and "bad_tool" in b2
