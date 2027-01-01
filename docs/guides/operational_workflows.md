@@ -6,7 +6,7 @@ Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (sch
 
 ## Do a task
 
-The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) skill. Run them from that folder.
+The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) skill. Run these from the project's folder.
 
 1. **Copy in**: `python3 plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
 2. **Start**: `scripts/start.sh NAME`, which runs the start check first, then `openshell sandbox connect NAME`

@@ -29,7 +29,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 
 ## Waiting for the owner
 
-- [ ] After the one-plugin change ([0029](../../architecture/decisions/0029-one-plugin.md)) is merged: restart the Digital Brain viewer, and reinstall the import job and the export and backup timers, all from the new path
+- [ ] Finish the one-plugin change ([0029](../../architecture/decisions/0029-one-plugin.md)): restart the Digital Brain viewer from the new path, because it stopped showing pages when the files moved. Once merged, reinstall the import job and the export and backup timers
 
 - [ ] Review and accept proposed decision [0028](../../architecture/decisions/0028-local-model-request-limits.md) (higher local-model chat limits in `request_checker.py` / `model_relay.py`, unit-tested, and installed on the live daemons on 2027-01-01)
 - [ ] [Digital brain](digital_brain.md#implementation-status): shared `scripts/` SQLite + FastEmbed engine, 4-mode search, protected receipts, `WatchPaths` auto-ingester (paused during edits), and local `brain_web.py` are built, for owner test. Waiting on owner to review and accept proposed decisions [0023](../../architecture/decisions/0023-digital-brain-storage.md), [0024](../../architecture/decisions/0024-owner-remote-digital-brain-viewer.md) (phone access not wired), and [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md), and to coordinate VM trial / rehearsal model setup.

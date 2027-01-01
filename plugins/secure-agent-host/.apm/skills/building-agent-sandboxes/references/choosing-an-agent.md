@@ -52,7 +52,8 @@ The [installing steps](installing-the-agent.md) aren't built yet. This is the or
 5. Allow only what the new agent needs. Leave its web page, chat and add-ons off.
 6. Run every envelope test again. A pass with the old agent doesn't count.
 7. Try one harmless job with made-up files.
-8. Ask the owner before deleting the old VM.
+8. Replace the parts made for the old agent. For Hermes, those are the `exporting-and-backing-up-hermes` and `authoring-hermes-skills` skills, the Hermes import in `managing-digital-brain`, the two add-ons in the project's `agent/` folder, and the Hermes steps in `scripts/provision_agenthost_sandbox.py`. The other skills stay.
+9. Ask the owner before deleting the old VM.
 
 If a test fails, stop the new agent. Go back to the old one only if its known flaws are fixed.
 
