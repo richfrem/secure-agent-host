@@ -3,7 +3,7 @@
 
 Purpose:
     One copy of the rules, shared by every part that lets the agent's work out: the workspace export, the backup
-    and the code review (copy_out.py in the transferring-agent-work skill). It only answers questions about text.
+    and the code review (copy_out.py in the delegating-code-to-agents skill). It only answers questions about text.
     It belongs to the application, so the timers never depend on a skill being installed.
 
 Usage Examples:

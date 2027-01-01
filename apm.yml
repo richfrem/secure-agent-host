@@ -1,0 +1,14 @@
+name: secure-agent-host-project
+version: 0.1.0
+description: "Installs this project's own skills for the assistants that work on it. Run: apm install"
+author: richfrem
+license: Apache-2.0
+targets:
+- claude
+- copilot
+- codex
+- antigravity
+dependencies:
+  apm:
+  - ./plugins/secure-agent-host
+  mcp: []

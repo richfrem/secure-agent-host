@@ -65,7 +65,22 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | Remote access | Reach it from my phone, with everyone else blocked |
 | Add-ons | Only what is needed: web reading, memory, a cloud model or other agents |
 
-**Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
+**Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
+
+## The skills
+
+One plugin, [`secure-agent-host`](plugins/secure-agent-host/README.md), holds the skills for setting up and running this host. They run on the owner's computer, never inside the agent's VM. Several are still drafts: the plugin's README gives each one's status.
+
+| I want to | Skill |
+| :--- | :--- |
+| Check and harden the Mac | [`hardening-mac-hosts`](plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/SKILL.md) |
+| Set up, choose or upgrade the agent and its sandbox | [`building-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/SKILL.md) |
+| Test it, or do the practice run | [`testing-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/SKILL.md) |
+| Start, stop or reach it from my phone | [`running-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/SKILL.md) |
+| Have the agent work on my code, and review the changes | [`delegating-code-to-agents`](plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) |
+| Export notes from Hermes, back it up, restore or move it | [`exporting-and-backing-up-hermes`](plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md) |
+| Search and review my ideas and research | [`managing-digital-brain`](plugins/secure-agent-host/.apm/skills/managing-digital-brain/SKILL.md) |
+| Write the skills that run inside Hermes | [`authoring-hermes-skills`](plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/SKILL.md) |
 
 ## Where things are
 
@@ -78,7 +93,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [status.md](docs/planning/status.md) | What is in progress, waiting, to do and done |
 | [owner_verified_acceptance_2026-12-27.md](docs/results/owner_verified_acceptance_2026-12-27.md) | Historical owner-verified security acceptance report for the `mac-apple-silicon-dev` Podman trial |
 | [independent_testing_guidebook.md](docs/testing/independent_testing_guidebook.md) | Reusable, owner-operated independent testing guidebook, daily two-terminal startup workflow, and blank acceptance checklist |
-| `plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
+| `plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/start_environment.py`, `scripts/owner_acceptance_test.py` | Idempotent daily startup/operations entry point and automated owner acceptance test runner |
 | [plan.md](docs/planning/plan.md) | Build steps and tests |
 | [rehearsal_guide.md](docs/testing/rehearsal_guide.md) | Every rehearsal step: what, why, who makes it, how to run it and how to undo it |
 | [local_model.md](docs/guides/local_model.md) | What a local model server must do before the agent may use it |
@@ -87,7 +102,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [remote_access.md](docs/guides/remote_access.md) | Connecting from outside, and home router settings |
 | [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) | What the agent may do |
 | [operational_workflows.md](docs/guides/operational_workflows.md) | Daily use and emergency stop |
-| [plugins/](plugins/README.md) | Skills for setting up and running this host. Start with `building-agent-sandboxes` to set up, `testing-agent-sandboxes` to test and `running-agent-sandboxes` to start and stop. The practice run and the Mac audit are in use. The rest are drafts or stubs |
+| [plugins/](plugins/secure-agent-host/README.md) | The `secure-agent-host` plugin: [the skills](#the-skills) above, with their scripts and tests |
 | `scripts/`, `tests/` | The stop script, the request checker with its relay, the script that starts the model, the commit checks, and their tests |
 
 Details of the owner's own computers, home and network are kept outside this repo.

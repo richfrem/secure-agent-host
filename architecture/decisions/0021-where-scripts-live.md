@@ -1,6 +1,6 @@
 # 0021: Where scripts live
 
-**Status:** Accepted by the owner  
+**Status:** Accepted by the owner. The plugin and some skills were renamed by [0029](0029-one-plugin.md)  
 **Date:** 2026-12-28
 
 Supersedes one row of [0020](0020-where-hermes-files-live.md): "Where are the other programs?". The rest of 0020 stands.

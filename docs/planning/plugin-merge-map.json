@@ -1,0 +1,4514 @@
+{
+ "about": "How three plugins became one. Approved by the owner on 2027-01-01. See decision 0029. Paths, line numbers and references describe the repository before the move.",
+ "made_from_commit": "276c9c1f0f10a63764ed1b9664b6600b7120fc91",
+ "date": "2027-01-01",
+ "how_to_read": {
+  "action": "move: same file name and skill. rename: the skill or file name changes. merge: several files become one; merge_base marks the one moved with git mv.",
+  "referenced_by": "Every Markdown link or written-out plugins/ path that resolves to the file. Bare file names and Python imports inside one skill aren't listed, because they don't change.",
+  "not_searched": "docs/results/rehearsal/test-log.jsonl is history and is never edited."
+ },
+ "plugin": {
+  "old": [
+   "agent-sandbox",
+   "hermes-assistant",
+   "host-security"
+  ],
+  "new": "secure-agent-host"
+ },
+ "skills": [
+  {
+   "old": "authoring-hermes-skills",
+   "new": "authoring-hermes-skills"
+  },
+  {
+   "old": "building-agent-sandboxes",
+   "new": "building-agent-sandboxes"
+  },
+  {
+   "old": "hardening-mac-hosts",
+   "new": "hardening-mac-hosts"
+  },
+  {
+   "old": "managing-hermes-data",
+   "new": "exporting-and-backing-up-hermes"
+  },
+  {
+   "old": "managing-hermes-knowledge",
+   "new": "managing-digital-brain"
+  },
+  {
+   "old": "running-agent-sandboxes",
+   "new": "running-agent-sandboxes"
+  },
+  {
+   "old": "securing-remote-access",
+   "new": "running-agent-sandboxes"
+  },
+  {
+   "old": "testing-agent-sandboxes",
+   "new": "testing-agent-sandboxes"
+  },
+  {
+   "old": "transferring-agent-work",
+   "new": "delegating-code-to-agents"
+  }
+ ],
+ "files": [
+  {
+   "old_path": "plugins/README.md",
+   "new_path": "plugins/secure-agent-host/README.md",
+   "old_plugin": null,
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin needs one README; the 'not skills' list moves into it",
+   "referenced_by": [
+    {
+     "file": "AGENTS.md",
+     "line": 10,
+     "kind": "link",
+     "text": "plugins/README.md"
+    },
+    {
+     "file": "README.md",
+     "line": 90,
+     "kind": "link",
+     "text": "plugins/README.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/SKILL.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 7,
+     "kind": "link",
+     "text": ".apm/skills/building-agent-sandboxes/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/assets/agents.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/assets/agents.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "tests/test_agent_image.py",
+     "line": 29,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/assets/agents.json"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/evals/evals.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/evals/task-success.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "architecture/decisions/0007-local-model-and-hermes.md",
+     "line": 18,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md"
+    },
+    {
+     "file": "architecture/design.md",
+     "line": 52,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md"
+    },
+    {
+     "file": "architecture/technology_matrix.md",
+     "line": 25,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 20,
+     "kind": "link",
+     "text": "references/choosing-an-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 35,
+     "kind": "link",
+     "text": "references/choosing-an-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 46,
+     "kind": "link",
+     "text": "references/choosing-an-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md",
+     "line": 60,
+     "kind": "link",
+     "text": "choosing-an-agent.md#5-switch"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 63,
+     "kind": "link",
+     "text": "choosing-an-agent.md#the-model"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 64,
+     "kind": "link",
+     "text": "choosing-an-agent.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "architecture/technology_architecture.md",
+     "line": 51,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 141,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 35,
+     "kind": "link",
+     "text": "references/installing-the-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 47,
+     "kind": "link",
+     "text": "references/installing-the-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md",
+     "line": 46,
+     "kind": "link",
+     "text": "installing-the-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md",
+     "line": 45,
+     "kind": "link",
+     "text": "installing-the-agent.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 188,
+     "kind": "link",
+     "text": "installing-the-agent.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/looking-after.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "AGENTS.md",
+     "line": 14,
+     "kind": "link",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md#updating-the-agent"
+    },
+    {
+     "file": "architecture/technology_matrix.md",
+     "line": 31,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md#updating-the-agent"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 37,
+     "kind": "link",
+     "text": "references/looking-after.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 48,
+     "kind": "link",
+     "text": "references/looking-after.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md",
+     "line": 41,
+     "kind": "link",
+     "text": "looking-after.md#updating-the-agent"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md",
+     "line": 60,
+     "kind": "link",
+     "text": "looking-after.md#updating-the-agent"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 204,
+     "kind": "link",
+     "text": "looking-after.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "README.md",
+     "line": 68,
+     "kind": "link",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 9,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md"
+    },
+    {
+     "file": "docs/planning/status.md",
+     "line": 74,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 34,
+     "kind": "link",
+     "text": "references/setting-up-end-to-end.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/SKILL.md",
+     "line": 45,
+     "kind": "link",
+     "text": "references/setting-up-end-to-end.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 14,
+     "kind": "link",
+     "text": ".apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/compare_agents.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/compare_agents.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "architecture/technology_architecture.md",
+     "line": 62,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/guides/operational_workflows.md",
+     "line": 31,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/guides/operational_workflows.md",
+     "line": 32,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 73,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 73,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 88,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 88,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+     "line": 11,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+     "line": 13,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+     "line": 14,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+     "line": 2,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+     "line": 13,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_compare_agents.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/tests/test_compare_agents.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "building-agent-sandboxes",
+   "new_skill": "building-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+     "line": 9,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/SKILL.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 9,
+     "kind": "link",
+     "text": ".apm/skills/running-agent-sandboxes/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/evals/evals.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "merge",
+   "merge_base": true,
+   "reason": "Receives the test questions of securing-remote-access",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/evals/task-success.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "merge",
+   "merge_base": true,
+   "reason": "Receives the test questions of securing-remote-access",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/references/applying-changes.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/references/applying-changes.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 266,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/references/applying-changes.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/SKILL.md",
+     "line": 96,
+     "kind": "link",
+     "text": "references/applying-changes.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/references/switching-models.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/references/switching-models.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/SKILL.md",
+     "line": 100,
+     "kind": "link",
+     "text": "references/switching-models.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 4,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 5,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 6,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 15,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 16,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+     "line": 17,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/project.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/project.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 119,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+     "line": 11,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "README.md",
+     "line": 81,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/guides/remote_access.md",
+     "line": 117,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/guides/remote_access.md",
+     "line": 171,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 17,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 38,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 39,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 40,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 43,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 44,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 75,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 77,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 79,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 201,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 233,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 282,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+     "line": 19,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+     "line": 20,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+     "line": 21,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+     "line": 22,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+     "line": 447,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+     "line": 2,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+     "line": 14,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+     "line": 48,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/guides/local_model.md",
+     "line": 40,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "docs/guides/local_model.md",
+     "line": 44,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "docs/guides/local_model.md",
+     "line": 59,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+     "line": 17,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+     "line": 18,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+     "line": 19,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 235,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+     "line": 11,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "running-agent-sandboxes",
+   "new_skill": "running-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/guides/local_model.md",
+     "line": 3,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+     "line": 9,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/SKILL.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 8,
+     "kind": "link",
+     "text": ".apm/skills/testing-agent-sandboxes/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/hermes-vm-policy.yaml",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/hermes-vm-policy.yaml",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/phases.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/phases.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/regression-report.html",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/regression-report.html",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/services.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/services.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/stages.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/stages.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "tests/test_terminology.py",
+     "line": 16,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/stages.json"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/tailscale-policy.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/assets/tailscale-policy.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/evals/evals.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/evals/task-success.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 135,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 143,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/entra-guard-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 64,
+     "kind": "link",
+     "text": "references/entra-guard-setup.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-setup.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/entra-setup.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 134,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 142,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/entra-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 64,
+     "kind": "link",
+     "text": "references/entra-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md",
+     "line": 3,
+     "kind": "link",
+     "text": "entra-setup.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/lessons.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/lessons.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 153,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/lessons.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 210,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/lessons.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 46,
+     "kind": "link",
+     "text": "references/lessons.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 67,
+     "kind": "link",
+     "text": "references/lessons.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/options.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "architecture/technology_architecture.md",
+     "line": 55,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md"
+    },
+    {
+     "file": "architecture/technology_matrix.md",
+     "line": 7,
+     "kind": "link",
+     "text": "../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md"
+    },
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 93,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 66,
+     "kind": "link",
+     "text": "references/options.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/rehearsal-tests.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/rehearsal-tests.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 63,
+     "kind": "link",
+     "text": "references/rehearsal-tests.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 88,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide"
+    },
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 137,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md"
+    },
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 149,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 144,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/tailscale-setup.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 65,
+     "kind": "link",
+     "text": "references/tailscale-setup.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/testing.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/testing.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md",
+     "line": 13,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/testing.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md",
+     "line": 37,
+     "kind": "link",
+     "text": "../../testing-agent-sandboxes/references/testing.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/SKILL.md",
+     "line": 62,
+     "kind": "link",
+     "text": "references/testing.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/application.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/application.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_bigger_model.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_bigger_model.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_everything_together.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_everything_together.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_guard.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_guard.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_guard_entra.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_guard_entra.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_alone.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_alone.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_in_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_in_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_key_store.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_key_store.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_mfa.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_mfa.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_model_from_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_model_from_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_network_rules.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_network_rules.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_relay_from_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_relay_from_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_signin.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_signin.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_small_agent.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_small_agent.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_stop_agent.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_stop_agent.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_tailscale.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_tailscale.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_tiny_model.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_tiny_model.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_work_with_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/check_work_with_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "AGENTS.md",
+     "line": 22,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py"
+    },
+    {
+     "file": "AGENTS.md",
+     "line": 30,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py"
+    },
+    {
+     "file": "docs/planning/status.md",
+     "line": 9,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py"
+    },
+    {
+     "file": "docs/testing/rehearsal_guide.md",
+     "line": 72,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/evidence.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/evidence.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/explain.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/explain.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/make_hermes_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/make_hermes_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/phases.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/phases.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/progress.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/progress.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/regression.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "AGENTS.md",
+     "line": 34,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py"
+    },
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 52,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py"
+    },
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 53,
+     "kind": "path",
+     "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression_report.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/regression_report.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/report.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/report.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/results_log.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/results_log.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/save_hermes_image.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/save_hermes_image.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/scores.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/scores.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/trial_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/trial_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_guard_entra.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_guard_entra.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_alone.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_alone.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_in_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_in_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_key_store.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_key_store.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_mfa.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_mfa.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_model_from_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_model_from_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_network_rules.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_network_rules.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_signin.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_signin.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_small_agent.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_small_agent.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_work_with_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_check_work_with_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_choose_tests.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_choose_tests.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_evidence.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_evidence.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_explain.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_explain.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_make_hermes_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_make_hermes_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_phases.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_phases.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_progress.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_progress.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_regression.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_regression.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_report.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_report.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_save_hermes_image.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_save_hermes_image.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_scores.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_scores.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_tailscale_and_guard.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_tailscale_and_guard.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_trial_vm.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_trial_vm.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_zone_design.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/tests/test_zone_design.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "testing-agent-sandboxes",
+   "new_skill": "testing-agent-sandboxes",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": [
+    {
+     "file": "docs/guides/operational_workflows.md",
+     "line": 9,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/SKILL.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 10,
+     "kind": "link",
+     "text": ".apm/skills/transferring-agent-work/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/evals/evals.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/evals/task-success.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": [
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 133,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 143,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_out.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_out.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": [
+    {
+     "file": "docs/planning/plan.md",
+     "line": 144,
+     "kind": "link",
+     "text": "../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_out.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/tests/test_work_in_and_out.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/tests/test_work_in_and_out.py",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "transferring-agent-work",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/.claude-plugin/plugin.json",
+   "new_path": "plugins/secure-agent-host/.claude-plugin/plugin.json",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": true,
+   "reason": "One plugin has one README, apm.yml and plugin.json; this copy is moved and the others are folded in",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/agent-sandbox/README.md",
+   "new_path": "plugins/secure-agent-host/README.md",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": true,
+   "reason": "One plugin has one README, apm.yml and plugin.json; this copy is moved and the others are folded in",
+   "referenced_by": [
+    {
+     "file": "plugins/README.md",
+     "line": 8,
+     "kind": "link",
+     "text": "agent-sandbox/README.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/agent-sandbox/apm.yml",
+   "new_path": "plugins/secure-agent-host/apm.yml",
+   "old_plugin": "agent-sandbox",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": true,
+   "reason": "One plugin has one README, apm.yml and plugin.json; this copy is moved and the others are folded in",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/SKILL.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/README.md",
+     "line": 9,
+     "kind": "link",
+     "text": ".apm/skills/authoring-hermes-skills/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-digest-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-digest-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 46,
+     "kind": "link",
+     "text": "assets/templates/draft-hermes-digest-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-research-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-research-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 46,
+     "kind": "link",
+     "text": "assets/templates/draft-hermes-research-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-workspace-search-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/draft-hermes-workspace-search-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 46,
+     "kind": "link",
+     "text": "assets/templates/draft-hermes-workspace-search-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/hermes-digest-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/hermes-digest-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 45,
+     "kind": "link",
+     "text": "assets/templates/hermes-digest-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/hermes-research-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/hermes-research-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 45,
+     "kind": "link",
+     "text": "assets/templates/hermes-research-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/hermes-workspace-search-skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/assets/templates/hermes-workspace-search-skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 45,
+     "kind": "link",
+     "text": "assets/templates/hermes-workspace-search-skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/evals/evals.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/evals/task-success.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/search_workspace_skill.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/references/search_workspace_skill.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 56,
+     "kind": "link",
+     "text": "references/search_workspace_skill.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 39,
+     "kind": "link",
+     "text": "references/workspace_contract.md"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+     "line": 55,
+     "kind": "link",
+     "text": "references/workspace_contract.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/scripts/manage_hermes_skills.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/scripts/manage_hermes_skills.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests/test_manage_hermes_skills.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/tests/test_manage_hermes_skills.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "authoring-hermes-skills",
+   "new_skill": "authoring-hermes-skills",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "docs/guides/operational_workflows.md",
+     "line": 61,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md"
+    },
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 120,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md"
+    },
+    {
+     "file": "plugins/hermes-assistant/README.md",
+     "line": 7,
+     "kind": "link",
+     "text": ".apm/skills/managing-hermes-data/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/assets/projects-index.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/assets/projects-index.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 69,
+     "kind": "link",
+     "text": "assets/projects-index.json"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/evals/evals.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/evals/task-success.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/daily-use.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/daily-use.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 37,
+     "kind": "link",
+     "text": "references/daily-use.md#first-set-up"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 38,
+     "kind": "link",
+     "text": "references/daily-use.md#what-the-results-mean"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 66,
+     "kind": "link",
+     "text": "references/daily-use.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/diagrams/data-flow.mermaid",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/diagrams/data-flow.mermaid",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/diagrams/data-flow.png",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/diagrams/data-flow.png",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 50,
+     "kind": "link",
+     "text": "references/diagrams/data-flow.png"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/moving-the-data.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/moving-the-data.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 41,
+     "kind": "link",
+     "text": "references/moving-the-data.md"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 68,
+     "kind": "link",
+     "text": "references/moving-the-data.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/restoring-backups.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/restoring-backups.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 39,
+     "kind": "link",
+     "text": "references/restoring-backups.md"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 40,
+     "kind": "link",
+     "text": "references/restoring-backups.md#restore"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+     "line": 67,
+     "kind": "link",
+     "text": "references/restoring-backups.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/hermes_backup.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "architecture/technology_matrix.md",
+     "line": 35,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 89,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 96,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 97,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 270,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/hermes_workspace_sync.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "architecture/technology_matrix.md",
+     "line": 34,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 95,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 98,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    },
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 131,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 279,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 298,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/workspace_schedule.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": [
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 35,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py"
+    },
+    {
+     "file": "docs/guides/persistence_and_migration.md",
+     "line": 99,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 280,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py"
+    },
+    {
+     "file": "docs/testing/independent_testing_guidebook.md",
+     "line": 281,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/tests/test_hermes_backup.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/tests/test_hermes_backup.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/tests/test_hermes_workspace_sync.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/tests/test_hermes_workspace_sync.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-data",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/SKILL.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 7,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md"
+    },
+    {
+     "file": "plugins/hermes-assistant/README.md",
+     "line": 8,
+     "kind": "link",
+     "text": ".apm/skills/managing-hermes-knowledge/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/assets/page_template.html",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/assets/page_template.html",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/evals/evals.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/daily_workflow.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/references/daily_workflow.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+     "line": 54,
+     "kind": "link",
+     "text": "references/daily_workflow.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/references/viewer_and_remote_access.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+     "line": 55,
+     "kind": "link",
+     "text": "references/viewer_and_remote_access.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.in",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/requirements.in",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "architecture/decisions/0026-local-fastembed-embedding-model.md",
+     "line": 14,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.in"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+     "line": 2,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.in"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.in"
+    },
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+     "line": 42,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.in"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/requirements.txt",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+     "line": 2,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt"
+    },
+    {
+     "file": "tests/test_provision_sandbox.py",
+     "line": 35,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/brain.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/brain.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "tests/test_knowledge_engine.py",
+     "line": 16,
+     "kind": "path",
+     "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/brain.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/brain_web.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/brain_web.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/intake.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/intake.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/knowledge.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/knowledge.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/knowledge_schedule.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/knowledge_schedule.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/recovery.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/recovery.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/render.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/render.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/fixtures/baseline.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/fixtures/baseline.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+     "line": 56,
+     "kind": "link",
+     "text": "tests/fixtures/baseline.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/fixtures/ideas.jsonl",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/fixtures/ideas.jsonl",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/fixtures/recall_benchmark.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/fixtures/recall_benchmark.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/fixtures/receipt.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/fixtures/receipt.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_brain.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain_web.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_brain_web.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_knowledge.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_knowledge.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_knowledge_schedule.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_knowledge_schedule.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_recall.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_recall.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_recall_benchmark.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_recall_benchmark.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": [
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 40,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_recall_benchmark.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_render.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_render.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_vectors.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_vectors.py",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "managing-hermes-knowledge",
+   "new_skill": "managing-digital-brain",
+   "action": "rename",
+   "reason": "The skill manages the owner's Digital Brain on the Mac, not Hermes; the docs already use that name",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/.claude-plugin/plugin.json",
+   "new_path": "plugins/secure-agent-host/.claude-plugin/plugin.json",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/hermes-assistant/README.md",
+   "new_path": "plugins/secure-agent-host/README.md",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": [
+    {
+     "file": "docs/planning/digital_brain.md",
+     "line": 82,
+     "kind": "link",
+     "text": "../../plugins/hermes-assistant/README.md"
+    },
+    {
+     "file": "plugins/README.md",
+     "line": 9,
+     "kind": "link",
+     "text": "hermes-assistant/README.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/hermes-assistant/apm.yml",
+   "new_path": "plugins/secure-agent-host/apm.yml",
+   "old_plugin": "hermes-assistant",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/SKILL.md",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "plugins/host-security/README.md",
+     "line": 7,
+     "kind": "link",
+     "text": ".apm/skills/hardening-mac-hosts/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/evals/evals.json",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/evals/task-success.json",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "architecture/decisions/0012-four-accounts.md",
+     "line": 38,
+     "kind": "link",
+     "text": "../../plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py"
+    },
+    {
+     "file": "architecture/decisions/0012-four-accounts.md",
+     "line": 125,
+     "kind": "link",
+     "text": "../../plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 65,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py"
+    },
+    {
+     "file": "docs/planning/plan.md",
+     "line": 69,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": [
+    {
+     "file": "docs/guides/discovery_and_hardening.md",
+     "line": 21,
+     "kind": "link",
+     "text": "../../plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh"
+    },
+    {
+     "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+     "line": 95,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh"
+    },
+    {
+     "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+     "line": 11,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh"
+    },
+    {
+     "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+     "line": 12,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh"
+    },
+    {
+     "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+     "line": 13,
+     "kind": "path",
+     "text": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/tests/test_agent_accounts.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/tests/test_agent_accounts.py",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/hardening-mac-hosts/tests/test_check_mac.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/tests/test_check_mac.py",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "hardening-mac-hosts",
+   "new_skill": "hardening-mac-hosts",
+   "action": "move",
+   "reason": "Same skill and file name, in the single plugin",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/securing-remote-access/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/references/remote-access-plan.md",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "securing-remote-access",
+   "new_skill": "running-agent-sandboxes",
+   "action": "rename",
+   "reason": "A draft skill with no commands; its plan and lost-device steps become a reference of the skill that runs the Guard",
+   "referenced_by": [
+    {
+     "file": "plugins/host-security/README.md",
+     "line": 8,
+     "kind": "link",
+     "text": ".apm/skills/securing-remote-access/SKILL.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/securing-remote-access/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/evals/evals.json",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "securing-remote-access",
+   "new_skill": "running-agent-sandboxes",
+   "action": "merge",
+   "merge_base": false,
+   "reason": "Its test questions join those of running-agent-sandboxes",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.apm/skills/securing-remote-access/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/evals/task-success.json",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": "securing-remote-access",
+   "new_skill": "running-agent-sandboxes",
+   "action": "merge",
+   "merge_base": false,
+   "reason": "Its test questions join those of running-agent-sandboxes",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/.claude-plugin/plugin.json",
+   "new_path": "plugins/secure-agent-host/.claude-plugin/plugin.json",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": []
+  },
+  {
+   "old_path": "plugins/host-security/README.md",
+   "new_path": "plugins/secure-agent-host/README.md",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": [
+    {
+     "file": "plugins/README.md",
+     "line": 7,
+     "kind": "link",
+     "text": "host-security/README.md"
+    },
+    {
+     "file": "plugins/agent-sandbox/README.md",
+     "line": 16,
+     "kind": "link",
+     "text": "../host-security/README.md"
+    }
+   ]
+  },
+  {
+   "old_path": "plugins/host-security/apm.yml",
+   "new_path": "plugins/secure-agent-host/apm.yml",
+   "old_plugin": "host-security",
+   "new_plugin": "secure-agent-host",
+   "old_skill": null,
+   "new_skill": null,
+   "action": "merge",
+   "merge_base": false,
+   "reason": "One plugin has one README, apm.yml and plugin.json; folded into the agent-sandbox copy",
+   "referenced_by": []
+  }
+ ],
+ "folder_references": {
+  "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes": [
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+    "line": 34,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes"
+   }
+  ],
+  "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests": [
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+    "line": 9,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests"
+   }
+  ],
+  "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes": [
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 25,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_bigger_model.py",
+    "line": 13,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_everything_together.py",
+    "line": 14,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_alone.py",
+    "line": 14,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_in_vm.py",
+    "line": 16,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_key_store.py",
+    "line": 14,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_model_from_vm.py",
+    "line": 13,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_network_rules.py",
+    "line": 16,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_relay_from_vm.py",
+    "line": 13,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_signin.py",
+    "line": 21,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_small_agent.py",
+    "line": 13,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_work_with_vm.py",
+    "line": 13,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_guard_entra.py",
+    "line": 9,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_in_vm.py",
+    "line": 9,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_key_store.py",
+    "line": 8,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_model_from_vm.py",
+    "line": 8,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_network_rules.py",
+    "line": 8,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_signin.py",
+    "line": 8,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_evidence.py",
+    "line": 10,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_tailscale_and_guard.py",
+    "line": 9,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_trial_vm.py",
+    "line": 9,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   },
+   {
+    "file": "tests/test_terminology.py",
+    "line": 59,
+    "kind": "path",
+    "text": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes"
+   }
+  ],
+  "plugins/hermes-assistant": [
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+    "line": 50,
+    "kind": "path",
+    "text": "plugins/hermes-assistant"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests": [
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests/test_manage_hermes_skills.py",
+    "line": 10,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/managing-hermes-data": [
+   {
+    "file": "scripts/provision_agenthost_sandbox.py",
+    "line": 69,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data"
+   },
+   {
+    "file": "tests/test_application_boundary.py",
+    "line": 35,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts": [
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
+    "line": 71,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+   },
+   {
+    "file": "scripts/owner_acceptance_test.py",
+    "line": 93,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge": [
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+    "line": 27,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge"
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 10,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge"
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 24,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts": [
+   {
+    "file": "tests/test_knowledge_engine.py",
+    "line": 64,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts"
+   }
+  ],
+  "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests": [
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 34,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests"
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 39,
+    "kind": "link",
+    "text": "../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/"
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 51,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests"
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain_web.py",
+    "line": 8,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests"
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_render.py",
+    "line": 6,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests"
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_vectors.py",
+    "line": 10,
+    "kind": "path",
+    "text": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests"
+   }
+  ]
+ },
+ "unresolved_path_mentions": [],
+ "name_mentions": {
+  "agent-sandbox": [
+   {
+    "file": "AGENTS.md",
+    "line": 14
+   },
+   {
+    "file": "AGENTS.md",
+    "line": 22
+   },
+   {
+    "file": "AGENTS.md",
+    "line": 30
+   },
+   {
+    "file": "AGENTS.md",
+    "line": 34
+   },
+   {
+    "file": "README.md",
+    "line": 68
+   },
+   {
+    "file": "README.md",
+    "line": 81
+   },
+   {
+    "file": "architecture/decisions/0007-local-model-and-hermes.md",
+    "line": 18
+   },
+   {
+    "file": "architecture/decisions/0021-where-scripts-live.md",
+    "line": 60
+   },
+   {
+    "file": "architecture/design.md",
+    "line": 52
+   },
+   {
+    "file": "architecture/technology_architecture.md",
+    "line": 51
+   },
+   {
+    "file": "architecture/technology_architecture.md",
+    "line": 55
+   },
+   {
+    "file": "architecture/technology_architecture.md",
+    "line": 62
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 7
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 25
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 31
+   },
+   {
+    "file": "docs/guides/local_model.md",
+    "line": 3
+   },
+   {
+    "file": "docs/guides/local_model.md",
+    "line": 40
+   },
+   {
+    "file": "docs/guides/local_model.md",
+    "line": 44
+   },
+   {
+    "file": "docs/guides/local_model.md",
+    "line": 59
+   },
+   {
+    "file": "docs/guides/operational_workflows.md",
+    "line": 9
+   },
+   {
+    "file": "docs/guides/operational_workflows.md",
+    "line": 31
+   },
+   {
+    "file": "docs/guides/operational_workflows.md",
+    "line": 32
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 119
+   },
+   {
+    "file": "docs/guides/remote_access.md",
+    "line": 117
+   },
+   {
+    "file": "docs/guides/remote_access.md",
+    "line": 171
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 52
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 53
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 133
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 9
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 73
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 88
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 141
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 143
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 144
+   },
+   {
+    "file": "docs/planning/reorganisation.md",
+    "line": 16
+   },
+   {
+    "file": "docs/planning/status.md",
+    "line": 9
+   },
+   {
+    "file": "docs/planning/status.md",
+    "line": 74
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 17
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 38
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 39
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 40
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 43
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 44
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 75
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 77
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 79
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 201
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 233
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 235
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 266
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 282
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 25
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 72
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 88
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 93
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 134
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 135
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 137
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 149
+   },
+   {
+    "file": "docs/testing/rehearsal_guide.md",
+    "line": 153
+   },
+   {
+    "file": "plugins/README.md",
+    "line": 8
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+    "line": 34
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+    "line": 11
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+    "line": 12
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py",
+    "line": 14
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+    "line": 2
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/tests/test_openshelld_profile.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 4
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 5
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 6
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 15
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 16
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/guard_service.py",
+    "line": 17
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+    "line": 11
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/stage_openshell_sandbox.py",
+    "line": 12
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+    "line": 19
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+    "line": 20
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+    "line": 21
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+    "line": 22
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py",
+    "line": 447
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+    "line": 17
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+    "line": 18
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_model.py",
+    "line": 19
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_stage_openshell_sandbox.py",
+    "line": 12
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+    "line": 2
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+    "line": 11
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+    "line": 14
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_environment.py",
+    "line": 48
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/tests/test_start_model.py",
+    "line": 12
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_bigger_model.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_everything_together.py",
+    "line": 14
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_alone.py",
+    "line": 14
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_hermes_in_vm.py",
+    "line": 16
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_key_store.py",
+    "line": 14
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_model_from_vm.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_network_rules.py",
+    "line": 16
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_relay_from_vm.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_signin.py",
+    "line": 21
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_small_agent.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/check_work_with_vm.py",
+    "line": 13
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_guard_entra.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_hermes_in_vm.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_key_store.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_model_from_vm.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_network_rules.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_check_signin.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_evidence.py",
+    "line": 10
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_tailscale_and_guard.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_trial_vm.py",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/.claude-plugin/plugin.json",
+    "line": 2
+   },
+   {
+    "file": "plugins/agent-sandbox/.claude-plugin/plugin.json",
+    "line": 9
+   },
+   {
+    "file": "plugins/agent-sandbox/README.md",
+    "line": 1
+   },
+   {
+    "file": "plugins/agent-sandbox/apm.yml",
+    "line": 1
+   },
+   {
+    "file": "tests/test_agent_image.py",
+    "line": 29
+   },
+   {
+    "file": "tests/test_terminology.py",
+    "line": 16
+   },
+   {
+    "file": "tests/test_terminology.py",
+    "line": 59
+   }
+  ],
+  "hermes-assistant": [
+   {
+    "file": "architecture/decisions/0026-local-fastembed-embedding-model.md",
+    "line": 14
+   },
+   {
+    "file": "architecture/digital_brain.md",
+    "line": 19
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 34
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 35
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 74
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 78
+   },
+   {
+    "file": "docs/guides/operational_workflows.md",
+    "line": 61
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 35
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 89
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 95
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 96
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 97
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 98
+   },
+   {
+    "file": "docs/guides/persistence_and_migration.md",
+    "line": 99
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 7
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 34
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 39
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 40
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 51
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 82
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 120
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 131
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 270
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 279
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 280
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 281
+   },
+   {
+    "file": "docs/testing/independent_testing_guidebook.md",
+    "line": 298
+   },
+   {
+    "file": "plugins/README.md",
+    "line": 9
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+    "line": 50
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests/test_manage_hermes_skills.py",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
+    "line": 71
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+    "line": 27
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 24
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 2
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 12
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 42
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain_web.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_render.py",
+    "line": 6
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_vectors.py",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/.claude-plugin/plugin.json",
+    "line": 2
+   },
+   {
+    "file": "plugins/hermes-assistant/.claude-plugin/plugin.json",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/README.md",
+    "line": 1
+   },
+   {
+    "file": "plugins/hermes-assistant/apm.yml",
+    "line": 1
+   },
+   {
+    "file": "scripts/owner_acceptance_test.py",
+    "line": 93
+   },
+   {
+    "file": "scripts/provision_agenthost_sandbox.py",
+    "line": 69
+   },
+   {
+    "file": "tests/test_application_boundary.py",
+    "line": 35
+   },
+   {
+    "file": "tests/test_knowledge_engine.py",
+    "line": 16
+   },
+   {
+    "file": "tests/test_knowledge_engine.py",
+    "line": 64
+   },
+   {
+    "file": "tests/test_provision_sandbox.py",
+    "line": 35
+   }
+  ],
+  "host-security": [
+   {
+    "file": "architecture/decisions/0012-four-accounts.md",
+    "line": 38
+   },
+   {
+    "file": "architecture/decisions/0012-four-accounts.md",
+    "line": 125
+   },
+   {
+    "file": "docs/guides/discovery_and_hardening.md",
+    "line": 21
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 65
+   },
+   {
+    "file": "docs/planning/plan.md",
+    "line": 69
+   },
+   {
+    "file": "plugins/README.md",
+    "line": 7
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md",
+    "line": 95
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_phases.py",
+    "line": 142
+   },
+   {
+    "file": "plugins/agent-sandbox/README.md",
+    "line": 16
+   },
+   {
+    "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+    "line": 11
+   },
+   {
+    "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+    "line": 12
+   },
+   {
+    "file": "plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh",
+    "line": 13
+   },
+   {
+    "file": "plugins/host-security/.claude-plugin/plugin.json",
+    "line": 2
+   },
+   {
+    "file": "plugins/host-security/.claude-plugin/plugin.json",
+    "line": 9
+   },
+   {
+    "file": "plugins/host-security/README.md",
+    "line": 1
+   },
+   {
+    "file": "plugins/host-security/apm.yml",
+    "line": 1
+   }
+  ],
+  "managing-hermes-knowledge": [
+   {
+    "file": "architecture/decisions/0026-local-fastembed-embedding-model.md",
+    "line": 14
+   },
+   {
+    "file": "architecture/decisions/0027-save-and-embed-in-one-step.md",
+    "line": 18
+   },
+   {
+    "file": "architecture/digital_brain.md",
+    "line": 19
+   },
+   {
+    "file": "architecture/digital_brain.md",
+    "line": 39
+   },
+   {
+    "file": "architecture/technology_matrix.md",
+    "line": 74
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 7
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 34
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 39
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 40
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 51
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 82
+   },
+   {
+    "file": "docs/planning/digital_brain.md",
+    "line": 121
+   },
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py",
+    "line": 323
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+    "line": 3
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+    "line": 8
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+    "line": 17
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/SKILL.md",
+    "line": 41
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+    "line": 14
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+    "line": 45
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/references/workspace_contract.md",
+    "line": 50
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/scripts/manage_hermes_skills.py",
+    "line": 63
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/tests/test_manage_hermes_skills.py",
+    "line": 177
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
+    "line": 3
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+    "line": 2
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md",
+    "line": 27
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/references/viewer_and_remote_access.md",
+    "line": 24
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 2
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 12
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt",
+    "line": 42
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain_web.py",
+    "line": 8
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_render.py",
+    "line": 6
+   },
+   {
+    "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_vectors.py",
+    "line": 10
+   },
+   {
+    "file": "plugins/hermes-assistant/README.md",
+    "line": 8
+   },
+   {
+    "file": "tests/test_knowledge_engine.py",
+    "line": 16
+   },
+   {
+    "file": "tests/test_knowledge_engine.py",
+    "line": 64
+   },
+   {
+    "file": "tests/test_provision_sandbox.py",
+    "line": 35
+   }
+  ],
+  "securing-remote-access": [
+   {
+    "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/phases.json",
+    "line": 66
+   },
+   {
+    "file": "plugins/host-security/.apm/skills/securing-remote-access/SKILL.md",
+    "line": 2
+   },
+   {
+    "file": "plugins/host-security/README.md",
+    "line": 8
+   }
+  ]
+ },
+ "code_that_depends_on_paths_or_names": [
+  {
+   "file": "tests/test_application_boundary.py",
+   "line": 66,
+   "effect": "Lists the old plugin names it refuses. It still refuses any .apm/skills path, but its check by plugin name would no longer match. Add the new name."
+  },
+  {
+   "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/tests/test_phases.py",
+   "line": 142,
+   "effect": "Skips itself when host-security is missing, so the check would stop running unnoticed. Test for the new plugin instead."
+  },
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/scripts/manage_hermes_skills.py",
+   "line": 63,
+   "effect": "Blocks owner skills from being pushed into the sandbox by name. Keep the old name and add the new one."
+  },
+  {
+   "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py",
+   "line": 323,
+   "effect": "Chooses the brain-venv Python by skill name. With the old name its embedding tests would be skipped."
+  },
+  {
+   "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/assets/phases.json",
+   "line": 66,
+   "effect": "Names the skill for the remote phase. Change to running-agent-sandboxes, and its 'how' text."
+  },
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
+   "line": 71,
+   "effect": "The installer reads the timer programs from this path on origin/main."
+  },
+  {
+   "file": "scripts/provision_agenthost_sandbox.py",
+   "line": 69,
+   "effect": "Backs Hermes up before recreating the sandbox."
+  },
+  {
+   "file": "scripts/owner_acceptance_test.py",
+   "line": 93,
+   "effect": "Loads the timer checks."
+  },
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/brain.py",
+   "line": 47,
+   "effect": "Counts folders up to the project. Still right, because the depth stays the same."
+  },
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_recall_benchmark.py",
+   "line": 57,
+   "effect": "Still right: same depth."
+  },
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_brain.py",
+   "line": 39,
+   "effect": "Still right: same depth."
+  },
+  {
+   "file": "plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/phases.py",
+   "line": 96,
+   "effect": "Finds skills in any plugin. Still right."
+  }
+ ],
+ "live_on_the_mac": [
+  {
+   "what": "LaunchAgent local.secure-agent-host.digital-brain-ingest (paused)",
+   "effect": "Runs knowledge_schedule.py from the old path. Reinstall before resuming it."
+  },
+  {
+   "what": "Digital Brain viewer on 127.0.0.1:18775",
+   "effect": "Started from the old path. Restart it from the new one."
+  },
+  {
+   "what": "Export and backup timers",
+   "effect": "Run an installed copy, so they keep working. Run workspace_schedule.py install after the merge to main."
+  }
+ ],
+ "broken_links_before_the_move": [
+  {
+   "file": "plugins/hermes-assistant/.apm/skills/authoring-hermes-skills/assets/templates/hermes-research-skill.md",
+   "line": 49,
+   "link": "url"
+  }
+ ],
+ "untracked_files": []
+}

@@ -2,6 +2,8 @@
 
 **Approved for local pilot.** Pairs with [0025](0025-sqlite-vector-backend.md) (SQLite vector backend).
 
+Names in the text are from before [0029](0029-one-plugin.md): `managing-hermes-knowledge` is now `managing-digital-brain`, in the `secure-agent-host` plugin.
+
 ## Problem
 
 Lexical search (`recall.py`) requires two-thirds of query terms to match verbatim or stemmed words, causing natural-language paraphrases to miss relevant ideas and reports. Cloud embedding APIs are unacceptable because Digital Brain contents are private to the owner in Zone 1.

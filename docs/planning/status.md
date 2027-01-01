@@ -6,11 +6,11 @@ One line for each piece of work. Move a line when its state changes, and add the
 
 ![Rehearsal progress](../results/rehearsal/progress.png)
 
-Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list`.
+Green means a practice test passed, not that it's safe for real use. For the latest result of every test: `python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list`.
 
 ## In progress
 
-- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. The sandbox skills are split into building, testing and running ([0021](../../architecture/decisions/0021-where-scripts-live.md)); `running-agent-sandboxes` is now exercised on live bring-up and model switches.
+- [Reorganising](reorganisation.md) the documents, scripts and skills. One `docs/` folder and the Hermes skill are done. The sandbox skills are split into building, testing and running ([0021](../../architecture/decisions/0021-where-scripts-live.md)); `running-agent-sandboxes` is now exercised on live bring-up and model switches. The three plugins are now one, `secure-agent-host` ([0029](../../architecture/decisions/0029-one-plugin.md)).
 - Persistent assistant, workspace export and backups ([0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md), proposed). Built, and tried by an assistant in a rehearsal sandbox. The timers run on the development Mac. The live sandbox still has the older settings until the owner runs the steps below.
 
 - Keeping Linux KVM MicroVM isolation (`ai-openshell/packages`, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) and Apple M3+ Splash (`incoai/splash`, [0015](../../architecture/decisions/0015-authenticated-inference-profiles.md)) as explicitly documented production hardware targets.
@@ -30,7 +30,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 ## Waiting for the owner
 
 - [ ] Review and accept proposed decision [0028](../../architecture/decisions/0028-local-model-request-limits.md) (higher local-model chat limits in `request_checker.py` / `model_relay.py`, unit-tested, and installed on the live daemons on 2027-01-01)
-- [ ] [Digital brain](digital_brain.md#implementation-status): shared `scripts/` SQLite + FastEmbed engine, 4-mode search, protected receipts, `WatchPaths` auto-ingester (paused during edits), and local `brain_web.py` are built, for owner test. Waiting on owner to review and accept proposed decisions [0023](../../architecture/decisions/0023-digital-brain-storage.md), [0024](../../architecture/decisions/0024-owner-remote-digital-brain-viewer.md) (phone access not wired), and [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md), and to coordinate VM trial / rehearsal model setup.
+- [ ] [Digital brain](digital_brain.md#implementation-status): shared `scripts/` SQLite + FastEmbed engine, 4-mode search, protected receipts, `WatchPaths` auto-ingester (running since 2027-01-01), and local `brain_web.py` are built, for owner test. Waiting on owner to review and accept proposed decisions [0023](../../architecture/decisions/0023-digital-brain-storage.md), [0024](../../architecture/decisions/0024-owner-remote-digital-brain-viewer.md) (phone access not wired), and [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md), and to coordinate VM trial / rehearsal model setup.
 
 - [ ] Accept or change decision [0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md)
 - [ ] Put the new settings into the live services, then do the [acceptance session](../testing/independent_testing_guidebook.md#5-persistent-assistant-one-acceptance-session)
@@ -56,7 +56,6 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 
 ## Blocked
 
-- **Automatic 15-minute Digital Brain ingestion via installed export timer:** Confirmed on 2027-01-01 that the installed export runtime (`~/Library/Application Support/secure-agent-host/runtime/installed.json`, commit `d06a49c8`, Dec 28) has no `write_receipt` or `latest-receipt.json` logic, so the 15-minute export timer never updates `latest-receipt.json` and never triggers `local.secure-agent-host.digital-brain-ingest`. Unblocked only after merging receipt support to `origin/main` and running `workspace_schedule.py install` with owner approval.
 
 - **The real envelope (MicroVM isolation), on a Mac.** OpenShell `v0.1.13`+ split compute drivers out of core releases into `ai-openshell/desktop` and `ai-openshell/packages`. On Apple Silicon, upstream CI builds `openshelld` with Docker and Podman drivers only—not the `libkrun` MicroVM driver. Controlled integration trials proceed on Apple Silicon with `openshelld` + Podman ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM isolation waits for either a Linux KVM host (`ai-openshell/packages`) or an upstream macOS MicroVM release. **Real credentials and sensitive workloads remain blocked** until the mandatory acceptance gates in [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) pass.
 - **Real `hermes-agent:v1.1.1` image under `openshelld` strict admission:** Hardened non-root, volume-free image (`localhost/hermes-agent:v1.1.1-hardened`) built and admitted (`PHASE: Ready`) and running on the development Mac with authenticated local inference. Only the MicroVM boundary is still missing.
@@ -71,7 +70,7 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 | 2026-12-27 | Completed ADR 0012 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `agenthost`), Parallel keyless web search & fetch (`web_gateway.py`, ADR 0016/0017), and 28/28 owner-verified PASS consolidated acceptance (`T00`–`T34`, zero failures) |
 | 2026-12-27 | Completed live `openshelld` + `hermes-test` Podman sandbox trial using the approved narrow read-only `sandbox_runtime_path` staging mount, verified container isolation, egress denial, OCSF audit logs, lifecycle stop/restart/delete, and request-checker `web_search` refusal; documented upstream `hermes-agent` UID 0 and anonymous volume findings ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)) |
 | 2026-12-27 | Aligned architecture docs, diagrams, `docs/planning/plan.md`, `docs/guides/operational_workflows.md`, and `status.md` with upstream `openshelld` (schema v2) and decision [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md); built unmodified `openshelld` for Apple Silicon Podman integration trials; added `scripts/openshelld_profile.py`, `tests/test_openshelld_profile.py`, and `tests/test_advisory_regressions.py` |
-| 2026-12-26 | The [end-to-end guide](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
+| 2026-12-26 | The [end-to-end guide](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) for a new computer. Its later stages say what isn't built |
 | 2026-12-26 | Decided: four separate accounts on the real host ([0012](../../architecture/decisions/0012-four-accounts.md)) |
 | 2026-12-26 | The Guard no longer refuses me after I type my password at Microsoft. All my tests repeated |
 | 2026-12-26 | Work in and out: only the chosen folder is sent, and a file with hidden characters that could disguise code is blocked until I approve it |

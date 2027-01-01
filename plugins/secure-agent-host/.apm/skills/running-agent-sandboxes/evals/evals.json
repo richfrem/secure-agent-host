@@ -1,0 +1,18 @@
+[
+  {"query": "start the agent on my mac", "should_trigger": true},
+  {"query": "is the agent running? I can't reach it from my phone", "should_trigger": true},
+  {"query": "shut everything down, the agent is doing something odd", "should_trigger": true},
+  {"query": "sign out every browser that is logged in to the agent", "should_trigger": true},
+  {"query": "run the practice VM rehearsal tests", "should_trigger": false},
+  {"query": "give the agent a copy of my project", "should_trigger": false},
+  {"query": "restore yesterday's Hermes backup", "should_trigger": false},
+  {"query": "turn on the firewall on my mac", "should_trigger": false},
+  {"query": "let me use my agent from my phone when I'm away from home", "should_trigger": true},
+  {"query": "add MFA before anyone can reach my local model", "should_trigger": true},
+  {"query": "write tailscale rules so only my phone can reach the mac", "should_trigger": true},
+  {"query": "I lost my phone, remove its access to my mac", "should_trigger": true},
+  {"query": "turn off remote admin on my home router", "should_trigger": false},
+  {"query": "check whether SSH is on for this mac", "should_trigger": false},
+  {"query": "add a site the agent is allowed to visit", "should_trigger": false},
+  {"query": "design a site-to-site VPN for the office", "should_trigger": false}
+]

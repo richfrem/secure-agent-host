@@ -47,3 +47,9 @@ __pycache__/
 
 # The owner's private comparison of one computer and two
 architecture/variants/two-computers/pros_and_cons.md
+
+# Skills that APM installs into this project, copied from plugins/. Edit the source, never these
+.agents/
+apm_modules/
+# It holds a hash of every copied file, so each skill edit would change it
+apm.lock.yaml

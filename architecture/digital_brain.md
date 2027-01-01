@@ -16,13 +16,13 @@ The agent keeps its conversation history, jobs and native memory. The owner keep
 | Owner library | Ideas, runs, evidence passages, reviewed relationships, decisions, corrections and access rules | The owner confirms or supersedes a decision. A bot supplies drafts only. |
 | Views | Linked pages, summaries, search indexes and offline graph | Rebuild from permitted revisions. Preserve authored layouts, model definitions and human corrections separately. |
 
-The managing-hermes-knowledge skill in hermes-assistant guides manual work. The owner runs local terminal commands. Only Research is eligible for later tool trials. Arrows show response data and local copies. Only the host starts the request, as shown in the sequence below. Follow [0021](decisions/0021-where-scripts-live.md) for installed programs. Manual import reads an owner-selected local file. Only a protected host receipt can establish transfer coverage.
+The managing-digital-brain skill in the secure-agent-host plugin guides manual work. The owner runs local terminal commands. Only Research is eligible for later tool trials. Arrows show response data and local copies. Only the host starts the request, as shown in the sequence below. Follow [0021](decisions/0021-where-scripts-live.md) for installed programs. Manual import reads an owner-selected local file. Only a protected host receipt can establish transfer coverage.
 
 ## Physical design
 
 ![Option 1 with local database and separate passage trial](diagrams/digital_brain_physical.png)
 
-[Mermaid source](diagrams/digital_brain_physical.mermaid) · [Selection interview and alternatives](../docs/planning/digital_brain.md#selection-interview)
+[Mermaid source](diagrams/digital_brain_physical.mermaid) · [Storage choices and alternatives](../docs/planning/digital_brain.md#storage-and-embedding-choices)
 
 One local program uses two fixed files under the owner account. Choose one before opening a database. Reject invalid selections. Never attach both files, fall back to the other partition or accept a destination from a bot.
 
@@ -36,7 +36,7 @@ Each partition owns its links, aliases, exclusions, backup set and restore targe
 Separate files prevent accidental mixing in the workflow. A process with owner filesystem access could still read both. Keep agent processes outside that account’s private storage. The importer receives only the Research destination. Use no database server.
 
 - **Durable store.** Python sqlite3 writes `brain.sqlite`. Idea imports retain original words and source IDs. Same-origin repeats with identical content digest are recognized as unchanged; a changed record with the same source ID goes to conflict review. A changed report creates a separate record. Import outcomes commit with the records. Owner decisions link to their predecessors.
-- **Protected host receipts and automatic ingestion.** `managing-hermes-data` writes an atomic, owner-only (`0o600`) receipt (`latest-receipt.json`) outside the editable workspace on every export. `managing-hermes-knowledge` watches `latest-receipt.json` via a macOS `launchd` `WatchPaths` agent (`knowledge_schedule.py`), verifies per-file SHA-256 digests against the receipt, imports new Research ideas and `# Research: ` reports idempotently into `research/brain.sqlite`, and refreshes `view.html` without cross-skill code imports ([0021](decisions/0021-where-scripts-live.md)).
+- **Protected host receipts and automatic ingestion.** `exporting-and-backing-up-hermes` writes an atomic, owner-only (`0o600`) receipt (`latest-receipt.json`) outside the editable workspace on every export. `managing-digital-brain` watches `latest-receipt.json` via a macOS `launchd` `WatchPaths` agent (`knowledge_schedule.py`), verifies per-file SHA-256 digests against the receipt, imports new Research ideas and `# Research: ` reports idempotently into `research/brain.sqlite`, and refreshes `view.html` without cross-skill code imports ([0021](decisions/0021-where-scripts-live.md)).
 - **Local lookup and owner-only viewer.** Select one partition before searching. Match IDs, project names, aliases and literal text first. Rank additional matches by word forms, word order and equivalent durations. Generate a template-driven offline HTML snapshot (`view.html`) with CSP-hash-locked local filtering or a versioned JSON export on demand. For owner-only remote Research search from a phone, `brain_web.py` serves `research/brain.sqlite` read-only (`mode=ro`) on `127.0.0.1` only, intended to sit behind the existing Guard (`agentguard` Nginx + Entra MFA + private Tailscale Serve, [0024](decisions/0024-owner-remote-digital-brain-viewer.md)) and never reachable from Zone 3. Use the SQLite backup API to make a consistent copy. Restore verifies integrity, schema and partition identity before creating a new database.
 
 ### Per-partition semantic vector index and deferred ontology experiment

@@ -22,7 +22,7 @@ In the picture, follow **In 1 to In 5** for my way in, and **Out 1 to Out 3** fo
 Run everything from the skill folder:
 
 ```sh
-cd ~/Projects/hobby-projects/secure-agent-host/plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes
+cd ~/Projects/hobby-projects/secure-agent-host/plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes
 ```
 
 This run is phase 2 of eight. See the whole process:
@@ -69,7 +69,7 @@ python3 scripts/regression.py --folder ../../../../../docs/results/rehearsal
 For my own steps, use the tick boxes. The tests worth running are already ticked, with the reason. It then explains and runs them one at a time. From the project's folder:
 
 ```sh
-python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py
+python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py
 ```
 
 Every run adds a line with its date and result to `test-log.jsonl`. The log keeps the last pass even after a later failure. It holds no test output, because that can show names and addresses.
@@ -85,12 +85,12 @@ Read this before creating an account or installing anything. The scripts show th
 | **OpenShell** | Runs the agent in a locked VM and controls its way out | An open-source project (Apache 2.0), begun in February 2026 | Very new. The only version with a Mac VM driver has two critical flaws, so it is for this rehearsal only |
 | **Qwen** | The tiny practice model | Alibaba, a large Chinese technology company. The model is open and runs offline here | Its answers can't be trusted. It is only a stand-in |
 | **Microsoft Entra** | Says who I am and which role I have | Microsoft | My administrator account controls it, so protect that account most |
-| **Tailscale** | Lets only my own devices reach the Mac | Tailscale Inc., Toronto | I trust the company to say which devices are mine. Serious flaws were published in October 2026. Read [Before you decide](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide) |
+| **Tailscale** | Lets only my own devices reach the Mac | Tailscale Inc., Toronto | I trust the company to say which devices are mine. Serious flaws were published in October 2026. Read [Before you decide](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide) |
 | **Nginx + oauth2-proxy** | The Guard: the front door that checks who I am | Nginx belongs to F5, a large company. oauth2-proxy is a community project, public since 2017 | Two programs to keep updated. oauth2-proxy had 4 critical sign-in bypasses in 2026, mostly in optional settings that stay off here. |
 
 ### Options to choose from
 
-Every piece has alternatives. [All the options](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md) lists each one with its cost, pros, cons and security reports. I choose one before anything is installed.
+Every piece has alternatives. [All the options](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/options.md) lists each one with its cost, pros, cons and security reports. I choose one before anything is installed.
 
 For the Guard I compared Nginx + oauth2-proxy with Pomerium, and **chose Nginx + oauth2-proxy** on 2026-12-24. The reasons are in [decision 0003](../../architecture/decisions/0003-guard.md).
 
@@ -131,10 +131,10 @@ For the Guard I compared Nginx + oauth2-proxy with Pomerium, and **chose Nginx +
 | :--- | :--- | :--- |
 | Make the test account | `python3 scripts/trial_vm.py create-account` | My Mac password, and a new one for `agenttest` |
 | Start the trial the first time | `python3 scripts/trial_vm.py trial` | The `agenttest` password. About 10 minutes |
-| Set up sign-in | `python3 scripts/check_signin.py setup` | Entra, in the browser. About 30 minutes. [Steps](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-setup.md) |
-| Set up the Guard's sign-in | `python3 scripts/check_guard_entra.py setup` | Entra, in the browser, and a new client secret. About 15 minutes. [Steps](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md) |
+| Set up sign-in | `python3 scripts/check_signin.py setup` | Entra, in the browser. About 30 minutes. [Steps](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/entra-setup.md) |
+| Set up the Guard's sign-in | `python3 scripts/check_guard_entra.py setup` | Entra, in the browser, and a new client secret. About 15 minutes. [Steps](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/entra-guard-setup.md) |
 | Test the Guard's sign-in | `progress.py test guardin`, then `progress.py test guardout`, as shown above | Signing in as `agent-owner`, then as my administrator account |
-| Set up the tunnel | `python3 scripts/check_tailscale.py setup` | Tailscale, in the browser and on my phone. About 20 minutes. [Steps](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md) |
+| Set up the tunnel | `python3 scripts/check_tailscale.py setup` | Tailscale, in the browser and on my phone. About 20 minutes. [Steps](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md) |
 | Test the emergency stop | `progress.py test stop`, as shown above | My Mac password |
 | Bring the VM back after a stop or restart | `python3 scripts/trial_vm.py start` | The `agenttest` password |
 
@@ -146,8 +146,8 @@ For the Guard I compared Nginx + oauth2-proxy with Pomerium, and **chose Nginx +
 | The `agenttest` account | System Settings > Users & Groups, after the line above |
 | Tiny model, 639 MB, in `~/models/qwen-tiny` | Delete the folder |
 | oauth2-proxy, 20 MB | Delete `~/Library/Caches/secure-agent-host` |
-| Tailscale | See "To undo it" in its [setup guide](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide) |
+| Tailscale | See "To undo it" in its [setup guide](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/tailscale-setup.md#before-you-decide) |
 | Both Entra apps and the `agent-owner` user | Delete them in the Entra admin page |
 | Sign-in settings in `~/.config/secure-agent-host` | Delete the folder. It holds IDs and, once the Guard's sign-in is set up, its client secret. Delete the secret in Entra too |
 
-Problems met along the way, and what fixed them: [lessons](../../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/lessons.md).
+Problems met along the way, and what fixed them: [lessons](../../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/lessons.md).

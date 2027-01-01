@@ -24,7 +24,7 @@ Key Input Dependencies:
     - The owner's fastembed-models folder, for the embedding model that is copied into the image
     - scripts/knowledge_*.py, copied into the sandbox beside the owner_workspace plugin
     - agent/hermes-policy.yaml (OpenShell sandbox policy)
-    - hermes_backup.py in the managing-hermes-data skill, run as the owner, for --recreate
+    - hermes_backup.py in the exporting-and-backing-up-hermes skill, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
     - agent/hermes_controlled_web_plugin/ and agent/hermes_owner_workspace_plugin/, copied into the sandbox
     - temp/upstream-build/bin/openshell and running com.secureagenthost.openshelld (18771)
@@ -66,7 +66,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / "temp" / "podman-sandbox-trial"
 LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
-HERMES_SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"  # the owner's data tools
+HERMES_SKILL = "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes"  # the owner's data tools
 PLUGINS = {"controlled_web": ROOT / "agent" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "agent" / "hermes_owner_workspace_plugin"}
 SHARED = tuple(ROOT / "scripts" / f"knowledge_{name}.py" for name in ("store", "vectors", "search"))  # the Mac runs these same files
 EMBEDDING_PACKAGES = ROOT / "agent" / "embedding-requirements.txt"

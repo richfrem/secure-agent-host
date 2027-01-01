@@ -1,0 +1,17 @@
+{
+  "name": "secure-agent-host",
+  "version": "0.2.0",
+  "description": "Hardens a Mac, runs an untrusted AI agent in a sandbox on it, and keeps the owner's copies of the agent's work, backups and Digital Brain",
+  "author": {
+    "name": "richfrem"
+  },
+  "repository": "https://github.com/richfrem/secure-agent-host",
+  "license": "Apache-2.0",
+  "keywords": [
+    "secure-agent-host",
+    "sandbox",
+    "mac-hardening",
+    "hermes",
+    "digital-brain"
+  ]
+}

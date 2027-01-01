@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # The owner chose to keep the Hermes data tools in their skill. These three may call them, and only them.
-DATA_TOOLS = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"
+DATA_TOOLS = "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes"
 CALLERS = {"owner_acceptance_test.py", "provision_agenthost_sandbox.py"}
 SMALL = 4  # shorter functions, such as main(), may look alike by chance
 
@@ -63,7 +63,7 @@ class Boundary(unittest.TestCase):
             code = code_without_header(path)[""]
             if path.name in CALLERS:
                 code = code.replace(DATA_TOOLS, "")
-            for word in ("'.apm'", ".apm/skills", "ROOT / 'plugins'", "plugins/agent-", "plugins/hermes-", "plugins/host-", "import copy_out", "import test_"):
+            for word in ("'.apm'", ".apm/skills", "ROOT / 'plugins'", "plugins/secure-", "import copy_out", "import test_"):
                 self.assertNotIn(word, code, path.name)
 
     # Imports only: no module does any work when it is loaded.
