@@ -51,6 +51,9 @@ Edit `projects-index.json` in the workspace, then run `push-index`. Each project
 | :--- | :--- |
 | `/idea TEXT` | Saves the exact words, under a project if one is named, or in the inbox |
 | "Save this idea: ..." | The same, through the model. Slower, and the model must choose the right tool |
+| `/search WORDS` | Searches what was saved through Hermes, by words and by meaning. Never the web. Opens the only result, or lets you click one. Put exact words in double quotes |
+| `/show NUMBER` | Opens another result of the last `/search`. A report shows each source's title, link and a short summary; the saved file keeps everything |
+| "Search my notes for ..." | The same, through the model. Slower, and the model must choose the right tool |
 | `/newproject NAME: PURPOSE` | Writes a proposal. Nothing is created outside the workspace |
 | `/research QUESTION` | Searches now, and saves the sources |
 | `/tonight QUESTION` | Searches at 02:00, for the 06:00 briefing |

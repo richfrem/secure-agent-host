@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-<!--SCRIPT_HASH-->'; connect-src 'self'">
+  <title><!--TITLE--></title>
+  <style>
+    :root {
+      --navy: #003366;
+      --navy-dark: #002244;
+      --gold: #fcba19;
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-muted: #f0f4f8;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --text-muted: #59636e;
+      --green-bg: #dafbe1;
+      --green-fg: #116329;
+      --green-bd: #aceebb;
+      --amber-bg: #fff8c5;
+      --amber-fg: #7d4e00;
+      --amber-bd: #e3b341;
+      --blue-bg: #ddf4ff;
+      --blue-fg: #0550ae;
+      --blue-bd: #9cd7ff;
+      --slate-bg: #eaeef2;
+      --slate-fg: #424a53;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --radius: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      background: var(--navy);
+      color: #ffffff;
+      border-bottom: 4px solid var(--gold);
+      padding: 16px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .partition-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .partition-research {
+      background: var(--blue-bg);
+      color: var(--blue-fg);
+    }
+
+    .partition-personal {
+      background: var(--navy-dark);
+      color: var(--gold);
+      border: 1px solid rgba(252, 186, 25, 0.55);
+    }
+
+    .topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .stat-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-chip {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    .sidebar-group + .sidebar-group {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-heading {
+      margin: 0 0 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.875rem;
+      line-height: 1.35;
+    }
+
+    .nav-list a:hover {
+      background: var(--surface-muted);
+      color: var(--navy);
+    }
+
+    .nav-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      scroll-margin-top: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-type {
+      background: var(--slate-bg);
+      color: var(--slate-fg);
+    }
+
+    .badge-draft {
+      background: var(--amber-bg);
+      color: var(--amber-fg);
+      border-color: var(--amber-bd);
+    }
+
+    .badge-accepted {
+      background: var(--green-bg);
+      color: var(--green-fg);
+      border-color: var(--green-bd);
+    }
+
+    .badge-project {
+      background: var(--blue-bg);
+      color: var(--blue-fg);
+      border-color: var(--blue-bd);
+    }
+
+    .badge-match {
+      background: var(--surface-muted);
+      color: var(--navy);
+      border-color: var(--border);
+    }
+
+    .badge-match-phrase {
+      background: var(--green-bg);
+      color: var(--green-fg);
+      border-color: var(--green-bd);
+    }
+
+    .badge-match-keyword {
+      background: var(--blue-bg);
+      color: var(--blue-fg);
+      border-color: var(--blue-bd);
+    }
+
+    .badge-match-semantic {
+      background: var(--amber-bg);
+      color: var(--amber-fg);
+      border-color: var(--amber-bd);
+    }
+
+    .badge-dup {
+      background: var(--slate-bg);
+      color: var(--slate-fg);
+      border-color: var(--border);
+    }
+
+    .card-time {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .idea-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .report-meta {
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .report-prose {
+      margin: 8px 0;
+      word-break: break-word;
+    }
+
+    .untrusted-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      border-left: 4px solid #bf8700;
+      color: var(--amber-fg);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 12px 0 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .source-heading {
+      margin: 18px 0 8px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .source-card {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .source-title {
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+
+    .source-url {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--blue-fg);
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .source-snippet {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--slate-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .relations-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .row-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--slate-bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      text-decoration: none;
+      border: 1px solid var(--border);
+    }
+
+    a.chip:hover {
+      background: var(--blue-bg);
+      color: var(--blue-fg);
+      border-color: var(--blue-bd);
+    }
+
+    .decisions-panel {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .decisions-panel h3 {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .decisions-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 0.9rem;
+    }
+
+    .decisions-list li + li {
+      margin-top: 6px;
+    }
+
+    .decision-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-left: 6px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-style: italic;
+      margin: 0;
+      font-size: 0.88rem;
+    }
+
+    .provenance {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .provenance summary {
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .provenance-grid {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 4px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .provenance-grid dt {
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .provenance-grid dd {
+      margin: 0;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .footer {
+      max-width: 1280px;
+      margin: 0 auto 28px;
+      padding: 0 24px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+    }
+
+    .toolbar-search {
+      flex: 1 1 260px;
+      min-width: 0;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .toolbar-search:focus {
+      outline: 2px solid var(--navy);
+      outline-offset: 1px;
+      background: var(--surface);
+    }
+
+    .toolbar-count {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .filter-btn.is-active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+
+      .sidebar {
+        position: static;
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Digital Brain</h1>
+        <span class="partition-pill <!--PARTITION_CLASS-->"><!--PARTITION--></span>
+      </div>
+      <div class="topbar-meta">
+        <span>Generated <!--GENERATED--></span>
+        <div class="stat-group"><!--SUMMARY--></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Record navigation">
+      <!--SIDEBAR-->
+    </aside>
+    <main class="main">
+      <section class="toolbar" aria-label="Search and filter records">
+        <div class="toolbar-row">
+          <input id="brain-search" class="toolbar-search" type="search" aria-label="Search records" placeholder="Search ideas, reports, aliases, decisions...">
+          <span id="brain-count" class="toolbar-count">Showing <!--TOTAL--> of <!--TOTAL--> records</span>
+        </div>
+        <div class="toolbar-filters">
+          <div class="filter-group" role="group" aria-label="Filter by type">
+            <span class="filter-label">Type</span>
+            <button type="button" class="filter-btn is-active" data-filter-kind="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-btn" data-filter-kind="idea" aria-pressed="false">Ideas</button>
+            <button type="button" class="filter-btn" data-filter-kind="report" aria-pressed="false">Research Reports</button>
+          </div>
+          <div class="filter-group" role="group" aria-label="Filter by status">
+            <span class="filter-label">Status</span>
+            <button type="button" class="filter-btn is-active" data-filter-status="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-btn" data-filter-status="draft" aria-pressed="false">Draft</button>
+            <button type="button" class="filter-btn" data-filter-status="accepted" aria-pressed="false">Accepted</button>
+          </div>
+          <div class="filter-group" role="group" aria-label="Search mode">
+            <span class="filter-label">Mode</span>
+            <button type="button" class="filter-btn is-active" data-search-mode="hybrid" aria-pressed="true">Hybrid</button>
+            <button type="button" class="filter-btn" data-search-mode="keyword" aria-pressed="false">Keyword</button>
+            <button type="button" class="filter-btn" data-search-mode="phrase" aria-pressed="false">Phrase</button>
+            <button type="button" class="filter-btn" data-search-mode="semantic" aria-pressed="false">Semantic</button>
+          </div>
+        </div>
+      </section>
+      <!--CONTENT-->
+      <section id="brain-empty" class="card" hidden>
+        <h2 id="brain-empty-title" class="card-title">No matching records</h2>
+        <p id="brain-empty-text" class="muted">Adjust your search query or filters to see records.</p>
+        <button type="button" id="brain-empty-hybrid" class="filter-btn" hidden>Search with Hybrid</button>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    Offline standalone snapshot. No external network requests or scripts.
+  </footer>
+  <script>
+    (function () {
+      var searchInput = document.getElementById("brain-search");
+      var countEl = document.getElementById("brain-count");
+      var emptyEl = document.getElementById("brain-empty");
+      var emptyTitle = document.getElementById("brain-empty-title");
+      var emptyText = document.getElementById("brain-empty-text");
+      var emptyHybrid = document.getElementById("brain-empty-hybrid");
+      var mainEl = document.querySelector(".main");
+      var cards = Array.prototype.slice.call(document.querySelectorAll(".card[data-kind]"));
+      var initialCards = cards.slice();
+      var cardById = {};
+      cards.forEach(function (card) {
+        cardById[card.id] = card;
+      });
+      var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-list li[data-target]"));
+      var navGroups = Array.prototype.slice.call(document.querySelectorAll(".sidebar-group"));
+      var kindBtns = Array.prototype.slice.call(document.querySelectorAll("[data-filter-kind]"));
+      var statusBtns = Array.prototype.slice.call(document.querySelectorAll("[data-filter-status]"));
+      var modeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-search-mode]"));
+      var activeKind = "all";
+      var activeStatus = "all";
+      var activeMode = "hybrid";
+      var searchSeq = 0;
+      var searchTimer = null;
+      var activeController = null;
+      var doFetch = window.fetch;
+      var isHttp = location.protocol === "http:" || location.protocol === "https:";
+
+      function setActive(buttons, attr, value) {
+        buttons.forEach(function (btn) {
+          var match = btn.getAttribute(attr) === value;
+          btn.classList.toggle("is-active", match);
+          btn.setAttribute("aria-pressed", match ? "true" : "false");
+        });
+      }
+
+      function clearSearchBadges(card) {
+        var old = card.querySelectorAll(".search-meta-badge");
+        Array.prototype.forEach.call(old, function (el) {
+          if (el.parentNode) {
+            el.parentNode.removeChild(el);
+          }
+        });
+      }
+
+      function addSearchBadge(badgesEl, cls, text) {
+        var span = document.createElement("span");
+        span.className = "badge " + cls + " search-meta-badge";
+        span.textContent = text;
+        badgesEl.appendChild(span);
+      }
+
+      function applySearchBadges(card, hit) {
+        var badgesEl = card.querySelector(".card-badges");
+        if (!badgesEl || !hit) {
+          return;
+        }
+        var types = Array.isArray(hit.match_types) && hit.match_types.length
+          ? hit.match_types
+          : (hit.match_type ? [hit.match_type] : []);
+        types.forEach(function (mt) {
+          var label = String(mt);
+          if (mt === "semantic" && typeof hit.score === "number") {
+            label = "semantic " + hit.score.toFixed(2);
+          } else if (mt === "partial") {
+            label = "partial match: " + (hit.matched_words || []).join(", ");
+          }
+          var safeMt = (mt === "phrase" || mt === "keyword" || mt === "semantic") ? mt : "other";
+          addSearchBadge(badgesEl, "badge-match badge-match-" + safeMt, label);
+        });
+        if (typeof hit.duplicate_count === "number" && hit.duplicate_count > 1) {
+          addSearchBadge(badgesEl, "badge-dup", hit.duplicate_count + " identical");
+        }
+      }
+
+      function reorderCards(orderedIds) {
+        if (!mainEl) {
+          return;
+        }
+        var ordered = orderedIds ? [] : initialCards;
+        if (orderedIds) {
+          var seen = {};
+          orderedIds.forEach(function (id) {
+            if (cardById[id] && !seen[id]) {
+              seen[id] = true;
+              ordered.push(cardById[id]);
+            }
+          });
+          initialCards.forEach(function (card) {
+            if (!seen[card.id]) {
+              ordered.push(card);
+            }
+          });
+        }
+        ordered.forEach(function (card) {
+          mainEl.appendChild(card);
+        });
+        if (emptyEl) {
+          mainEl.appendChild(emptyEl);
+        }
+      }
+
+      function explainEmpty(query, words) {
+        var byMeaning = !!query && isHttp && activeMode === "semantic";
+        var found = byMeaning && words ? words.count : 0;
+        emptyTitle.textContent = byMeaning ? "No strong matches by meaning" : "No matching records";
+        emptyText.textContent = found > 0
+          ? (found + (found === 1 ? " record contains " : " records contain ") + (words.partial ? "some of " : "") + "your words. Hybrid search will show " + (found === 1 ? "it." : "them."))
+          : "Adjust your search query or filters to see records.";
+        emptyHybrid.hidden = found === 0;
+      }
+
+      function renderVisible(hitList, query, words) {
+        var shown = 0;
+        var visibleIds = {};
+        var hitById = null;
+        var orderedIds = null;
+        if (hitList) {
+          hitById = {};
+          orderedIds = [];
+          hitList.forEach(function (hit) {
+            hitById[hit.id] = hit;
+            orderedIds.push(hit.id);
+          });
+        }
+        reorderCards(orderedIds);
+        cards.forEach(function (card) {
+          clearSearchBadges(card);
+          var kindOk = activeKind === "all" || card.dataset.kind === activeKind;
+          var statusOk = activeStatus === "all" || card.dataset.status === activeStatus;
+          var hit = hitById ? hitById[card.id] : null;
+          var textOk = !query || (hitById ? !!hit : (card.dataset.search || "").indexOf(query) !== -1);
+          var show = kindOk && statusOk && textOk;
+          card.hidden = !show;
+          if (show) {
+            shown += 1;
+            visibleIds[card.id] = true;
+            if (hit) {
+              applySearchBadges(card, hit);
+            }
+          }
+        });
+        navItems.forEach(function (li) {
+          li.hidden = !visibleIds[li.dataset.target];
+        });
+        navGroups.forEach(function (group) {
+          var visibleLinks = group.querySelectorAll("li[data-target]:not([hidden])").length;
+          group.hidden = visibleLinks === 0;
+        });
+        if (countEl) {
+          var partial = !!(hitList && hitList.length && hitList[0].match_type === "partial");
+          countEl.textContent = partial
+            ? ("No full match. " + shown + " partial")
+            : ("Showing " + shown + " of " + cards.length + " records");
+        }
+        if (emptyEl) {
+          explainEmpty(query, hitList && hitList.length === 0 ? words : null);
+          emptyEl.hidden = cards.length === 0 || shown > 0;
+        }
+      }
+
+      function cancelPending() {
+        if (searchTimer !== null) {
+          clearTimeout(searchTimer);
+          searchTimer = null;
+        }
+        if (activeController) {
+          activeController.abort();
+          activeController = null;
+        }
+      }
+
+      function applyFilters() {
+        cancelPending();
+        var raw = searchInput ? searchInput.value.trim() : "";
+        var query = raw.toLowerCase();
+        var seq = ++searchSeq;
+        if (!query || !isHttp || typeof doFetch !== "function") {
+          renderVisible(null, query);
+          return;
+        }
+        var controller = typeof AbortController === "function" ? new AbortController() : null;
+        activeController = controller;
+        var fetchOpts = controller ? { signal: controller.signal } : undefined;
+        doFetch("/api/search?q=" + encodeURIComponent(raw) + "&mode=" + encodeURIComponent(activeMode) + "&limit=50", fetchOpts)
+          .then(function (resp) {
+            if (!resp.ok) {
+              throw new Error("search failed");
+            }
+            return resp.json();
+          })
+          .then(function (data) {
+            if (seq !== searchSeq) {
+              return;
+            }
+            if (activeController === controller) {
+              activeController = null;
+            }
+            renderVisible(data.results || [], query, { count: data.word_matches || 0, partial: !!data.word_matches_partial });
+          })
+          .catch(function (err) {
+            if (activeController === controller) {
+              activeController = null;
+            }
+            if (err && err.name === "AbortError") {
+              return;
+            }
+            if (seq === searchSeq) {
+              renderVisible(null, query);
+            }
+          });
+      }
+
+      function scheduleFilters() {
+        cancelPending();
+        var raw = searchInput ? searchInput.value.trim() : "";
+        var query = raw.toLowerCase();
+        if (!query || !isHttp || typeof doFetch !== "function") {
+          ++searchSeq;
+          renderVisible(null, query);
+          return;
+        }
+        searchTimer = setTimeout(applyFilters, 250);
+      }
+
+      emptyHybrid.addEventListener("click", function () {
+        activeMode = "hybrid";
+        setActive(modeBtns, "data-search-mode", activeMode);
+        applyFilters();
+      });
+      if (searchInput) {
+        searchInput.addEventListener("input", scheduleFilters);
+      }
+      kindBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeKind = btn.dataset.filterKind || "all";
+          setActive(kindBtns, "data-filter-kind", activeKind);
+          applyFilters();
+        });
+      });
+      statusBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeStatus = btn.dataset.filterStatus || "all";
+          setActive(statusBtns, "data-filter-status", activeStatus);
+          applyFilters();
+        });
+      });
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeMode = btn.dataset.searchMode || "hybrid";
+          setActive(modeBtns, "data-search-mode", activeMode);
+          applyFilters();
+        });
+      });
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>

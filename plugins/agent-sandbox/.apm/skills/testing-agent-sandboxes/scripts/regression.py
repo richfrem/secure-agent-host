@@ -38,6 +38,7 @@ Key Functions:
     project() - Find the project's folder.
     save() - Save the results and make the page.
     part() - Make one part of the report.
+    _run_unit() - Run one tests folder under a chosen Python interpreter and optional filter.
     unit_part() - Run one tests folder in a process of its own.
     read_lines() - Turn a live test's printed lines into checks.
     live_part() - Run one practice step.
@@ -71,6 +72,7 @@ STATES = {"WORKS": "passed", "OK": "passed", "NOT WORKING": "failed", "BLOCKED":
           "TO DO": "untested", "INFO": "info"}
 FULL = "Full regression"
 UNIT, LIVE, OWNER = "Unit tests", "Live tests with the real programs", "Tests only you can do"
+BRAIN_VENV_PYTHON = Path.home() / "Library" / "Application Support" / "secure-agent-host" / "brain-venv" / "bin" / "python"
 
 
 # unittest's own printed output is hard to read back safely, so results are collected here instead.
@@ -154,14 +156,20 @@ class Recorder(unittest.TestResult):
             self.note(test, "failed", f"{subtest}: {err[1]}")
 
 
-def run_folder() -> int:
+def run_folder(pattern: str = "") -> int:
     """Run the tests folder here in this process and print its results as JSON.
+
+    Args:
+        pattern: Optional substring filter matched like unittest -k.
 
     Returns:
         Always 0. The results say what passed.
     """
     recorder = Recorder()
-    unittest.defaultTestLoader.discover("tests").run(recorder)
+    loader = unittest.TestLoader()
+    if pattern:
+        loader.testNamePatterns = [f"*{pattern}*"]
+    loader.discover("tests").run(recorder)
     print("\n" + MARK + json.dumps(recorder.checks), flush=True)
     return 0
 
@@ -278,6 +286,27 @@ def alone(name: str) -> bool:
     return bool(stage["test"] and (stage["who"] == "assistant" or stage.get("unattended")))
 
 
+def _run_unit(python_exe: str, folder: Path, pattern: str = "") -> tuple[list[dict], str]:
+    """Run a tests folder in a subprocess and parse its JSON check results.
+
+    Args:
+        python_exe: Python interpreter path to run.
+        folder: The folder that holds tests/.
+        pattern: Optional -k style test name filter.
+
+    Returns:
+        Tuple of (parsed checks list, trailing output text).
+    """
+    cmd = [python_exe, str(Path(__file__).resolve()), "_unit", *([pattern] if pattern else [])]
+    try:
+        done = subprocess.run(cmd, cwd=folder, text=True, timeout=300, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        found = [line for line in done.stdout.splitlines() if line.startswith(MARK)]
+        return (json.loads(found[-1][len(MARK):]) if found else []), done.stdout[-1500:]
+    except subprocess.TimeoutExpired:
+        return [], "It took longer than 5 minutes."
+
+
 # A process of its own, so one skill's tests can't disturb another's.
 def unit_part(folder: Path, root: Path) -> dict:
     """Run one tests folder in a process of its own.
@@ -290,14 +319,13 @@ def unit_part(folder: Path, root: Path) -> dict:
         The part. A crash, a timeout or an empty folder is a failure, never a pass.
     """
     began, name, version = time.time(), unit_name(folder, root), unit_version(folder, root)
-    try:
-        done = subprocess.run([sys.executable, str(Path(__file__).resolve()), "_unit"], cwd=folder, text=True, timeout=300,
-                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        found = [line for line in done.stdout.splitlines() if line.startswith(MARK)]
-        checks = json.loads(found[-1][len(MARK):]) if found else []
-        text = done.stdout[-1500:]
-    except subprocess.TimeoutExpired:
-        checks, text = [], "It took longer than 5 minutes."
+    checks, text = _run_unit(sys.executable, folder)
+    if checks and folder.name == "managing-hermes-knowledge" and BRAIN_VENV_PYTHON.is_file():
+        onnx_checks, onnx_text = _run_unit(str(BRAIN_VENV_PYTHON), folder, "onnx_runtime_exception")
+        if onnx_checks:
+            checks = [c for c in checks if not (c["state"] == "untested" and "onnxruntime not installed" in c["text"])] + onnx_checks
+        else:
+            checks.append({"state": "failed", "text": f"ONNX Runtime check gave no result.\n{onnx_text}"})
     return {**part(UNIT, name, checks or [{"state": "failed", "text": f"No test gave a result.\n{text}"}], began), "version": version}
 
 
@@ -472,8 +500,8 @@ def main() -> int:
     Returns:
         0 when everything passed, 1 when something failed, 3 when something wasn't tested.
     """
-    if sys.argv[1:] == ["_unit"]:
-        return run_folder()
+    if len(sys.argv) >= 2 and sys.argv[1] == "_unit":
+        return run_folder(sys.argv[2] if len(sys.argv) > 2 else "")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\nPurpose:")[0])
     parser.add_argument("--folder", type=Path, help="folder with progress.json, if it can't be found from here")
     parser.add_argument("--quick", action="store_true", help="unit tests only, about 20 seconds")

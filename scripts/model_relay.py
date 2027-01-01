@@ -8,6 +8,7 @@ Purpose:
 
 Usage Examples:
     python3 scripts/model_relay.py --port 18080 --provider https://api.example.com < TWO_LINES
+    python3 scripts/model_relay.py --port 18085 --provider http://127.0.0.1:18001 --local-model < TWO_LINES
     python3 tests/test_model_relay.py    (runs this file's tests)
 
 Key Input Dependencies:
@@ -123,7 +124,15 @@ class Relay(http.server.ThreadingHTTPServer):
     daemon_threads = True
 
     # Rejects unsafe credentials or non-loopback plain HTTP before opening the listening socket.
-    def __init__(self, port: int, provider: str, entry_pass: str, key: str, models: Collection[str] | None = None) -> None:
+    def __init__(
+        self,
+        port: int,
+        provider: str,
+        entry_pass: str,
+        key: str,
+        models: Collection[str] | None = None,
+        local_model: bool = False,
+    ) -> None:
         """Keep the settings and start listening on this computer only.
 
         Args:
@@ -132,6 +141,7 @@ class Relay(http.server.ThreadingHTTPServer):
             entry_pass: What a request must show in its Authorization header.
             key: The provider's key.
             models: Optional allowed model names. Defaults to request_checker.ALLOWED_MODELS.
+            local_model: True only when started with --local-model for a local 127.0.0.1 backend.
 
         Raises:
             ValueError: When the pass or the key is missing or the same, or the address isn't acceptable.
@@ -143,7 +153,9 @@ class Relay(http.server.ThreadingHTTPServer):
         self.models = frozenset(checker.ALLOWED_MODELS if models is None else models)
         if not self.models:
             raise ValueError("needs at least one allowed model name")
-        self.allowance = checker.Allowance()
+        # Higher daily limits apply only when explicitly flagged AND verified plain-HTTP loopback.
+        self.local_model = (local_model is True) and (not self.secure) and (self.host == "127.0.0.1")
+        self.allowance = checker.Allowance(limits=checker.limits_for("local" if self.local_model else "remote"))
         self.places, self.room = threading.BoundedSemaphore(AT_ONCE), threading.BoundedSemaphore(CONNECTIONS)
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -363,9 +375,17 @@ def main() -> int:
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--provider", required=True, help="such as https://api.example.com")
     parser.add_argument("--model", action="append", default=None, help="allowed model name (may be repeated)")
+    parser.add_argument("--local-model", action="store_true", help="enable higher daily limits for a verified local 127.0.0.1 model backend")
     args = parser.parse_args()
     try:
-        relay = Relay(args.port, args.provider, sys.stdin.readline().strip(), sys.stdin.readline().strip(), models=args.model)
+        relay = Relay(
+            args.port,
+            args.provider,
+            sys.stdin.readline().strip(),
+            sys.stdin.readline().strip(),
+            models=args.model,
+            local_model=args.local_model,
+        )
     except (ValueError, OSError, OverflowError) as error:
         print(f"Not started: {error}")
         return 2

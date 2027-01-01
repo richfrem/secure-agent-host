@@ -371,7 +371,7 @@ def _write_launchers(staff_gid: int, openshelld_bin: Path, openshell_cli_bin: Pa
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"
         "base = pathlib.Path('/Users/agentrelay/Library/Application Support/secure-agent-host')\n"
         "data = (base / 'relay-pass.key').read_text().strip() + '\\n' + (base / 'backend-api.key').read_text().strip() + '\\n'\n"
-        f"raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', '{MODEL_NAME}'], input=data.encode()).returncode)\n"
+        f"raise SystemExit(subprocess.run([sys.executable, '-I', '/Library/Application Support/secure-agent-host/bin/model_relay.py', '--port', '18085', '--provider', 'http://127.0.0.1:18001', '--model', '{MODEL_NAME}', '--local-model'], input=data.encode()).returncode)\n"
     )
     web_launch = (
         "#!/usr/bin/env python3\nimport pathlib, subprocess, sys\n"

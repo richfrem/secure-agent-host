@@ -36,10 +36,17 @@ Read in this order. Each file answers one question. These files describe the ful
 - Diagram sources are in `diagrams/*.mermaid`, plus `diagrams/overview.svg`, which is placed by hand. Edit the source, never the PNG, then re-render it.
 - One file per view. Give a view its own folder only when it needs three or more files.
 
+## Owner knowledge library
+
+The [digital brain](digital_brain.md) keeps Personal and Research records separate. The main design stands alone.
+
 ## Diagrams
 
 | To understand | Diagram | Explained in |
 | :--- | :--- | :--- |
+| Digital brain · logical view | [image](diagrams/digital_brain.png) · [source](diagrams/digital_brain.mermaid) | [Owner library](digital_brain.md) |
+| Digital brain · physical view | [image](diagrams/digital_brain_physical.png) · [source](diagrams/digital_brain_physical.mermaid) | [Storage](digital_brain.md#physical-design) |
+| Digital brain · capture and recall | [image](diagrams/digital_brain_sequence.png) · [source](diagrams/digital_brain_sequence.mermaid) | [Sequence](digital_brain.md#how-an-idea-becomes-an-answer) |
 | The whole design on one page (one VM shown; the extra VMs are in "Machines and VMs") | [image](diagrams/overview.png) · [source](diagrams/overview.svg) | [technology_architecture.md](technology_architecture.md) |
 | The three attack directions | [image](diagrams/attack_directions.png) · [source](diagrams/attack_directions.mermaid) | [intent.md](intent.md) |
 | The roles, without products | [image](diagrams/roles_overview.png) · [source](diagrams/roles_overview.mermaid) | [vision.md](vision.md) |

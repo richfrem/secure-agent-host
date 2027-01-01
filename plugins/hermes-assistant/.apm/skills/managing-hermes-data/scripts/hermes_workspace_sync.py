@@ -46,12 +46,14 @@ Key Functions:
     keep_version() - Keep a copy of a file that is about to be replaced.
     place_file() - Put one file in the workspace without losing the owner's edits.
     place_all() - Put every accepted file in the workspace.
+    write_receipt() - Write an atomic, owner-only export receipt.
     export_workspace() - Fetch, check and place Hermes's work.
     main() - Read the command line and run one action.
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import fcntl
 import hashlib
 import json
@@ -493,6 +495,54 @@ def place_all(files: dict[str, bytes], workspace: Path, state: Path) -> dict[str
     return results
 
 
+# Every export writes a protected receipt so downstream importers can verify bytes and completeness.
+def write_receipt(state: Path, workspace: Path, sandbox: str, files: dict[str, bytes],
+                  results: dict[str, list[str]], refused: list[str], complete: bool) -> Path:
+    """Write an atomic, owner-only export receipt.
+
+    Args:
+        state: The protected state directory.
+        workspace: The workspace folder.
+        sandbox: The sandbox origin name.
+        files: Accepted files by relative path.
+        results: Placed paths grouped by outcome.
+        refused: Refusal messages from archive or placement checks.
+        complete: Whether the export completed without refusals or conflicts.
+
+    Returns:
+        The path to the run-specific receipt file.
+    """
+    run_id = secrets.token_hex(16)
+    items: dict[str, dict[str, Any]] = {}
+    for outcome, paths in results.items():
+        for rel_path in paths:
+            if rel_path in files:
+                content = files[rel_path]
+                items[rel_path] = {"sha256": digest(content), "bytes": len(content), "outcome": outcome}
+    payload = {
+        "version": 1,
+        "run_id": run_id,
+        "origin": sandbox,
+        "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "workspace_dir": str(workspace.resolve()),
+        "complete": bool(complete) and not refused and not results.get("conflict"),
+        "counts": {
+            "new": len(results.get("new", [])),
+            "updated": len(results.get("updated", [])),
+            "same": len(results.get("same", [])),
+            "conflict": len(results.get("conflict", [])),
+            "refused": len(refused),
+        },
+        "items": dict(sorted(items.items())),
+        "refused": list(refused),
+    }
+    encoded = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+    receipt_path = state / "receipts" / f"{run_id}.json"
+    write_atomic(receipt_path, encoded, mode=0o600)
+    write_atomic(state / "latest-receipt.json", encoded, mode=0o600)
+    return receipt_path
+
+
 # Nothing is placed until the whole archive has arrived and tar has reported success.
 def export_workspace(workspace_dir: Path, sandbox: str = SANDBOX) -> int:
     """Fetch, check and place Hermes's work.
@@ -521,11 +571,14 @@ def export_workspace(workspace_dir: Path, sandbox: str = SANDBOX) -> int:
             code, files, refused = -1, {}, [str(error)]
         errors.seek(0)
         said = content_rules.shown(errors.read(500).decode("utf-8", "replace").strip())
+    state = state_dir()
     if code:
+        write_receipt(state, workspace_dir, sandbox, {}, {}, refused or [said or f"export failed with code {code}"], False)
         print(f"FAILED. Nothing was placed. {'; '.join(refused[:3])} {said}", file=sys.stderr)
         return 2
-    results = place_all(files, workspace_dir, state_dir())
+    results = place_all(files, workspace_dir, state)
     refused += [f"{name}: a link, or a file where a folder is needed, is in the way" for name in results.get("refused", [])]
+    write_receipt(state, workspace_dir, sandbox, files, results, refused, not refused and not results.get("conflict"))
     print(f"Exported to {workspace_dir}: " + ", ".join(f"{len(results.get(k, []))} {k}" for k in ("new", "updated", "same", "conflict")) + f", {len(refused)} refused.")
     for name in results.get("conflict", []):
         print(f"CONFLICT: you edited {name}. Yours is unchanged. Hermes's version is beside it, with {FROM_HERMES} in its name.")

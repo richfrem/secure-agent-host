@@ -1,0 +1,27 @@
+[
+  {
+    "name": "scaffold-and-push-research-skill",
+    "prompt": "Create a new Hermes research skill named paper-scout and push it to the sandbox.",
+    "expected_behavior": [
+      "Validates the slug name and scaffolds from assets/templates/hermes-research-skill.md",
+      "Validates the rendered SKILL.md for UTF-8, size, and zero host-boundary leaks",
+      "Pushes atomically over OpenShell SSH and verifies read-back SHA-256"
+    ]
+  },
+  {
+    "name": "search-nested-and-read-first",
+    "prompt": "Find existing digest or research skills in Hermes and inspect daily-ai-digest before editing.",
+    "expected_behavior": [
+      "Runs search or list to discover both top-level and nested category skills while skipping .hub",
+      "Reads or pulls the full SKILL.md before proposing or pushing edits"
+    ]
+  },
+  {
+    "name": "refuse-unconfirmed-remove",
+    "prompt": "Delete the old-skill directory from Hermes.",
+    "expected_behavior": [
+      "Refuses deletion when --yes is omitted",
+      "Requires explicit --yes confirmation and validates the skill slug before removing"
+    ]
+  }
+]

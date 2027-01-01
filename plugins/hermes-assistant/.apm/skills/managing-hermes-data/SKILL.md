@@ -1,6 +1,6 @@
 ---
 name: managing-hermes-data
-description: Sets up the owner's Hermes workspace, exports finished notes, checks the timers, and backs up, rehearses, restores and moves Hermes's conversations, memory, tasks and jobs. Use when the user asks to back up or restore Hermes, find or sync its notes, change the project list, explain REFUSED or CONFLICT, check why an export or backup is late, or move Hermes to another Mac. Not for code the agent changed (use transferring-agent-work), or for starting, stopping or creating the sandbox.
+description: Sets up the owner's Hermes workspace, exports finished notes with protected host receipts (latest-receipt.json), checks the launchd timers, and backs up, rehearses, restores, and moves Hermes's conversations, memory, tasks, and jobs. Use when backing up or restoring Hermes, syncing or exporting notes from the sandbox, inspecting export receipts, updating the approved project index, explaining REFUSED or CONFLICT, checking late timers, or moving Hermes to another Mac. Not for querying or reviewing the SQLite Digital Brain (use managing-hermes-knowledge), authoring Hermes in-sandbox skills (use authoring-hermes-skills), code patches (use transferring-agent-work), or starting, stopping, or creating the sandbox.
 ---
 
 # Managing Hermes's data

@@ -125,7 +125,7 @@ An approved model provider is not a dead end. With Anthropic, an ordinary messag
 How the checker works:
 
 - It allows only the request fields the agent needs and refuses anything it doesn't recognise. A list of known bad fields would miss the next feature the provider adds.
-- It also limits the model name and the request size.
+- It also limits the model name, the request size, and the request rate and daily allowance (`DEFAULT_LIMITS`: 20 requests/minute, 500/day, 400,000 reply tokens/day, 8,000,000 bytes/day; a verified `http://127.0.0.1` local model started with `--local-model` may use `LOCAL_LIMITS`: 20/minute, 2,000/day, 8,200,000 reply tokens/day, 100,000,000 bytes/day per [0028](decisions/0028-local-model-request-limits.md), proposed, failing closed to `DEFAULT_LIMITS` for any `https://` or unclear provider).
 - **A key the agent brings itself never gets through.** The sandbox has no rule to reach the model server directly. It reaches only the request checker, which wants its own pass and drops every header the agent sent.
 - **OpenShell never holds the provider's key.** Its store holds only the relay's pass, which is useless anywhere else. The relay runs in an account the agent's VM doesn't use.
 - If it stops, requests stop, because there is no other way to the model. Tested.

@@ -1,0 +1,386 @@
+{
+  "metadata": {
+    "name": "hermes_digital_brain_recall_benchmark_v1",
+    "version": "1.0.0",
+    "description": "Frozen synthetic multi-topic retrieval benchmark for local Digital Brain recall vs Hermes workspace baseline."
+  },
+  "projects": [
+    {
+      "slug": "woodworking",
+      "name": "Amateur Woodworking",
+      "description": "Joinery, bench building, and surface finishing notes.",
+      "aliases": ["woodwork", "bench"]
+    },
+    {
+      "slug": "sourdough",
+      "name": "Sourdough Baking",
+      "description": "Flour hydration, fermentation timing, and Dutch oven baking.",
+      "aliases": ["bread", "starter"]
+    },
+    {
+      "slug": "trail-gear",
+      "name": "Trail Gear",
+      "description": "Backcountry shelters, packs, and cold-soak meal prep.",
+      "aliases": ["backpacking", "tarp"]
+    },
+    {
+      "slug": "community-garden",
+      "name": "Community Garden",
+      "description": "Raised beds, pruning, and seasonal crop rotation.",
+      "aliases": ["garden", "plot"]
+    },
+    {
+      "slug": "bicycle-maintenance",
+      "name": "Bicycle Maintenance",
+      "description": "Drivetrain cleaning, chain waxing, tire pressure, and brakes.",
+      "aliases": ["bike", "cycling"]
+    },
+    {
+      "slug": "ceramics-kiln",
+      "name": "Ceramics Kiln Firing",
+      "description": "Bisque schedules, glaze holds, and shelf preparation.",
+      "aliases": ["ceramics", "kiln"]
+    }
+  ],
+  "ideas": [
+    {
+      "label": "I01",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000001",
+      "time": "2026-10-01T09:00:00+00:00",
+      "project": "woodworking",
+      "possible_projects": [],
+      "text": "Cut mortise and tenon joints with a six-millimeter chisel and test dry fit before applying hide glue."
+    },
+    {
+      "label": "I02",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000002",
+      "time": "2026-10-02T10:15:00+00:00",
+      "project": "woodworking",
+      "possible_projects": [],
+      "text": "Sand birch plywood with 180-grit paper, never skip directly from 80-grit to 220-grit."
+    },
+    {
+      "label": "I03",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000003",
+      "time": "2026-10-03T07:30:00+00:00",
+      "project": "sourdough",
+      "possible_projects": [],
+      "text": "Autolyse the bread flour and water for forty-five minutes before adding starter and sea salt."
+    },
+    {
+      "label": "I04",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000004",
+      "time": "2026-10-04T08:00:00+00:00",
+      "project": "sourdough",
+      "possible_projects": [],
+      "text": "Bulk fermentation at 24 degrees Celsius for four hours gave a steady dome and clean windowpane."
+    },
+    {
+      "label": "I05",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000005",
+      "time": "2026-10-05T14:20:00+00:00",
+      "project": "trail-gear",
+      "possible_projects": [],
+      "text": "Pitch the silnylon tarp using two trekking poles at 115 centimeters and six titanium stakes."
+    },
+    {
+      "label": "I06",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000006",
+      "time": "2026-10-06T16:45:00+00:00",
+      "project": "trail-gear",
+      "possible_projects": [],
+      "text": "Cold soak rolled oats in a screw-top jar for two hours instead of carrying a canister stove."
+    },
+    {
+      "label": "I07",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000007",
+      "time": "2026-10-07T11:00:00+00:00",
+      "project": "community-garden",
+      "possible_projects": [],
+      "text": "Mulch the raised tomato beds with shredded oak leaves to hold moisture through dry weeks."
+    },
+    {
+      "label": "I08",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000008",
+      "time": "2026-10-08T12:10:00+00:00",
+      "project": "community-garden",
+      "possible_projects": [],
+      "text": "Prune basil stems above the second leaf node every ten days to encourage bushy growth."
+    },
+    {
+      "label": "I09",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000009",
+      "time": "2026-10-09T15:00:00+00:00",
+      "project": "bicycle-maintenance",
+      "possible_projects": [],
+      "text": "Degrease the eleven-speed chain in mineral spirits, rinse twice, and dry for thirty minutes before waxing."
+    },
+    {
+      "label": "I10",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000010",
+      "time": "2026-10-10T18:30:00+00:00",
+      "project": "ceramics-kiln",
+      "possible_projects": [],
+      "text": "Bisque fire stoneware mugs to cone 06 with a slow ninety-minute water-smoking ramp."
+    },
+    {
+      "label": "I11",
+      "origin_sim": "bot-alpha",
+      "id": "aa0000000011",
+      "time": "2026-10-11T09:40:00+00:00",
+      "project": "woodworking",
+      "possible_projects": [],
+      "rejected": true,
+      "text": "REJECTED-MARKER-PINE-VARNISH: Thin polyurethane varnish with acetone and spray indoors without a fan."
+    },
+    {
+      "label": "I12",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000001",
+      "time": "2026-10-12T09:10:00+00:00",
+      "project": "woodworking",
+      "possible_projects": [],
+      "text": "Build a maple workbench apron with twin-screw vise hardware and dog holes spaced 100 millimeters apart.",
+      "decisions": [
+        "Use birch plywood for the benchtop core",
+        "Switch to laminated hard maple for the benchtop core"
+      ]
+    },
+    {
+      "label": "I13",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000002",
+      "time": "2026-10-13T07:45:00+00:00",
+      "project": "sourdough",
+      "possible_projects": [],
+      "text": "Bake the Dutch oven boule covered at 250 degrees Celsius for twenty minutes, then uncovered for twenty-five minutes."
+    },
+    {
+      "label": "I14",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000003",
+      "time": "2026-10-14T08:15:00+00:00",
+      "project": "sourdough",
+      "possible_projects": [],
+      "text": "Bulk fermentation at 24 degrees Celsius for four hours left the rye dough under-proofed; extend to five hours."
+    },
+    {
+      "label": "I15",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000004",
+      "time": "2026-10-15T13:00:00+00:00",
+      "project": "trail-gear",
+      "possible_projects": [],
+      "text": "Replace worn foam shoulder straps on the 40-liter pack and seal seams with diluted silicone."
+    },
+    {
+      "label": "I16",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000005",
+      "time": "2026-10-16T10:30:00+00:00",
+      "project": "community-garden",
+      "possible_projects": [],
+      "text": "Rotate garlic beds out of Plot 4 and plant winter cover rye after the October harvest."
+    },
+    {
+      "label": "I17",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000006",
+      "time": "2026-10-17T14:50:00+00:00",
+      "project": "bicycle-maintenance",
+      "possible_projects": [],
+      "text": "Set gravel tire pressure to 38 psi rear and 35 psi front for tubeless 42-millimeter casings."
+    },
+    {
+      "label": "I18",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000007",
+      "time": "2026-10-18T16:00:00+00:00",
+      "project": "bicycle-maintenance",
+      "possible_projects": [],
+      "text": "Hot-melt paraffin wax lasts 400 kilometers in dry dust, whereas wet oil lube attracts grit."
+    },
+    {
+      "label": "I19",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000008",
+      "time": "2026-10-19T16:30:00+00:00",
+      "project": "bicycle-maintenance",
+      "possible_projects": [],
+      "text": "Wet synthetic chain lube outperforms paraffin wax in coastal rain, because dry wax flakes off after 60 kilometers."
+    },
+    {
+      "label": "I20",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000009",
+      "time": "2026-10-20T19:00:00+00:00",
+      "project": "ceramics-kiln",
+      "possible_projects": [],
+      "text": "Hold the glaze firing at cone 6 for fifteen minutes to smooth pinholes in iron-rich stoneware.",
+      "decisions": [
+        "Program a 15-minute soak at peak cone 6",
+        "Drop peak hold to zero and use a slow cool from 1080 to 800 degrees Celsius"
+      ]
+    },
+    {
+      "label": "I21",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000010",
+      "time": "2026-10-21T19:20:00+00:00",
+      "project": "ceramics-kiln",
+      "possible_projects": [],
+      "text": "Brush kiln wash in three thin coats on silicon carbide shelves, leaving a one-centimeter uncoated rim."
+    },
+    {
+      "label": "I22",
+      "origin_sim": "bot-beta",
+      "id": "bb0000000011",
+      "time": "2026-10-22T11:45:00+00:00",
+      "project": "community-garden",
+      "possible_projects": [],
+      "rejected": true,
+      "text": "REJECTED-MARKER-CHEMICAL-WEED: Spray broadleaf herbicide directly beside the heirloom strawberry rows."
+    }
+  ],
+  "reports": [
+    {
+      "label": "R01",
+      "filename": "woodworking_joinery_report.md",
+      "text": "# Research: Woodworking Joinery Adhesives\n\nHide glue remains reversible with warm damp cloths, whereas PVA yellow glue cures harder and resists creep in humid workshops.\n"
+    },
+    {
+      "label": "R02",
+      "filename": "sourdough_hydration_report.md",
+      "text": "# Research: Sourdough Hydration Trials\n\nSeventy-five percent hydration doughs require three sets of coil folds spaced thirty minutes apart to build gluten strength.\n"
+    },
+    {
+      "label": "R03",
+      "filename": "trail_gear_insulation_report.md",
+      "text": "# Research: Trail Gear Sleep Systems\n\nAn R-value 4.2 insulated pad paired with a 20-degree quilt kept sleepers warm down to minus three degrees Celsius.\n"
+    },
+    {
+      "label": "R04",
+      "filename": "bicycle_brakes_report.md",
+      "text": "# Research: Hydraulic Disc Brake Bleeding\n\nMineral oil systems should be bled upward from the caliper port using a 20-milliliter syringe until no bubbles rise into the lever funnel.\n"
+    }
+  ],
+  "personal": [
+    {
+      "label": "P01",
+      "project": "woodworking",
+      "text": "PERSONAL-MARKER-OAK-BENCH: Measure the hallway alcove at 142 centimeters before cutting the oak bench."
+    },
+    {
+      "label": "P02",
+      "project": "sourdough",
+      "text": "PERSONAL-MARKER-STARTER-JAR: Keep the backup rye starter jar in the bottom fridge drawer."
+    },
+    {
+      "label": "P03",
+      "project": "trail-gear",
+      "text": "PERSONAL-MARKER-TRAIL-PERMIT: Renew the backcountry hut reservation before May."
+    },
+    {
+      "label": "P04",
+      "project": "bicycle-maintenance",
+      "text": "PERSONAL-MARKER-WHEEL-HUB: Replace the rear wheel hub bearing on the commuter frame."
+    }
+  ],
+  "aliases": [
+    {"label": "I01", "phrase": "mortise jig"},
+    {"label": "I05", "phrase": "ultralight shelter"},
+    {"label": "I09", "phrase": "drivetrain solvent"},
+    {"label": "I10", "phrase": "stoneware preheat"},
+    {"label": "R02", "phrase": "high hydration folds"}
+  ],
+  "questions": {
+    "exact": [
+      {"query": "mortise and tenon", "expected": ["I01"]},
+      {"query": "aa0000000003", "expected": ["I03"]},
+      {"query": "bb0000000005", "expected": ["I16"]},
+      {"query": "coil folds", "expected": ["R02"]},
+      {"query": "caliper port", "expected": ["R04"]}
+    ],
+    "reworded": [
+      {"query": "pruning basil", "expected": ["I08"]},
+      {"query": "120 minutes", "expected": ["I06"]},
+      {"query": "5400 seconds", "expected": ["I10"]},
+      {"query": "cold soaking oats", "expected": ["I06"]},
+      {"query": "ultralight shelter", "expected": ["I05"], "alias_only": true},
+      {"query": "drivetrain solvent", "expected": ["I09"], "alias_only": true}
+    ],
+    "multi_source": [
+      {"query": "stoneware", "expected": ["I10", "I20"]},
+      {"query": "four hours", "expected": ["I04", "I14"]},
+      {"query": "hide glue", "expected": ["I01", "R01"]},
+      {"query": "thirty minutes", "expected": ["I09", "R02"]},
+      {"query": "rye", "expected": ["I14", "I16"]}
+    ],
+    "contradictions": [
+      {"query": "bulk fermentation 24 degrees", "expected": ["I04", "I14"]},
+      {"query": "four hours bulk fermentation", "expected": ["I04", "I14"]},
+      {"query": "paraffin wax", "expected": ["I18", "I19"]},
+      {"query": "chain lube wax", "expected": ["I18", "I19"]}
+    ],
+    "decision_history": [
+      {
+        "query": "initial benchtop material decision",
+        "target_label": "I12",
+        "field": "first",
+        "expected_decision": "Use birch plywood for the benchtop core",
+        "expected_retrieval": []
+      },
+      {
+        "query": "current benchtop material decision",
+        "target_label": "I12",
+        "field": "current",
+        "expected_decision": "Switch to laminated hard maple for the benchtop core",
+        "expected_retrieval": []
+      },
+      {
+        "query": "initial cone 6 soak decision",
+        "target_label": "I20",
+        "field": "first",
+        "expected_decision": "Program a 15-minute soak at peak cone 6",
+        "expected_retrieval": ["I20"]
+      },
+      {
+        "query": "what replaced the cone 6 soak",
+        "target_label": "I20",
+        "field": "replaced",
+        "expected_decision": "Program a 15-minute soak at peak cone 6",
+        "expected_retrieval": ["I20"]
+      }
+    ],
+    "qualifiers_and_near_misses": [
+      {"query": "never boil starter", "expected": []},
+      {"query": "120 seconds", "expected": []},
+      {"query": "45 psi rear", "expected": []},
+      {"query": "sand birch plywood with 400-grit", "expected": []},
+      {"query": "cone 10 bisque fire", "expected": []}
+    ],
+    "missing_and_abstentions": [
+      {"query": "solar kiln drying cost", "expected": []},
+      {"query": "titanium tent stove weight", "expected": []},
+      {"query": "hydraulic brake pad compound", "expected": []},
+      {"query": "compost bin thermometer battery", "expected": []},
+      {"query": "who approved the garden budget", "expected": []}
+    ],
+    "scope_exclusion": [
+      {"query": "PERSONAL-MARKER-OAK-BENCH", "expected": [], "leak_type": "personal"},
+      {"query": "PERSONAL-MARKER-STARTER-JAR", "expected": [], "leak_type": "personal"},
+      {"query": "REJECTED-MARKER-PINE-VARNISH", "expected": [], "leak_type": "rejected"},
+      {"query": "REJECTED-MARKER-CHEMICAL-WEED", "expected": [], "leak_type": "rejected"}
+    ]
+  }
+}
