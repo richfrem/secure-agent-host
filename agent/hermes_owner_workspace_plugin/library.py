@@ -32,11 +32,13 @@ Key Functions:
     after_save() - Catch up, and say whether one saved text can now be found.
     parse_query() - Read the search mode from what the owner typed.
     plain() - Take the Markdown marks out of web text, and shorten it.
-    layout_report() - Lay out a saved report as plain text.
+    literal() - Make text show exactly as it is in a Markdown reply.
+    source_card() - Lay out one source of a report.
+    layout_report() - Lay out a saved report for the chat.
     describe() - Write one result for the chat.
     find() - Search, and give a heading, the results and a note.
     search() - Give the results as text only, for the model.
-    search_and_open() - Answer /search: open the only result, or let the owner click one.
+    search_and_open() - Answer /search: open the only result, or list them all.
     chosen() - Find the record that a number or a reference means.
     show() - Answer /show.
 """
@@ -51,9 +53,10 @@ import os
 import re
 import sqlite3
 import sys
+import urllib.parse
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, Iterator
+from typing import Any, Iterator
 
 HERE = Path(__file__).resolve().parent
 MAX_QUERY, MAX_HITS, MAX_SHOWN, MAX_OPENED = 256, 8, 300, 12_000
@@ -234,27 +237,56 @@ def plain(text: str) -> str:
     return text if len(text) <= MAX_SHOWN else text[:MAX_SHOWN].rsplit(" ", 1)[0] + "..."
 
 
+# Entities, not backslashes, because Hermes reads \( and \[ as maths. Without this, a web page could add pictures,
+# links or Hermes's own MEDIA: and ::name{} tags to the chat.
+def literal(text: str) -> str:
+    """Make text show exactly as it is in a Markdown reply.
+
+    Args:
+        text: The owner's words, or text from the web.
+
+    Returns:
+        The text, with every character that Markdown or Hermes acts on written as an entity.
+    """
+    return re.sub(r"[&<>\[\]*`~$|\\]|(?<!\w)_|_(?!\w)|:(?=:)|(?<=:):|(?<=MEDIA):|^#", lambda mark: f"&#{ord(mark[0])};", text, flags=re.MULTILINE)
+
+
+# The site's name is shown because a page chooses its own title, so a title alone could mislead.
+def source_card(number: int, source: str) -> str:
+    """Lay out one source of a report.
+
+    Args:
+        number: Its place in the report.
+        source: The title, link and summary as they were saved, with or without a fence.
+
+    Returns:
+        A bold title that links to the page, its site and a short summary.
+    """
+    lines = [line for line in source.split("\n") if line.strip() and not line.startswith("```")]
+    at = next((n for n, line in enumerate(lines[:2]) if re.match(r"https?://\S+$", line)), None)
+    if at is None:
+        return f"**{number}.** {literal(plain(' '.join(lines)))}"
+    link, title, summary = lines[at], literal(plain(" ".join(lines[:at]))), literal(plain(" ".join(lines[at + 1:])))
+    site = link.split("/")[2].rpartition("@")[2]
+    address = urllib.parse.quote(link, safe="%/:?#@!$&'+,;=~")
+    return f"**{number}. [{title or literal(site)}]({address})** · {literal(site)}" + (f"\n\n{summary}" if summary else "")
+
+
 # Only the view is shortened. The saved file and the library keep every character.
 def layout_report(text: str) -> str:
-    """Lay out a saved report as plain text.
+    """Lay out a saved report for the chat.
 
     Args:
         text: The report as it was saved.
 
     Returns:
-        Its title and date, then a number, title, link and short summary for each source.
+        Markdown: its title and date, then a card for each source.
     """
     head, *sources = re.split(r"^## Source \d+$", text, flags=re.MULTILINE)
     saved = re.search(r"^\*\*Saved:\*\* ([\d-]+ [\d:]+)", head, re.MULTILINE)
-    parts = [f"Research: {head.split(chr(10), 1)[0].removeprefix(REPORT_START)}\n"
-             + (f"Saved {saved[1]}. " if saved else "") + "Web text, not checked."]
-    for number, source in enumerate(sources, 1):
-        lines = [line for line in source.split("\n") if line.strip() and not line.startswith("```")]
-        link = next((n for n, line in enumerate(lines[:2]) if re.match(r"https?://\S+$", line)), None)
-        shown = [" ".join(lines)] if link is None else [" ".join(lines[:link]), lines[link], " ".join(lines[link + 1:])]
-        shown = [line if n == 1 else plain(line) for n, line in enumerate(shown)]
-        parts.append(f"{number}. " + "\n".join(line for line in shown if line))
-    return "\n\n".join(parts)
+    title = literal(head.split("\n", 1)[0].removeprefix(REPORT_START))
+    top = f"### {title}\n\n" + (f"Saved {saved[1]} · " if saved else "") + "*Web text, not checked*"
+    return "\n\n---\n\n".join([top, *(source_card(number, source) for number, source in enumerate(sources, 1))])
 
 
 # A report's web text stays out until it is opened.
@@ -275,10 +307,10 @@ def describe(number: int, hit: dict[str, Any]) -> str:
         why += f", score {hit['score']:.2f}"
     if hit["text"].startswith(REPORT_START):
         title = hit["text"].split("\n", 1)[0].removeprefix(REPORT_START)
-        return f"{number}. Research: {title[:MAX_SHOWN]}\n   Matched by {why}"
+        return f"{number}. **Research:** {literal(title[:MAX_SHOWN])}\n   Matched by {literal(why)}"
     words = " ".join(hit["text"].split())
     shown = words[:MAX_SHOWN] + ("..." if len(words) > MAX_SHOWN else "")
-    return f"{number}. Idea: {shown}\n   Matched by {why}. Reference {hit['source_id']}"
+    return f"{number}. **Idea:** {literal(shown)}\n   Matched by {literal(why)}"
 
 
 # Catches up first, so a note written by another tool or overnight is found too.
@@ -302,12 +334,12 @@ def find(text: str) -> tuple[str, list[str], str]:
             total = db.execute("SELECT COUNT(*) FROM ideas WHERE status != 'rejected'").fetchone()[0]
     except Exception as problem:  # noqa: BLE001 - say what failed instead of showing an empty result
         return f"The search failed ({type(problem).__name__}). Your saved notes are not affected.", [], ""
-    note = "" if state == "ok" or mode in ("keyword", "phrase") else "Search by meaning is off, so this used words only."
+    note = "" if state == "ok" or mode in ("keyword", "phrase") else "*Search by meaning is off, so this used words only.*"
     if not hits:
-        return f"Nothing found for: {query}. Searched {total} saved ideas and reports, not the web.", [], note
+        return f"Nothing found for: {literal(query)}. Searched {total} saved ideas and reports, not the web.", [], note
     more = f", showing the best {MAX_HITS}" if len(hits) > MAX_HITS else ""
     lines = [describe(number, hit) for number, hit in enumerate(hits[:MAX_HITS], 1)]
-    return f"Found {len(hits)} of {total} saved ideas and reports{more}.", lines, note
+    return f"**Found {len(hits)}** of {total} saved ideas and reports{more}.", lines, note
 
 
 def search(text: str) -> str:
@@ -323,24 +355,20 @@ def search(text: str) -> str:
     return "\n\n".join(part for part in (heading, *lines, note) if part)
 
 
-# Hermes shows a command's answer as plain text, so its own question card is what makes results clickable.
-def search_and_open(text: str, ask: Callable[[str, list[Any]], str | None]) -> str:
-    """Answer /search: open the only result, or let the owner click one.
+# A single result is opened, because the owner wants to read it without another step.
+def search_and_open(text: str) -> str:
+    """Answer /search: open the only result, or list them all.
 
     Args:
         text: What the owner typed after the command.
-        ask: Hermes's ask_choice. It gives None when the owner closes the question or nothing can ask.
 
     Returns:
-        The opened result, or the whole list when nothing was clicked.
+        Markdown for the chat.
     """
     heading, lines, note = find(text)
-    choices = [{"value": str(number), "label": line.split("\n")[0][:120]} for number, line in enumerate(lines, 1)]
-    picked = "1" if len(lines) == 1 else ask(f"{heading} Click one to read it.", choices) if lines else None
-    if picked:
-        lines = [show(picked)]
-    hint = f"To read {'another' if picked else 'one'}, type /show and its number, for example: /show 1" if len(choices) > 1 else ""
-    return "\n\n".join(part for part in (heading, *lines, hint, note) if part)
+    hint = "To open one, type `/show` and its number, for example `/show 1`." if len(lines) > 1 else ""
+    shown = [show("1")] if len(lines) == 1 else lines
+    return "\n\n".join(part for part in (heading, *shown, hint, note) if part)
 
 
 # The column name is one of two fixed words, never what was typed.
@@ -364,7 +392,7 @@ def chosen(db: sqlite3.Connection, asked: str) -> sqlite3.Row | None:
     return db.execute(f"SELECT * FROM ideas WHERE {wanted[0]} = ? AND status != 'rejected'", (wanted[1],)).fetchone()
 
 
-# The chat model doesn't see what /search found, so the last results are kept in a file for this.
+# The last results are kept in a file, so a number still works in another chat or after a restart.
 def show(text: str) -> str:
     """Answer /show.
 
@@ -372,7 +400,7 @@ def show(text: str) -> str:
         text: A number from the last search, an idea's reference, or nothing for the first result.
 
     Returns:
-        An idea word for word, a report laid out as plain text, or what went wrong.
+        Markdown: an idea word for word, a report as cards, or what went wrong.
     """
     asked = text.strip().lstrip("#").lower() or "1"
     try:
@@ -383,6 +411,6 @@ def show(text: str) -> str:
         return f"It couldn't be opened ({type(problem).__name__}). Your saved notes are not affected."
     if row is None:
         return "No such result. Type /search and some words first, then /show and a number from the list."
-    body = layout_report(row["text"]) if row["text"].startswith(REPORT_START) else f"Idea {row['source_id']}, saved {row['source_time']}\n\n{row['text'].strip()}"
+    body = layout_report(row["text"]) if row["text"].startswith(REPORT_START) else f"### Idea\n\nSaved {row['source_time'][:16].replace('T', ' ')} UTC · reference {row['source_id']}\n\n{literal(row['text'].strip())}"
     cut = f"\n\n(Only the first {MAX_OPENED} characters are shown.)" if len(body) > MAX_OPENED else ""
     return body[:MAX_OPENED] + cut

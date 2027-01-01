@@ -51,7 +51,7 @@ python3 plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/sc
 | Type | Does |
 | :--- | :--- |
 | `/idea TEXT` | Saves your exact words, under a project if you name one, or in the inbox |
-| `/search WORDS` | Searches what was saved through Hermes, by words and by meaning. Never the web. Opens the only result, or lets you click one. Put exact words in double quotes |
+| `/search WORDS` | Searches what was saved through Hermes, by words and by meaning. Never the web. Answers as a normal chat reply. Opens the only result, or lists several to open with `/show`. Put exact words in double quotes |
 | `/show NUMBER` | Opens another result of the last `/search`. A report shows each source's title, link and a short summary; the saved file keeps everything |
 | "Save this idea: ..." | The same, through the model. Slower, and the model must choose the right tool |
 | `/newproject NAME: PURPOSE` | Writes a proposal. Nothing on the Mac is created outside the workspace |
