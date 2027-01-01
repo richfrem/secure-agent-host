@@ -89,7 +89,7 @@ Keep two local partitions under one owner. “Research” includes non-personal 
 - **Research** is the only destination for verified sandbox exports. Select it explicitly for local research entries, search and review. An untrusted label cannot select Personal. Hold unknown origins outside both.
 - **Moving between topics** requires a separate action. For a private idea, write a fresh question safe for research. Never copy the original, its ID or context automatically. The owner may record a research reference as plain text in Personal. Do not resolve it automatically or create a backlink.
 
-Use one local program and two SQLite files with the same schema. Projects are labels within a partition. Keep search, deletion, backups and recovery independent. No combined search or shared index. The first release uses Python’s sqlite3 module. Verify it in the target interpreter. Follow [dependency management](../../.agent/rules/dependency-management.md) for any later third-party package and its lockfile.
+Use one local program and two SQLite files with the same schema. Projects are labels within a partition. Keep search, deletion, backups and recovery independent. No combined search or shared index. The first release uses Python’s sqlite3 module. Verify it in the target interpreter. Follow the dependency steps in [AGENTS.md](../../AGENTS.md) for any later third-party package and its lockfile.
 
 ## Target workflow across agents
 

@@ -8,7 +8,7 @@ Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (sch
 
 The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) skill. Run them from that folder.
 
-1. **Copy in**: `python3 scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
+1. **Copy in**: `python3 plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
 2. **Start**: `scripts/start.sh NAME`, which runs the start check first, then `openshell sandbox connect NAME`
 3. **Work**: give the agent its task. In stage 2, refuse every request for a new site. Later, review each one:
    ```sh
@@ -17,7 +17,7 @@ The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-a
    openshell rule reject NAME --chunk-id ID --reason "Why"
    ```
    Never use `approve-all`.
-4. **Copy out**: `python3 scripts/copy_out.py FOLDER`, then read `review.txt`. If a file has hidden characters that could disguise code, it stops and prints how to approve that file. Approve it only after looking. Downloading isn't built yet
+4. **Copy out**: `python3 plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_out.py FOLDER`, then read `review.txt`. If a file has hidden characters that could disguise code, it stops and prints how to approve that file. Approve it only after looking. Downloading isn't built yet
 5. **Try it**: `scripts/try-out.sh PROJECT` builds and runs it in a clean sandbox
 6. **Accept**: apply the changes to the real project myself. Check new dependencies and CI changes before running or pushing anything
 7. **Finish**: `openshell sandbox stop NAME`
