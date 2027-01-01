@@ -67,6 +67,21 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 
 **Now** ([status board](docs/planning/status.md)): Hermes runs on a development Mac under four separate accounts, and the owner reaches it from a phone through Tailscale and Entra. Its sandbox there is a Podman container, not the MicroVM the design calls for, so **real keys and sensitive work stay blocked**. To set up a new computer, follow the [end-to-end guide](plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md) and the [plan](docs/planning/plan.md).
 
+## The skills
+
+One plugin, [`secure-agent-host`](plugins/secure-agent-host/README.md), holds the skills for setting up and running this host. They run on the owner's computer, never inside the agent's VM. Several are still drafts: the plugin's README gives each one's status.
+
+| I want to | Skill |
+| :--- | :--- |
+| Check and harden the Mac | [`hardening-mac-hosts`](plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/SKILL.md) |
+| Set up, choose or upgrade the agent and its sandbox | [`building-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/SKILL.md) |
+| Test it, or do the practice run | [`testing-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/SKILL.md) |
+| Start, stop or reach it from my phone | [`running-agent-sandboxes`](plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/SKILL.md) |
+| Have the agent work on my code, and review the changes | [`delegating-code-to-agents`](plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) |
+| Export notes from Hermes, back it up, restore or move it | [`exporting-and-backing-up-hermes`](plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md) |
+| Search and review my ideas and research | [`managing-digital-brain`](plugins/secure-agent-host/.apm/skills/managing-digital-brain/SKILL.md) |
+| Write the skills that run inside Hermes | [`authoring-hermes-skills`](plugins/secure-agent-host/.apm/skills/authoring-hermes-skills/SKILL.md) |
+
 ## Where things are
 
 | Path | Contents |
@@ -87,7 +102,7 @@ All choices and alternatives: [technology matrix](architecture/technology_matrix
 | [remote_access.md](docs/guides/remote_access.md) | Connecting from outside, and home router settings |
 | [operational_policy_matrix.md](docs/guides/operational_policy_matrix.md) | What the agent may do |
 | [operational_workflows.md](docs/guides/operational_workflows.md) | Daily use and emergency stop |
-| [plugins/](plugins/secure-agent-host/README.md) | One plugin, `secure-agent-host`, with the skills for setting up and running this host. Start with `building-agent-sandboxes` to set up, `testing-agent-sandboxes` to test and `running-agent-sandboxes` to start and stop. `exporting-and-backing-up-hermes` and `managing-digital-brain` look after what the agent produces. The practice run and the Mac audit are in use. The rest are drafts or stubs |
+| [plugins/](plugins/secure-agent-host/README.md) | The `secure-agent-host` plugin: [the skills](#the-skills) above, with their scripts and tests |
 | `scripts/`, `tests/` | The stop script, the request checker with its relay, the script that starts the model, the commit checks, and their tests |
 
 Details of the owner's own computers, home and network are kept outside this repo.
