@@ -15,6 +15,8 @@ The skills for setting up and running this host. They harden the Mac, run the un
 | [`managing-digital-brain`](.apm/skills/managing-digital-brain/SKILL.md) | Stores Personal and Research records, links and decisions in separate SQLite files | Local commands, manual and receipt-verified import, export, backup and restore |
 | [`authoring-hermes-skills`](.apm/skills/authoring-hermes-skills/SKILL.md) | Creates, inspects and updates the skills inside Hermes, so their outputs flow into the owner workspace and Digital Brain | Guidance and formatting contract for in-sandbox skills |
 
+**To install the skills for an assistant:** run `apm install` in the project's folder. It installs them for that project only.
+
 Don't rely on a draft for a real agent. The practice run can be used now.
 
 **Setting up a new computer?** Follow the [end-to-end guide](.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md).

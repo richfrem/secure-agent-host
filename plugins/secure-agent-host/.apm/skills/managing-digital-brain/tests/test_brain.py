@@ -24,6 +24,7 @@ Key Functions:
     Pilot.test_same_origin_duplicate_suppressed() - Suppress same-origin duplicate text under a new source ID.
     Pilot.test_different_origin_duplicates_preserved() - Preserve identical text across distinct origins.
     Pilot.test_dedupe_keeps_canonical_and_hides_duplicates() - Keep accepted or annotated copy and hide duplicates.
+    Pilot.test_installed_copy_finds_the_project() - Find the project from any depth, and stop without it.
 """
 import hashlib
 import json
@@ -34,6 +35,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SKILL = Path(__file__).resolve().parents[1]
 REPO = SKILL.parents[4]
@@ -63,6 +65,15 @@ class Pilot(unittest.TestCase):
         self.addCleanup(self.research.close)
         self.payload = (SKILL / "tests/fixtures/ideas.jsonl").read_bytes()
         self.receipt = json.loads((SKILL / "tests/fixtures/receipt.json").read_text())
+
+    def test_installed_copy_finds_the_project(self) -> None:
+        """Find the project from the source and from an APM copy, and stop when there is none."""
+        with mock.patch.dict(os.environ, {"SECURE_AGENT_HOST": ""}):
+            for folder in (SKILL, REPO / ".claude/skills/managing-digital-brain"):
+                self.assertEqual(brain.project_scripts(folder / "scripts/brain.py"), REPO / "scripts")
+            with mock.patch("sys.stderr"), self.assertRaises(SystemExit) as stop:
+                brain.project_scripts(self.root.resolve() / "brain.py")
+        self.assertEqual(stop.exception.code, 3)
 
     def test_capture(self) -> None:
         """Persist exact words and handle literal characters."""
