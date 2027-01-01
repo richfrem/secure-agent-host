@@ -1,6 +1,6 @@
 ---
 name: running-agent-sandboxes
-description: "Operates the secure-agent-host project's running host: first set-up, start, status, stop, emergency stop, Guard sign-in settings, updates, switching the local model, moving to a new Mac and owner-only remote access through a private network and MFA. Use when the user asks to start or stop the agent, check whether it is running, reach it from a phone or laptop away from home, write private-network access rules, add MFA, remove a lost device, end browser sessions, update a part of the host, change which local model the agent uses or set up another Mac. Needs the secure-agent-host project. Not for router settings (use reviewing-home-routers), the practice build (use building-agent-sandboxes), copying code in or out (use delegating-code-to-agents) or backing up Hermes (use exporting-and-backing-up-hermes)."
+description: "Operates the secure-agent-host project's running host: first set-up, start, status, stop, shutting down to free memory, emergency stop, Guard sign-in settings, updates, switching the local model, moving to a new Mac and owner-only remote access through a private network and MFA. Use when the user asks to start or stop the agent, free memory, check whether it is running, reach it from a phone or laptop away from home, write private-network access rules, add MFA, remove a lost device, end browser sessions, update a part of the host, change which local model the agent uses or set up another Mac. Needs the secure-agent-host project. Not for router settings (use reviewing-home-routers), the practice build (use building-agent-sandboxes), copying code in or out (use delegating-code-to-agents) or backing up Hermes (use exporting-and-backing-up-hermes)."
 ---
 
 # Running Agent Sandboxes
@@ -54,6 +54,8 @@ There are two layouts. Find out which is in use with the commands above, and don
 Put `python3` in front of a script. `SHA` is the model server's fingerprint that the owner approved: ask for it, and never take it from the running program.
 
 `--stop` does **not** stop the four-account services. The services start by themselves after a restart, once the owner has signed in. That restart isn't tested.
+
+**To free memory for other work**, follow [freeing-memory.md](references/freeing-memory.md): `stop` leaves the virtual machine running.
 
 ## Stop
 
