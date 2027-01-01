@@ -1,0 +1,12 @@
+[
+  {"query": "update /sandbox/hermes-data/skills/daily-ai-digest/SKILL.md so it saves to our digital brain", "should_trigger": true},
+  {"query": "create a new hermes research skill that follows the workspace export contract", "should_trigger": true},
+  {"query": "add an in-sandbox search-workspace skill to hermes", "should_trigger": true},
+  {"query": "review my hermes skill before installing it from git", "should_trigger": true},
+  {"query": "how should a hermes digest skill format research notes for auto-ingestion?", "should_trigger": true},
+  {"query": "read the current hermes skill first and add idea preservation", "should_trigger": true},
+  {"query": "search my research sqlite database on the mac", "should_trigger": false},
+  {"query": "launch the read-only brain_web viewer", "should_trigger": false},
+  {"query": "run hermes_workspace_sync.py export", "should_trigger": false},
+  {"query": "create a new github actions workflow", "should_trigger": false}
+]

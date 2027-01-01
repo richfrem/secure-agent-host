@@ -36,8 +36,9 @@ Key Functions:
     schema() - Checks a tool's parameters against a fixed list of schema fields, with no outside links.
     message() - Checks one chat message, by its role.
     tool() - Checks one tool definition that runs inside the sandbox.
-    Allowance.__init__() - Starts with nothing used.
+    Allowance.__init__() - Starts with nothing used and fixed allowance limits.
     Allowance.take() - Counts one request, its size and its reply limit, and refuses it when a limit is reached.
+    limits_for() - Return local or default allowance limits, failing closed to DEFAULT_LIMITS.
     check() - Returns (True, clean body) or (False, reason) for one request.
 """
 from __future__ import annotations
@@ -63,8 +64,12 @@ EFFORTS = ("none", "low", "medium", "high")  # how long the model may think firs
 # Send exactly these, never the agent's own headers: a header can switch on a provider's extra features.
 # The supervisor adds the real key itself. It isn't here, so it can't leak from here.
 SEND_HEADERS = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
-# Rehearsal limits; the owner sets the real ones. Text sent also costs money, so its size is limited as well as the reply's.
+# Default limits (remote/unknown providers); text sent also costs money, so its size is limited as well as the reply's.
 PER_MINUTE, PER_DAY, TOKENS_PER_DAY, BYTES_PER_DAY = 20, 500, 400_000, 8_000_000
+DEFAULT_LIMITS: tuple[int, int, int, int] = (PER_MINUTE, PER_DAY, TOKENS_PER_DAY, BYTES_PER_DAY)
+# Higher daily limits for a verified local loopback model backend only (per-minute burst cap stays 20).
+LOCAL_PER_MINUTE, LOCAL_PER_DAY, LOCAL_TOKENS_PER_DAY, LOCAL_BYTES_PER_DAY = 20, 2_000, 8_200_000, 100_000_000
+LOCAL_LIMITS: tuple[int, int, int, int] = (LOCAL_PER_MINUTE, LOCAL_PER_DAY, LOCAL_TOKENS_PER_DAY, LOCAL_BYTES_PER_DAY)
 SCHEMAS = {"items", "additionalProperties", "not"}  # each holds one schema, or true or false
 SCHEMA_LISTS, SCHEMA_MAPS = {"anyOf", "oneOf", "allOf"}, {"properties", "$defs", "definitions"}
 SCHEMA_WORDS = {"type", "title", "description", "required", "enum", "const", "default", "format", "pattern", "minimum", "maximum",
@@ -322,12 +327,37 @@ def tool(value: Any) -> None:
     schema(value["function"].get("parameters", {}))
 
 
+def limits_for(provider_kind: str | None) -> tuple[int, int, int, int]:
+    """Return allowance limits for a provider kind, failing closed to DEFAULT_LIMITS.
+
+    Args:
+        provider_kind: Provider classification; only exact 'local' selects LOCAL_LIMITS.
+
+    Returns:
+        Four-tuple of (per_minute, per_day, tokens_per_day, bytes_per_day).
+    """
+    return LOCAL_LIMITS if provider_kind == "local" else DEFAULT_LIMITS
+
+
 # The provider's own spending limit is still needed: this count starts again when the checker restarts.
 class Allowance:
     """Counts the requests sent on, and refuses more than the limits allow."""
 
-    def __init__(self) -> None:
-        """Start with nothing used."""
+    # Validates any caller-supplied tuple so malformed limits never weaken enforcement.
+    def __init__(self, limits: tuple[int, int, int, int] | None = None) -> None:
+        """Start with nothing used and fixed allowance limits.
+
+        Args:
+            limits: Optional (per_minute, per_day, tokens_per_day, bytes_per_day) tuple.
+                Defaults to DEFAULT_LIMITS when omitted.
+        """
+        if limits is not None and (
+            not isinstance(limits, tuple)
+            or len(limits) != 4
+            or any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in limits)
+        ):
+            raise ValueError("limits must be four positive whole numbers")
+        self.limits: tuple[int, int, int, int] = DEFAULT_LIMITS if limits is None else limits
         self.used: deque = deque()  # (time, tokens, bytes) for each request in the last day
         self.lock = threading.Lock()  # two requests at once must not both take the last place
 
@@ -344,13 +374,14 @@ class Allowance:
         """
         try:
             tokens = json.loads(clean_body)["max_tokens"]
+            per_minute, per_day, tokens_per_day, bytes_per_day = self.limits
             with self.lock:
                 while self.used and self.used[0][0] <= now - 86400:
                     self.used.popleft()
-                need(sum(when > now - 60 for when, _, _ in self.used) < PER_MINUTE, "too_many_this_minute")
-                need(len(self.used) < PER_DAY, "too_many_today")
-                need(sum(spent for _, spent, _ in self.used) + tokens <= TOKENS_PER_DAY, "too_many_tokens_today")
-                need(sum(size for _, _, size in self.used) + len(clean_body) <= BYTES_PER_DAY, "too_much_text_today")
+                need(sum(when > now - 60 for when, _, _ in self.used) < per_minute, "too_many_this_minute")
+                need(len(self.used) < per_day, "too_many_today")
+                need(sum(spent for _, spent, _ in self.used) + tokens <= tokens_per_day, "too_many_tokens_today")
+                need(sum(size for _, _, size in self.used) + len(clean_body) <= bytes_per_day, "too_much_text_today")
                 self.used.append((now, tokens, len(clean_body)))
             return True, ""
         except Refused as error:

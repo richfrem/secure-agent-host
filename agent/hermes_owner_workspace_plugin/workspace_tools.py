@@ -15,9 +15,11 @@ Usage Examples:
 Key Input Dependencies:
     - /sandbox/work/projects-index.json, sent in by hermes_workspace_sync.py push-index
     - The controlled_web plugin beside this one, for research only
+    - library.py beside this file, which makes saved text searchable
     - HERMES_TIMEZONE for the owner's local date, and HERMES_WORK_DIR in tests. Python standard library only
 
 Key Functions:
+    load_library() - Load library.py from beside this file.
     work_dir() - Return the work folder.
     local_now() - Return the time in the owner's time zone.
     slugify() - Turn a name into a safe folder name.
@@ -52,11 +54,28 @@ import unicodedata
 import uuid
 import zoneinfo
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Callable
 
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 MAX_IDEA, MAX_QUERY, MAX_QUEUE, MAX_TRIES = 100_000, 256, 20, 3
 Web = Callable[[str, str, str], dict[str, Any]]
+
+
+# A scheduled job runs this file by its path, so a normal import of its neighbour would fail there.
+def load_library() -> ModuleType:
+    """Load library.py from beside this file.
+
+    Returns:
+        The module, loaded once.
+    """
+    name = "owner_workspace_library"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().with_name("library.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sys.modules[name] = module
+    return sys.modules[name]
 
 
 def work_dir() -> Path:
@@ -208,10 +227,12 @@ def save_idea(text: str) -> str:
     append_text(work_dir() / "inbox" / f"{now:%Y-%m-%d}-ideas.md", entry)
     if project:
         append_text(work_dir() / "projects" / project / "ideas.md", entry)
-        return f"Saved word for word, under {project}. Reference {record['id']}."
+    reference = f"Reference {record['id']}. {load_library().after_save(text)}"
+    if project:
+        return f"Saved word for word, under {project}. {reference}"
     if slugs:
-        return f"Saved word for word, in the inbox. It could belong to {' or '.join(slugs)}. Add @name to choose. Reference {record['id']}."
-    return f"Saved word for word, in the inbox. No known project was named. Reference {record['id']}."
+        return f"Saved word for word, in the inbox. It could belong to {' or '.join(slugs)}. Add @name to choose. {reference}"
+    return f"Saved word for word, in the inbox. No known project was named. {reference}"
 
 
 # The page says PROPOSED until the owner adds the project to the index on the Mac.
@@ -323,7 +344,7 @@ def research(query: str, web: Web = call_web) -> tuple[bool, str]:
         parts.append(f"\n## Source {number}\n\n{fenced(f'{title}{chr(10)}{url}{chr(10)}{chr(10)}{snippet}')}")
     name = f"{now:%Y-%m-%d-%H%M%S}-{(slugify(query) or 'topic')[:40].strip('-')}.md"
     append_text(work_dir() / "research" / name, "".join(parts))
-    return True, f"Saved research/{name} with {len(results)} sources. Not checked for accuracy."
+    return True, f"Saved research/{name} with {len(results)} sources. Not checked for accuracy. {load_library().after_save(''.join(parts))}"
 
 
 def queue_research(query: str) -> str:

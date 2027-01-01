@@ -18,6 +18,7 @@ Key Input Dependencies:
 
 Key Functions:
     FourAccountDaemonTests.test_plist_hardening_and_account_mapping() - Checks all 7 plists.
+    FourAccountDaemonTests.test_relay_launcher_passes_local_model_flag() - Verifies launch_relay.py passes --local-model for 127.0.0.1:18001.
     FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_and_bad_hash() - Rejects missing assets & hash mismatch.
     FourAccountDaemonTests.test_prerequisites_fail_closed_on_missing_extra_shard() - Rejects missing split-GGUF shards.
     FourAccountDaemonTests.test_control_daemons_propagates_launchctl_failure() - Fails closed on launchctl error.
@@ -32,6 +33,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -64,6 +66,27 @@ class FourAccountDaemonTests(unittest.TestCase):
         model_args = by_port[18001]["ProgramArguments"]
         for flag in ("--alias", fad.MODEL_NAME, "--reasoning", "off", "--flash-attn", "on", "-ctk", "q4_0", "-ctv", "q4_0", "--parallel", "1"):
             self.assertIn(flag, model_args)
+
+    # Verifies the root-owned relay launcher targets 127.0.0.1:18001 and passes --local-model.
+    def test_relay_launcher_passes_local_model_flag(self) -> None:
+        """launch_relay.py passes --local-model for the local 127.0.0.1:18001 backend."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            fake_oshell = root / "openshell"
+            fake_oshelld = root / "openshelld"
+            fake_oshell.write_bytes(b"cli")
+            fake_oshelld.write_bytes(b"daemon")
+            written: dict[Path, bytes] = {}
+            with (
+                mock.patch.object(fad, "BIN_DIR", bin_dir),
+                mock.patch.object(fad, "atomic_write_file", side_effect=lambda dst, content, *_a: written.__setitem__(dst, content)),
+            ):
+                fad._write_launchers(staff_gid=20, openshelld_bin=fake_oshelld, openshell_cli_bin=fake_oshell)
+            relay_script = written[bin_dir / "launch_relay.py"].decode("utf-8")
+            self.assertIn("'--provider', 'http://127.0.0.1:18001'", relay_script)
+            self.assertIn("'--local-model'", relay_script)
 
     # Verifies missing Guard config, bad model SHA-256, and unverified archive all fail closed.
     def test_prerequisites_fail_closed_on_missing_and_bad_hash(self) -> None:

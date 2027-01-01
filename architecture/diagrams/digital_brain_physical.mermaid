@@ -1,0 +1,24 @@
+flowchart TB
+  A["Zone 3: Sandbox<br/>Hermes /sandbox/work<br/>(planned: shared scripts/ + own DB,<br/>no host path)"] -->|Requested bytes| G["Zone 2: Management<br/>OpenShell"]
+  subgraph Z["Zone 1: Restricted"]
+    E["Host pull + latest-receipt.json<br/>managing-hermes-data"]
+    K["Auto-ingest WatchPaths<br/>knowledge_schedule.py"]
+    SH["Shared engine in scripts/<br/>SQLite + FastEmbed + 4 search modes"]
+    O["Owner terminal<br/>knowledge.py · select one partition"]
+    E --> K
+    K --> SH
+    O --> SH
+    SH -->|Default| L[("personal/brain.sqlite<br/>+ recall/vectors.sqlite")]
+    SH -->|Explicit / auto-ingest| R[("research/brain.sqlite<br/>+ recall/vectors.sqlite")]
+    L --> B["Personal backup & restore"]
+    R --> C["Research backup & restore"]
+    L --> P["Personal search:<br/>keyword, phrase, semantic, hybrid"]
+    R --> Q["Research search:<br/>keyword, phrase, semantic, hybrid"]
+    R --> V["Read-only viewer (brain_web.py)<br/>127.0.0.1:18775 · mode=ro<br/>Phone via Guard + Tailscale (planned)"]
+  end
+  G --> E
+  style A fill:#fff1dc,stroke:#b36c16
+  style G fill:#eaf7ec,stroke:#438053
+  style L fill:#163e59,color:#fff,stroke:#163e59
+  style R fill:#226645,color:#fff,stroke:#226645
+  style Z fill:#fff6f4,stroke:#b05c54

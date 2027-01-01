@@ -1,0 +1,22 @@
+flowchart TB
+  O["Owner at host"]
+  A["Untrusted agent work<br/>/sandbox/work plain text<br/>(planned: own sandbox DB + shared scripts/)"] -->|Host requests copy| I["Host pull + protected receipt<br/>(managing-hermes-data)"]
+  I -->|latest-receipt.json WatchPaths| W["Auto-ingest + embed<br/>(knowledge_schedule.py)"]
+  W -->|Unknown or conflicting| H["Hold outside search"]
+  subgraph P["Personal · local only"]
+    L[("personal/brain.sqlite<br/>+ recall/vectors.sqlite")]
+    L --> Q["Search: keyword, phrase,<br/>semantic, hybrid"]
+    L --> B["Personal backup"]
+  end
+  subgraph R["Research · owner reviewed"]
+    T[("research/brain.sqlite<br/>+ recall/vectors.sqlite")]
+    T --> S["Search: keyword, phrase,<br/>semantic, hybrid"]
+    T --> V["Local viewer (brain_web.py)<br/>127.0.0.1 · Phone via Guard (planned)"]
+    T --> C["Research backup"]
+  end
+  O -->|Default capture| L
+  O -->|Explicit research entry| T
+  W -->|Verified draft + embedding| T
+  style L fill:#163e59,color:#fff,stroke:#163e59
+  style P fill:#edf5ff,stroke:#46779e
+  style R fill:#eaf7ec,stroke:#438053

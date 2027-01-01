@@ -1,6 +1,6 @@
 # Status
 
-**Updated**: 2026-12-31 · **Phase**: four-account LaunchDaemon isolation ([0012](../../architecture/decisions/0012-four-accounts.md)), Parallel keyless web search ([0017](../../architecture/decisions/0017-controlled-web-search-parallel-keyless.md)), and remote Hermes browser access ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)) on Apple Silicon Podman trial ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
+**Updated**: 2027-01-01 · **Phase**: four-account LaunchDaemon isolation ([0012](../../architecture/decisions/0012-four-accounts.md)), Parallel keyless web search ([0017](../../architecture/decisions/0017-controlled-web-search-parallel-keyless.md)), and remote Hermes browser access ([0018](../../architecture/decisions/0018-remote-hermes-browser-access.md)) on Apple Silicon Podman trial ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md))
 
 One line for each piece of work. Move a line when its state changes, and add the date when it is done. Steps and gates are in the [plan](plan.md).
 
@@ -29,6 +29,9 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 
 ## Waiting for the owner
 
+- [ ] Review and accept proposed decision [0028](../../architecture/decisions/0028-local-model-request-limits.md) (higher local-model chat limits in `request_checker.py` / `model_relay.py`, unit-tested, and installed on the live daemons on 2027-01-01)
+- [ ] [Digital brain](digital_brain.md#implementation-status): shared `scripts/` SQLite + FastEmbed engine, 4-mode search, protected receipts, `WatchPaths` auto-ingester (paused during edits), and local `brain_web.py` are built, for owner test. Waiting on owner to review and accept proposed decisions [0023](../../architecture/decisions/0023-digital-brain-storage.md), [0024](../../architecture/decisions/0024-owner-remote-digital-brain-viewer.md) (phone access not wired), and [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md), and to coordinate VM trial / rehearsal model setup.
+
 - [ ] Accept or change decision [0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md)
 - [ ] Put the new settings into the live services, then do the [acceptance session](../testing/independent_testing_guidebook.md#5-persistent-assistant-one-acceptance-session)
 - [ ] Restart the Mac once and check that Hermes comes back with its data. Not tested
@@ -52,6 +55,8 @@ Historical. Later results are under [Done](#done), and they replace some lines h
 - [ ] MFA enforced by Entra at every sign-in
 
 ## Blocked
+
+- **Automatic 15-minute Digital Brain ingestion via installed export timer:** Confirmed on 2027-01-01 that the installed export runtime (`~/Library/Application Support/secure-agent-host/runtime/installed.json`, commit `d06a49c8`, Dec 28) has no `write_receipt` or `latest-receipt.json` logic, so the 15-minute export timer never updates `latest-receipt.json` and never triggers `local.secure-agent-host.digital-brain-ingest`. Unblocked only after merging receipt support to `origin/main` and running `workspace_schedule.py install` with owner approval.
 
 - **The real envelope (MicroVM isolation), on a Mac.** OpenShell `v0.1.13`+ split compute drivers out of core releases into `ai-openshell/desktop` and `ai-openshell/packages`. On Apple Silicon, upstream CI builds `openshelld` with Docker and Podman drivers only—not the `libkrun` MicroVM driver. Controlled integration trials proceed on Apple Silicon with `openshelld` + Podman ([0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md)). Production MicroVM isolation waits for either a Linux KVM host (`ai-openshell/packages`) or an upstream macOS MicroVM release. **Real credentials and sensitive workloads remain blocked** until the mandatory acceptance gates in [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md) pass.
 - **Real `hermes-agent:v1.1.1` image under `openshelld` strict admission:** Hardened non-root, volume-free image (`localhost/hermes-agent:v1.1.1-hardened`) built and admitted (`PHASE: Ready`) and running on the development Mac with authenticated local inference. Only the MicroVM boundary is still missing.

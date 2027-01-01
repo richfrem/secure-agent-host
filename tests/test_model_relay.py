@@ -23,6 +23,7 @@ Key Functions:
     RelayTest.test_unclear_requests_are_refused() - Odd headers, sizes, addresses and methods are refused.
     RelayTest.test_the_checker_decides() - A field the checker doesn't know is refused.
     RelayTest.test_the_limits_count() - Requests over the limit are refused.
+    RelayTest.test_local_model_limit_selection_and_isolation() - Local limits require --local-model and 127.0.0.1 HTTP, and agent inputs cannot switch limits.
     RelayTest.test_provider_errors_hide_the_key() - A redirect or an error that repeats the key isn't passed on.
     RelayTest.test_no_provider_means_no_answer() - A provider that is off gives a clear refusal.
     RelayTest.test_idle_connections_are_limited() - Extra connections are closed at once, and room comes back.
@@ -44,6 +45,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import model_relay  # noqa: E402
@@ -99,16 +101,17 @@ class RelayTest(unittest.TestCase):
         self.addCleanup(self.provider.shutdown)
         self.relay = self.start(f"http://127.0.0.1:{self.provider.server_port}")
 
-    def start(self, provider: str) -> model_relay.Relay:
+    def start(self, provider: str, local_model: bool = False) -> model_relay.Relay:
         """Start a relay that is stopped after the test.
 
         Args:
             provider: The provider's address.
+            local_model: Whether to pass local_model=True to Relay.
 
         Returns:
             The running relay.
         """
-        relay = model_relay.Relay(0, provider, PASS, KEY)
+        relay = model_relay.Relay(0, provider, PASS, KEY, local_model=local_model)
         threading.Thread(target=relay.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(relay.server_close)
         self.addCleanup(relay.shutdown)
@@ -206,6 +209,40 @@ class RelayTest(unittest.TestCase):
         for _ in range(model_relay.checker.PER_MINUTE):
             self.assertEqual(self.ask()[0], 200)
         self.refused(429, "too_many_this_minute")
+
+    # Proves local_model=True raises daily limits only on verified loopback HTTP, and never from HTTP requests.
+    def test_local_model_limit_selection_and_isolation(self) -> None:
+        """Local limits require local_model=True with http://127.0.0.1 and cannot be switched by requests."""
+        self.assertEqual(self.relay.allowance.limits, model_relay.checker.DEFAULT_LIMITS)
+        local_relay = self.start(f"http://127.0.0.1:{self.provider.server_port}", local_model=True)
+        self.assertEqual(local_relay.allowance.limits, model_relay.checker.LOCAL_LIMITS)
+        for remote_url in ("https://api.example.com", "https://127.0.0.1:8443"):
+            remote_relay = model_relay.Relay(0, remote_url, PASS, KEY, local_model=True)
+            self.addCleanup(remote_relay.server_close)
+            self.assertFalse(remote_relay.local_model)
+            self.assertEqual(remote_relay.allowance.limits, model_relay.checker.DEFAULT_LIMITS)
+        self.relay = local_relay
+        self.refused(400, "unknown_field", body={**BODY, "local_model": True})
+        self.assertEqual(self.ask("X-Local-Model: true", "X-Provider-Kind: local")[0], 200)
+        self.assertEqual(local_relay.allowance.limits, model_relay.checker.LOCAL_LIMITS)
+        # Advance the relay's clock every 20 requests so 505 requests pass 500/day without waiting real minutes.
+        clock = {"now": 1000.0}
+        with mock.patch.object(model_relay.time, "monotonic", side_effect=lambda: clock["now"]):
+            local_fast = self.start(f"http://127.0.0.1:{self.provider.server_port}", local_model=True)
+            default_fast = self.start(f"http://127.0.0.1:{self.provider.server_port}", local_model=False)
+            self.relay = local_fast
+            for idx in range(505):
+                if idx and idx % 20 == 0:
+                    clock["now"] += 61.0
+                self.assertEqual(self.ask()[0], 200)
+            self.relay = default_fast
+            small_body = {**BODY, "max_tokens": 1}
+            for idx in range(model_relay.checker.PER_DAY):
+                if idx and idx % 20 == 0:
+                    clock["now"] += 61.0
+                self.assertEqual(self.ask(body=small_body)[0], 200)
+            clock["now"] += 61.0
+            self.refused(429, "too_many_today", body=small_body)
 
     def test_provider_errors_hide_the_key(self) -> None:
         """A redirect or an error that repeats the key isn't passed on."""

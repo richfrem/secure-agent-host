@@ -33,6 +33,7 @@ Key Functions:
     CheckerTest.test_only_fixed_headers_are_sent() - Proves the fixed headers hold no key and nothing from the agent.
     CheckerTest.test_limits_on_requests_and_tokens() - Proves each limit refuses, and time frees it again.
     CheckerTest.test_text_sent_is_limited_too() - Proves large requests with tiny replies run out of allowance.
+    CheckerTest.test_local_limits_and_fail_closed_selection() - Proves local limits, fail-closed selection, and body/header isolation.
     CheckerTest.test_requests_at_the_same_moment_share_one_limit() - Proves many requests at once never pass a limit.
     CheckerTest.test_a_fault_in_the_checker_refuses() - Proves that an error inside the checker refuses the request, and never passes it.
 """
@@ -252,6 +253,41 @@ class CheckerTest(unittest.TestCase):
             sent += 1
         self.assertEqual(sent, rc.BYTES_PER_DAY // len(large))
         self.assertEqual(allowance.take(large, 10 * sent), (False, "too_much_text_today"))
+
+    # Verifies DEFAULT_LIMITS vs LOCAL_LIMITS, fail-closed limits_for(), and that agent requests cannot change limits.
+    def test_local_limits_and_fail_closed_selection(self) -> None:
+        """Proves local-model limits expand daily quotas while keeping minute burst, and unclear kinds fail closed."""
+        self.assertEqual(rc.DEFAULT_LIMITS, (20, 500, 400_000, 8_000_000))
+        self.assertEqual(rc.LOCAL_LIMITS, (20, 2_000, 8_200_000, 100_000_000))
+        self.assertEqual(rc.limits_for("local"), rc.LOCAL_LIMITS)
+        for unclear in ("remote", None, "", "LOCAL", " local", "unknown", True):
+            self.assertEqual(rc.limits_for(unclear), rc.DEFAULT_LIMITS)  # type: ignore[arg-type]
+        for bad_limits in ((20, 500, 400_000), (20, 500, 0, 8_000_000), (True, 500, 400_000, 8_000_000)):
+            with self.assertRaises(ValueError):
+                rc.Allowance(limits=bad_limits)  # type: ignore[arg-type]
+        small = run(request(max_tokens=1))[1]
+        local_day = rc.Allowance(limits=rc.limits_for("local"))
+        for idx in range(rc.LOCAL_PER_DAY):
+            self.assertEqual(local_day.take(small, 10 * idx), (True, ""))
+        self.assertEqual(local_day.take(small, 10 * rc.LOCAL_PER_DAY), (False, "too_many_today"))
+        local_min = rc.Allowance(limits=rc.LOCAL_LIMITS)
+        for _ in range(rc.LOCAL_PER_MINUTE):
+            self.assertEqual(local_min.take(small, 0), (True, ""))
+        self.assertEqual(local_min.take(small, 59), (False, "too_many_this_minute"))
+        local_tok = rc.Allowance(limits=rc.LOCAL_LIMITS)
+        big_tok = json.dumps({"max_tokens": 1_000_000}).encode()
+        for idx in range(8):
+            self.assertEqual(local_tok.take(big_tok, 100 * idx), (True, ""))
+        self.assertEqual(local_tok.take(json.dumps({"max_tokens": 200_000}).encode(), 900), (True, ""))
+        self.assertEqual(local_tok.take(small, 950), (False, "too_many_tokens_today"))
+        huge = run(request(messages=[{"role": "user", "content": "x" * 200_000}], max_tokens=1))[1]
+        local_bytes, sent = rc.Allowance(limits=rc.LOCAL_LIMITS), 0
+        while local_bytes.take(huge, 10 * sent)[0]:
+            sent += 1
+        self.assertEqual(sent, rc.LOCAL_BYTES_PER_DAY // len(huge))
+        self.assertEqual(local_bytes.take(huge, 10 * sent), (False, "too_much_text_today"))
+        for field in ("limits", "provider_kind", "local_model"):
+            self.refused("unknown_field", request(**{field: "local"}))
 
     # The threads all start together, so without the lock more than the limit could get through.
     def test_requests_at_the_same_moment_share_one_limit(self) -> None:

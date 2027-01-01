@@ -20,6 +20,9 @@ Usage Examples:
 
 Key Input Dependencies:
     - agent/Containerfile (pinned nousresearch/hermes-agent@sha256:... image)
+    - agent/embedding-requirements.txt (pinned packages for search by meaning)
+    - The owner's fastembed-models folder, for the embedding model that is copied into the image
+    - scripts/knowledge_*.py, copied into the sandbox beside the owner_workspace plugin
     - agent/hermes-policy.yaml (OpenShell sandbox policy)
     - hermes_backup.py in the managing-hermes-data skill, run as the owner, for --recreate
     - /Users/agenthost/Library/Application Support/secure-agent-host/{relay-pass.key,web-pass.key}
@@ -33,6 +36,8 @@ Key Functions:
     pinned_agent_image() - Read the exact pinned FROM digest from agent/Containerfile.
     agenthost_env() - Return the isolated XDG/HOME/TMPDIR environment for agenthost.
     resolve_public_url() - Resolve the HTTPS public_url for Hermes native reverse-proxy auth.
+    model_files() - Read the embedding model's files and check each fingerprint.
+    containerfile_text() - Write the instructions for the hardened image.
     build_hardened_image() - Build volume-stripped UID 1000 Hermes image inside agenthost VM.
     host_timezone() - Return the Mac's time zone name.
     run_backup_tool() - Run hermes_backup.py as the owner.
@@ -46,9 +51,11 @@ Key Functions:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import pwd
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -61,6 +68,18 @@ LLAMA_DIR = ROOT / "temp" / "llama-server-trial"
 OSHELL_BIN = ROOT / "temp" / "upstream-build" / "bin" / "openshell"
 HERMES_SKILL = "plugins/hermes-assistant/.apm/skills/managing-hermes-data"  # the owner's data tools
 PLUGINS = {"controlled_web": ROOT / "agent" / "hermes_controlled_web_plugin", "owner_workspace": ROOT / "agent" / "hermes_owner_workspace_plugin"}
+SHARED = tuple(ROOT / "scripts" / f"knowledge_{name}.py" for name in ("store", "vectors", "search"))  # the Mac runs these same files
+EMBEDDING_PACKAGES = ROOT / "agent" / "embedding-requirements.txt"
+# BAAI/bge-small-en-v1.5 as approved in ADR 0026, in the owner's fastembed-models folder.
+MODEL_SNAPSHOT = "models--Qdrant--bge-small-en-v1.5-onnx-Q/snapshots/aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+# Written as shasum prints them, fingerprint first.
+MODEL_SHA256 = {name: fingerprint for fingerprint, name in (line.split() for line in """
+13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd  config.json
+51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431  model_optimized.onnx
+5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a  special_tokens_map.json
+d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66  tokenizer.json
+0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53  tokenizer_config.json
+""".strip().splitlines())}
 POLICY = ROOT / "agent" / "hermes-policy.yaml"
 AGENTHOST_BASE = Path("/Users/agenthost/Library/Application Support/secure-agent-host")
 IMAGE_TAG = "localhost/hermes-agent:v1.1.1-hardened"
@@ -128,6 +147,11 @@ model_overrides:
         - stream_options
         - reasoning_effort
 max_turns: 8
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
 """
 
 START_WEBAPP_SH = """#!/bin/sh
@@ -256,22 +280,47 @@ def resolve_public_url(explicit: Optional[str] = None) -> str:
     return f"https://{dns}" if dns else ""
 
 
-# Builds the volume-stripped, non-root UID/GID 1000:1000 Hermes image inside agenthost's VM.
-def build_hardened_image(image_ref: str) -> None:
-    """Build localhost/hermes-agent:v1.1.1-hardened inside agenthost's Podman VM.
+# Copied from the Mac and checked, so the build doesn't download a model and can't pick up another one.
+def model_files(owner_home: Path) -> dict[str, bytes]:
+    """Read the embedding model's files and check each fingerprint.
 
-    Uses a 2-stage Containerfile (pinned upstream Hermes -> debian:bookworm-slim
-    with full /opt/hermes copied over) staged inside agenthost's 0700 tmp dir so
-    no inherited anonymous VOLUME metadata exists and VM disk usage stays small.
+    Args:
+        owner_home: The owner's home folder.
+
+    Returns:
+        Each file's name and content.
+
+    Raises:
+        RuntimeError: When a file is missing or isn't the approved one.
+    """
+    folder = owner_home / "Library" / "Application Support" / "secure-agent-host" / "fastembed-models" / MODEL_SNAPSHOT
+    files = {}
+    for name, expected in MODEL_SHA256.items():
+        data = (folder / name).read_bytes() if (folder / name).is_file() else b""
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise RuntimeError(f"the embedding model's {name} is missing or isn't the approved one")
+        files[name] = data
+    return files
+
+
+# /opt/hermes is read-only to the agent, so the packages and the model go there.
+def containerfile_text(image_ref: str) -> str:
+    """Write the instructions for the hardened image.
 
     Args:
         image_ref: Pinned upstream Hermes image reference with @sha256 digest.
+
+    Returns:
+        A two-stage Containerfile. Its folder must hold requirements.txt and model/.
     """
-    env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
-    pm = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman", "--connection", "hermes-test"]
-    # NEVER use `podman system prune` here. It deletes stopped containers, and a stopped sandbox holds all of Hermes's data.
-    cfile = (
+    return (
         f"FROM {image_ref} AS upstream\n"
+        "USER root\n"
+        "COPY requirements.txt /tmp/requirements.txt\n"
+        "RUN /opt/hermes/tools/uv-*/uv pip install --python /opt/hermes/.venv/bin/python --no-cache --no-deps "
+        "--only-binary :all: --require-hashes -r /tmp/requirements.txt\n"
+        "COPY model /opt/hermes/embedding-model\n"
+        "RUN chmod -R a+rX /opt/hermes/embedding-model\n"
         "FROM docker.io/library/debian:bookworm-slim\n"
         "RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 git "
         "&& rm -rf /var/lib/apt/lists/*\n"
@@ -285,24 +334,40 @@ def build_hardened_image(image_ref: str) -> None:
         "WORKDIR /sandbox/work\n"
         "USER 1000:1000\n"
     )
+
+
+# Builds the volume-stripped, non-root UID/GID 1000:1000 Hermes image inside agenthost's VM.
+def build_hardened_image(image_ref: str, owner_home: Path) -> None:
+    """Build localhost/hermes-agent:v1.1.1-hardened inside agenthost's Podman VM.
+
+    Uses a 2-stage Containerfile (pinned upstream Hermes -> debian:bookworm-slim
+    with full /opt/hermes copied over) staged inside agenthost's 0700 tmp dir so
+    no inherited anonymous VOLUME metadata exists and VM disk usage stays small.
+
+    Args:
+        image_ref: Pinned upstream Hermes image reference with @sha256 digest.
+        owner_home: The owner's home folder, which holds the embedding model.
+    """
+    files = {"Containerfile": containerfile_text(image_ref).encode(), "requirements.txt": EMBEDDING_PACKAGES.read_bytes()}
+    files |= {f"model/{name}": data for name, data in model_files(owner_home).items()}
+    env_args = [f"{k}={v}" for k, v in agenthost_env().items()]
+    pm = ["/usr/bin/sudo", "-u", "agenthost", "/usr/bin/env", *env_args, "/opt/homebrew/bin/podman", "--connection", "hermes-test"]
+    # NEVER use `podman system prune` here. It deletes stopped containers, and a stopped sandbox holds all of Hermes's data.
     print("Building volume-free hardened Hermes image from pinned digest (~30s)...")
     ah_pw = pwd.getpwnam("agenthost")
     ctx_dir = AGENTHOST_BASE / "tmp" / "hermes-ctx"
-    ctx_dir.mkdir(parents=True, exist_ok=True)
-    os.chown(ctx_dir, ah_pw.pw_uid, ah_pw.pw_gid)
-    os.chmod(ctx_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-    cf_dst = ctx_dir / "Containerfile"
-    cf_dst.write_text(cfile, encoding="utf-8")
-    os.chown(cf_dst, ah_pw.pw_uid, ah_pw.pw_gid)
-    os.chmod(cf_dst, 0o600)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+    shutil.rmtree(ctx_dir, ignore_errors=True)
     try:
-        subprocess.run([*pm, "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(cf_dst), str(ctx_dir)], check=True)
+        (ctx_dir / "model").mkdir(parents=True, mode=0o700)
+        os.chmod(ctx_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+        for name, data in files.items():
+            (ctx_dir / name).write_bytes(data)
+        # Handed over last, so agenthost can't change the folder while root writes to it.
+        for path in (*sorted(ctx_dir.rglob("*"), reverse=True), ctx_dir):
+            os.chown(path, ah_pw.pw_uid, ah_pw.pw_gid)
+        subprocess.run([*pm, "build", "--format", "oci", "-t", IMAGE_TAG, "-f", str(ctx_dir / "Containerfile"), str(ctx_dir)], check=True)
     finally:
-        cf_dst.unlink(missing_ok=True)
-        try:
-            ctx_dir.rmdir()
-        except OSError:
-            pass
+        shutil.rmtree(ctx_dir, ignore_errors=True)
     subprocess.run([*pm, "image", "prune", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
@@ -449,6 +514,7 @@ def sandbox_files(relay_pass: str, web_pass: str, webapp_token: str, public_url:
     ]
     files += [(f"{home}/plugins/{name}/{path.name}", path.read_text(encoding="utf-8"), "644")
               for name, folder in PLUGINS.items() for path in sorted(folder.iterdir()) if path.suffix in (".py", ".yaml")]
+    files += [(f"{home}/plugins/owner_workspace/shared/{path.name}", path.read_text(encoding="utf-8"), "644") for path in SHARED]
     files += [(f"{home}/scripts/{name}.py", JOB_PY.replace("{timezone}", timezone).replace("{job}", job), "600") for name, job in JOBS.items()]
     return files + ([(f"{home}/webapp-session.key", f"{webapp_token}\n", "600")] if webapp_token else [])
 
@@ -522,7 +588,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     else:
         image_ref = pinned_agent_image()
         print(f"Building {IMAGE_TAG} from pinned {image_ref} inside agenthost's Podman VM...")
-        build_hardened_image(image_ref)
+        build_hardened_image(image_ref, Path(pwd.getpwnam(sudo_user).pw_dir))
         print(f"Ensuring {SANDBOX_NAME} sandbox via live openshelld (127.0.0.1:18771)...")
         ssh_cfg, backup = ensure_sandbox(args.recreate, pwd.getpwnam(sudo_user), args.discard_data)
     print(f"Configuring Hermes, its plugins, jobs and scoped passes in {SANDBOX_NAME}...")

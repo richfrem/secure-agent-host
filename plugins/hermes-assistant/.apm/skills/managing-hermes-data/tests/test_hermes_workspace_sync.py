@@ -24,11 +24,14 @@ Key Functions:
     Export.test_deleted_file_stays_deleted() - Don't bring back a file the owner removed.
     Export.test_link_in_the_workspace_is_refused() - Never write through a link.
     Export.test_one_blocked_path_does_not_stop_the_rest() - Place the other files.
+    Export.test_write_receipt_creates_owner_only_files_and_digests() - Write owner-only receipts with digests.
+    Export.test_write_receipt_marks_incomplete_on_conflict_or_refusal() - Mark complete False on conflicts or refusals.
     Settings.test_init_and_config_resolution() - Create the folders and remember them.
     Settings.test_index_rules() - Refuse unsafe or ambiguous project lists.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import sys
@@ -157,6 +160,39 @@ class Export(unittest.TestCase):
         (self.space / "projects/x").write_text("the owner's file")
         done = sync.place_all({"projects/x/a.md": b"1", "research/b.md": b"2"}, self.space, self.state)
         self.assertEqual(done, {"refused": ["projects/x/a.md"], "new": ["research/b.md"]})
+
+    # Verify both the run receipt and latest-receipt.json are owner-only with matching digests.
+    def test_write_receipt_creates_owner_only_files_and_digests(self) -> None:
+        """Write owner-only receipts with accurate SHA-256 digests and counts."""
+        files = {"inbox/ideas.jsonl": b'{"id":"1"}\n', "research/topic.md": b"# Research: topic\n"}
+        results = sync.place_all(files, self.space, self.state)
+        receipt_path = sync.write_receipt(self.state, self.space, "hermes-dev", files, results, [], True)
+        latest_path = self.state / "latest-receipt.json"
+        self.assertTrue(receipt_path.is_file())
+        self.assertTrue(latest_path.is_file())
+        self.assertEqual(receipt_path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(latest_path.stat().st_mode & 0o777, 0o600)
+        data = json.loads(latest_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], 1)
+        self.assertEqual(data["origin"], "hermes-dev")
+        self.assertEqual(data["workspace_dir"], str(self.space.resolve()))
+        self.assertTrue(data["complete"])
+        self.assertEqual(data["counts"], {"new": 2, "updated": 0, "same": 0, "conflict": 0, "refused": 0})
+        self.assertEqual(data["items"]["inbox/ideas.jsonl"]["sha256"], hashlib.sha256(files["inbox/ideas.jsonl"]).hexdigest())
+        self.assertEqual(data["items"]["inbox/ideas.jsonl"]["bytes"], len(files["inbox/ideas.jsonl"]))
+        self.assertEqual(data["items"]["inbox/ideas.jsonl"]["outcome"], "new")
+
+    def test_write_receipt_marks_incomplete_on_conflict_or_refusal(self) -> None:
+        """Mark complete False whenever conflicts or refusals exist."""
+        files = {"inbox/a.md": b"one"}
+        conflict_path = sync.write_receipt(self.state, self.space, "hermes-dev", files, {"conflict": ["inbox/a.md"]}, [], True)
+        conflict_data = json.loads(conflict_path.read_text(encoding="utf-8"))
+        self.assertFalse(conflict_data["complete"])
+        self.assertEqual(conflict_data["counts"]["conflict"], 1)
+        refused_path = sync.write_receipt(self.state, self.space, "hermes-dev", files, {"new": ["inbox/a.md"]}, ["bad.sh: refused"], True)
+        refused_data = json.loads(refused_path.read_text(encoding="utf-8"))
+        self.assertFalse(refused_data["complete"])
+        self.assertEqual(refused_data["counts"]["refused"], 1)
 
 
 # These read and write settings in a temporary folder only.

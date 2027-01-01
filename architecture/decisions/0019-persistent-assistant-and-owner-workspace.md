@@ -1,6 +1,6 @@
 # 0019: Persistent assistant, owner workspace and backups
 
-**Status:** Proposed. Waiting for the owner's yes  
+**Status:** Proposed. Waiting for the owner's yes. "No other database" in the sandbox would be replaced by [0027](0027-save-and-embed-in-one-step.md)  
 **Date:** 2026-12-28  
 **Replaces parts of:** [0018](0018-remote-hermes-browser-access.md): its block on `/api/cron`, its toolset list `file,terminal,web`, and `HERMES_TUI_TOOLSETS`. The rest of 0018 stands. Extends the [workspace flow](../information_systems_architecture.md#6-workspace-flow).
 

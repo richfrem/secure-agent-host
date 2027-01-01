@@ -20,6 +20,15 @@ Run `python3 scripts/preflight_check.py --profile <NAME>` before starting any lo
 
 The reasons are in [host hardening](../../architecture/host_hardening.md) and [decision 0006](../../architecture/decisions/0006-model-relay.md).
 
+## Request checker limits
+
+`scripts/model_relay.py` enforces fixed per-minute and daily limits via `scripts/request_checker.py` ([0028](../../architecture/decisions/0028-local-model-request-limits.md), proposed). Higher local-model limits apply **only** when the relay is started with `--local-model` against a verified `http://127.0.0.1` backend; remote (`https://`) or unflagged relays fail closed to `DEFAULT_LIMITS`:
+
+| Mode | Requests / minute | Requests / day | Reply tokens / day | Text bytes / day |
+| :--- | :--- | :--- | :--- | :--- |
+| **Default / remote (`DEFAULT_LIMITS`)** | 20 | 500 | 400,000 | 8,000,000 |
+| **Local loopback (`--local-model`, `LOCAL_LIMITS`)** | 20 | 2,000 | 8,200,000 | 100,000,000 |
+
 ## Start it
 
 For the real host only, after its [four accounts](../planning/plan.md#accounts-on-the-real-host) exist. Run these in the project's folder, from the administrator's account.

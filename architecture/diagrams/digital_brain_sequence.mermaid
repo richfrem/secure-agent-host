@@ -1,0 +1,31 @@
+sequenceDiagram
+    actor O as Owner at host
+    participant P as Personal (brain + vectors)
+    participant R as Research (brain + vectors)
+    participant W as Auto-ingest (WatchPaths)
+    participant H as Host export
+    participant A as Sandbox (Hermes)
+    alt Private capture
+        O->>P: Enter locally in terminal
+        P->>P: Write SQLite + embed via shared scripts/
+        P-->>O: Personal ID after durable read-back
+    else Agent work
+        H->>A: Request bounded copy through OpenShell
+        A-->>H: Untrusted plain-text bytes through OpenShell
+        H->>H: Write protected latest-receipt.json and gaps
+        H-->>W: WatchPaths trigger on latest-receipt.json
+        W->>W: Verify origin, SHA-256, replay and conflicts
+        alt Verified and permitted
+            W->>R: Commit draft once + embed via FastEmbed (vectors.sqlite)
+            W->>R: Refresh view.html and record embedding_state
+        else Unknown, conflicted or mismatched
+            W->>R: Hold outside search + set coverage_warning
+        end
+    end
+    alt Default search (Personal)
+        O->>P: Search (keyword, phrase, semantic, hybrid)
+        P-->>O: Local matches with type and semantic score
+    else Explicit Research search (CLI or 127.0.0.1 brain_web.py - phone Guard planned)
+        O->>R: Search (keyword, phrase, semantic, hybrid)
+        R-->>O: Matches with type, semantic score, drafts and gaps
+    end

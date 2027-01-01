@@ -1,0 +1,12 @@
+[
+  {"query": "capture a private idea in my digital brain", "should_trigger": true},
+  {"query": "import the latest host receipt into research sqlite", "should_trigger": true},
+  {"query": "turn on automatic ingestion for hermes research into my digital brain", "should_trigger": true},
+  {"query": "launch the read-only searchable digital brain web viewer", "should_trigger": true},
+  {"query": "deduplicate repeated ideas and record a decision in research", "should_trigger": true},
+  {"query": "back up and restore my digital brain sqlite database", "should_trigger": true},
+  {"query": "export finished notes out of the hermes sandbox", "should_trigger": false},
+  {"query": "update daily-ai-digest skill inside hermes", "should_trigger": false},
+  {"query": "start the hermes sandbox and switch local models", "should_trigger": false},
+  {"query": "back up hermes conversations and scheduled jobs", "should_trigger": false}
+]
