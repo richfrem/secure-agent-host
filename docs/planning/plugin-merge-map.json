@@ -1,5 +1,5 @@
 {
- "about": "Proposed merge of three plugins into one. Nothing has been moved. Waiting for the owner's yes.",
+ "about": "How three plugins became one. Approved by the owner on 2027-01-01. See decision 0029. Paths, line numbers and references describe the repository before the move.",
  "made_from_commit": "276c9c1f0f10a63764ed1b9664b6600b7120fc91",
  "date": "2027-01-01",
  "how_to_read": {
@@ -30,7 +30,7 @@
   },
   {
    "old": "managing-hermes-data",
-   "new": "managing-hermes-data"
+   "new": "exporting-and-backing-up-hermes"
   },
   {
    "old": "managing-hermes-knowledge",
@@ -50,7 +50,7 @@
   },
   {
    "old": "transferring-agent-work",
-   "new": "transferring-agent-work"
+   "new": "delegating-code-to-agents"
   }
  ],
  "files": [
@@ -1912,13 +1912,13 @@
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/SKILL.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": [
     {
      "file": "docs/guides/operational_workflows.md",
@@ -1936,35 +1936,35 @@
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/evals/evals.json",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/evals/evals.json",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": []
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/evals/task-success.json",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/evals/task-success.json",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": []
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/scripts/copy_in.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": [
     {
      "file": "docs/planning/digital_brain.md",
@@ -1982,13 +1982,13 @@
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_out.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/scripts/copy_out.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_out.py",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": [
     {
      "file": "docs/planning/plan.md",
@@ -2000,13 +2000,13 @@
   },
   {
    "old_path": "plugins/agent-sandbox/.apm/skills/transferring-agent-work/tests/test_work_in_and_out.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/transferring-agent-work/tests/test_work_in_and_out.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/tests/test_work_in_and_out.py",
    "old_plugin": "agent-sandbox",
    "new_plugin": "secure-agent-host",
    "old_skill": "transferring-agent-work",
-   "new_skill": "transferring-agent-work",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "delegating-code-to-agents",
+   "action": "rename",
+   "reason": "Says what it is for: an agent works on the owner's code",
    "referenced_by": []
   },
   {
@@ -2266,13 +2266,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/SKILL.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "docs/guides/operational_workflows.md",
@@ -2296,13 +2296,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/assets/projects-index.json",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/assets/projects-index.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/assets/projects-index.json",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
@@ -2314,35 +2314,35 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/evals/evals.json",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/evals/evals.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/evals/evals.json",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": []
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/evals/task-success.json",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/evals/task-success.json",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/evals/task-success.json",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": []
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/daily-use.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/references/daily-use.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/daily-use.md",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
@@ -2366,24 +2366,24 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/diagrams/data-flow.mermaid",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/references/diagrams/data-flow.mermaid",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/diagrams/data-flow.mermaid",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": []
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/diagrams/data-flow.png",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/references/diagrams/data-flow.png",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/diagrams/data-flow.png",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
@@ -2395,13 +2395,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/moving-the-data.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/references/moving-the-data.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/moving-the-data.md",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
@@ -2419,13 +2419,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/references/restoring-backups.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/references/restoring-backups.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/references/restoring-backups.md",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md",
@@ -2449,13 +2449,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_backup.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/scripts/hermes_backup.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/hermes_backup.py",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "architecture/technology_matrix.md",
@@ -2491,13 +2491,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/hermes_workspace_sync.py",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "architecture/technology_matrix.md",
@@ -2539,13 +2539,13 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/scripts/workspace_schedule.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/workspace_schedule.py",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": [
     {
      "file": "docs/guides/persistence_and_migration.md",
@@ -2575,24 +2575,24 @@
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/tests/test_hermes_backup.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/tests/test_hermes_backup.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/tests/test_hermes_backup.py",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": []
   },
   {
    "old_path": "plugins/hermes-assistant/.apm/skills/managing-hermes-data/tests/test_hermes_workspace_sync.py",
-   "new_path": "plugins/secure-agent-host/.apm/skills/managing-hermes-data/tests/test_hermes_workspace_sync.py",
+   "new_path": "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/tests/test_hermes_workspace_sync.py",
    "old_plugin": "hermes-assistant",
    "new_plugin": "secure-agent-host",
    "old_skill": "managing-hermes-data",
-   "new_skill": "managing-hermes-data",
-   "action": "move",
-   "reason": "Same skill and file name, in the single plugin",
+   "new_skill": "exporting-and-backing-up-hermes",
+   "action": "rename",
+   "reason": "Names the jobs; 'data' is on the naming guide's list of vague words",
    "referenced_by": []
   },
   {

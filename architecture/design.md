@@ -49,7 +49,7 @@ At stage 2 the agent can reach only the local model, through the relay. The mode
 | **Separate code VM** | Run code I trust less | Exec VM with no way out | Code there can't reach the agent or its key |
 | **Memory and skills** | Have it remember and reuse work | Hash checks and review | A changed file is caught at start |
 | **Cloud model** | Do harder work than the local model can | A separate key with a spending limit | The request checker blocks every known way the [provider could fetch an address](technology_architecture.md#the-model-provider-as-a-way-out) |
-| **Another agent** | Get something Hermes lacks | The [guide to choosing or switching](../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md) | It passes every existing test, in a new VM |
+| **Another agent** | Get something Hermes lacks | The [guide to choosing or switching](../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md) | It passes every existing test, in a new VM |
 | **Chat notifications** | Get alerts in a chat app | One chat app, outbound only | Messages to it do nothing |
 
 **Remote access** is part of the [vision](vision.md), so the project isn't finished without it. It comes after stage 2 so that nothing is reachable remotely until the envelope is proven. The rest are optional.

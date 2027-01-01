@@ -48,18 +48,18 @@ The agent is never installed inside a running VM. It is packed into an image fir
 4. **Start.** OpenShell makes the disk from the file and starts a new VM with the rules on. *(spike)*
 5. **Test.** Every envelope test runs before the VM does real work.
 
-An update repeats all five with a new VM. The agent can't update itself: its rules allow no download site. Dependabot only proposes a new release, and I approve it. The detailed steps are in the skill's [installing guide](../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md).
+An update repeats all five with a new VM. The agent can't update itself: its rules allow no download site. Dependabot only proposes a new release, and I approve it. The detailed steps are in the skill's [installing guide](../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md).
 
 ## 2. Products
 
-See the [technology matrix](technology_matrix.md). Why OpenShell: [decision 0001](decisions/0001-base-repository.md). Why Nginx with oauth2-proxy as the Guard: [decision 0003](decisions/0003-guard.md). Other choices for each outside product, with pros and cons: [options](../plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/references/options.md).
+See the [technology matrix](technology_matrix.md). Why OpenShell: [decision 0001](decisions/0001-base-repository.md). Why Nginx with oauth2-proxy as the Guard: [decision 0003](decisions/0003-guard.md). Other choices for each outside product, with pros and cons: [options](../plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/references/options.md).
 
 ## 3. Required settings
 
 Most of these apply on any platform. The macOS user is the Mac version of a separate, unprivileged account.
 
 - Upstream `openshelld` (`ai-openshell/desktop`) matched to `ai-openshell/openshell` `v0.1.14` or later, built unmodified with recorded provenance.
-- Schema v2 configuration (`[openshell] version = 2`), validated by `openshelld config preflight` and `plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check`.
+- Schema v2 configuration (`[openshell] version = 2`), validated by `openshelld config preflight` and `plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check`.
 - Explicit driver selection: `compute_driver = "vm"` on Linux with KVM for production MicroVM isolation, or `compute_driver = "podman"` on Apple Silicon for controlled integration trials only ([0014](decisions/0014-upstream-openshelld-podman-trial.md)). Never auto-selected.
 - No host folder mounts (`enable_bind_mounts = false` for Podman). Copy files in and out.
 - Loopback-only gateway listener (`127.0.0.1:17670`), never `0.0.0.0`.

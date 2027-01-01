@@ -6,7 +6,7 @@ The steps for the [build order](../../architecture/design.md#3-build-order). The
 
 Commands come from OpenShell's upstream documentation and the verified `openshelld` binary (`ai-openshell/desktop` matched to `ai-openshell/openshell` `v0.1.14`+). Historical rehearsal items ran with `0.1.12` and must be repeated on the chosen release. Check each command with `--help` first. **Stop at any gate that fails.**
 
-**Setting up a new computer?** Start with the [end-to-end guide](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md). It leads through these stages in order.
+**Setting up a new computer?** Start with the [end-to-end guide](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/setting-up-end-to-end.md). It leads through these stages in order.
 
 What is done, in progress and waiting is in [status](status.md). The rehearsal ticks nothing in stages 0 to 2, because those gates must pass on the real host.
 
@@ -62,15 +62,15 @@ Run these on the real host only, from the owner's administrator account, in the 
 
 1. [ ] Create them, one at a time. It asks before each one, and closes each home folder. macOS leaves them open to other standard accounts:
    ```bash
-   python3 plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py create
+   python3 plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py create
    ```
 2. [ ] Prove that none can open another's folder or mine:
    ```bash
-   python3 plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py prove
+   python3 plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/scripts/agent_accounts.py prove
    ```
 3. [ ] Don't sign them in to iCloud, and keep personal files and keys out of them
 
-The practice scripts (`trial_vm.py`) still have `agenttest` and OpenShell 0.1.12 built in for historical rehearsal only. For `openshelld` schema v2 configuration and provenance verification, use [`plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py`](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py).
+The practice scripts (`trial_vm.py`) still have `agenttest` and OpenShell 0.1.12 built in for historical rehearsal only. For `openshelld` schema v2 configuration and provenance verification, use [`plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py`](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py).
 
 **Gate 0**
 - [ ] Discovery was repeated after the fixes, and no problem is left unexplained
@@ -85,7 +85,7 @@ No agent and no real keys.
 1. [ ] Read the current [advisories](https://github.com/ai-openshell/openshell/security/advisories). Pin compatible revisions across `ai-openshell/openshell` (`v0.1.14`+), `ai-openshell/desktop`, and runtime artifacts (`ai-openshell/packages`), and record them in the [technology matrix](../../architecture/technology_matrix.md) and build provenance.
 2. [ ] For **Apple Silicon integration trials (Option B, [0014](../../architecture/decisions/0014-upstream-openshelld-podman-trial.md))**: build unmodified `ai-openshell/desktop` (`openshelld`) with `--no-default-features --features driver-podman` and use rootless Podman. For **production MicroVM isolation (Option A)**: install the matched `ai-openshell/packages` `.deb`/`.rpm` package on Linux with KVM. Never maintain a fork or custom compute driver.
 3. [ ] Run `openshelld` under the dedicated `agenthost` account (user systemd unit on Linux; LaunchAgent / `brew services` wrapper on macOS).
-4. [ ] Write a schema v2 gateway configuration (`~/.config/openshell/gateway.d/00-gateway.toml` or `--config`) with [`plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py`](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py) and validate it with `openshelld --config <file> config preflight`. Select `compute_driver = "podman"` for Option B trials, or `compute_driver = "vm"` for Option A production:
+4. [ ] Write a schema v2 gateway configuration (`~/.config/openshell/gateway.d/00-gateway.toml` or `--config`) with [`plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py`](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py) and validate it with `openshelld --config <file> config preflight`. Select `compute_driver = "podman"` for Option B trials, or `compute_driver = "vm"` for Option A production:
    ```toml
    [openshell]
    version = 2
@@ -138,10 +138,10 @@ No agent and no real keys.
 
 No agent runs, and no real key is created, until the steps before it have passed.
 
-1. [ ] Prove how the image gets from Podman to OpenShell, first with a harmless one. OpenShell documents an exported file, which suits two Mac accounts: [the steps](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md). Then build one image from [`agent/Containerfile`](../../agent/Containerfile), which pins Hermes Agent by digest, and add the tools I need. Check its newest release and [published flaws](https://github.com/NousResearch/hermes-agent/security/advisories) first
+1. [ ] Prove how the image gets from Podman to OpenShell, first with a harmless one. OpenShell documents an exported file, which suits two Mac accounts: [the steps](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/installing-the-agent.md). Then build one image from [`agent/Containerfile`](../../agent/Containerfile), which pins Hermes Agent by digest, and add the tools I need. Check its newest release and [published flaws](https://github.com/NousResearch/hermes-agent/security/advisories) first
 2. [ ] Settle the [local model questions](../guides/local_model.md#settle-before-connecting-the-agent). Turn off Hermes' web page, chat links, add-ons, scheduled jobs, self-updates and any usage reports. Start from the settings in `check_hermes_alone.py`: without them it tried to download chat add-ons. Allow only the path to the relay
-3. [ ] [`copy_in.py`](../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py) packs tracked files and stops on a credential file or key. Built and tested alone. Still to do: the upload
-4. [ ] [`copy_out.py`](../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_out.py) checks the returned archive without unpacking it, then makes a readable review and a patch. Built and tested alone. Still to do: the download. It runs the [copy-out checks](../../architecture/information_systems_architecture.md#6-workspace-flow), then show the diff
+3. [ ] [`copy_in.py`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py) packs tracked files and stops on a credential file or key. Built and tested alone. Still to do: the upload
+4. [ ] [`copy_out.py`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_out.py) checks the returned archive without unpacking it, then makes a readable review and a patch. Built and tested alone. Still to do: the download. It runs the [copy-out checks](../../architecture/information_systems_architecture.md#6-workspace-flow), then show the diff
 5. [ ] Write `scripts/try-out.sh`: build and run the changed project in a clean sandbox with no agent, keys or network
 6. [ ] Finish the [request checker](../../architecture/decisions/0006-model-relay.md). The relay works in the rehearsal with a tiny model's format. What Hermes sends is known ([0009](../../architecture/decisions/0009-hermes-test-changes.md)). Still to do: running it as `agentrelay`, and how it starts. It allows only the fields Hermes needs and refuses the rest, including web tools, `mcp_servers`, and images or PDFs given by web address. See [the model provider as a way out](../../architecture/technology_architecture.md#the-model-provider-as-a-way-out). Test it with a made-up key and a test server first
 7. [ ] Pass Gate 2, part 1. **No real key exists before this**

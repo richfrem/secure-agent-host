@@ -74,4 +74,5 @@ The full list is in [terminology.json](architecture/terminology.json).
 | What can go wrong, and what stops it? | [threat_model.md](architecture/threat_model.md) |
 | How do the machines and networks fit together? | [technology_architecture.md](architecture/technology_architecture.md) |
 | Which products, and why? | [technology_matrix.md](architecture/technology_matrix.md) |
+| Which skills set up and run it? | [the `secure-agent-host` plugin](plugins/secure-agent-host/README.md) |
 | Everything else, in reading order | [architecture/](architecture/README.md) |

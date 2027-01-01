@@ -6,7 +6,7 @@ Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (sch
 
 ## Do a task
 
-The copy scripts are in the [`transferring-agent-work`](../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/SKILL.md) skill. Run them from that folder.
+The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) skill. Run them from that folder.
 
 1. **Copy in**: `python3 scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
 2. **Start**: `scripts/start.sh NAME`, which runs the start check first, then `openshell sandbox connect NAME`
@@ -28,8 +28,8 @@ Full rules: [workspace flow](../../architecture/information_systems_architecture
 
 | Look at | Command |
 | :--- | :--- |
-| Validate gateway config | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
-| Verify build provenance | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
+| Validate gateway config | `python3 plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
+| Verify build provenance | `python3 plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
 | Is OpenShell healthy? | `openshell status` |
 | Recent activity | `openshell logs NAME --since 5m --source sandbox` |
 | Full record | The detailed event log (OCSF) files |
@@ -58,7 +58,7 @@ If it may have reached the Mac, follow [host hardening section 7](../../architec
 
 ## Routine
 
-The `workspace_schedule.py` and `hermes_backup.py` scripts are in the [`managing-hermes-data`](../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md) skill. Run them from that folder, with `python3 scripts/` in front.
+The `workspace_schedule.py` and `hermes_backup.py` scripts are in the [`exporting-and-backing-up-hermes`](../../plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md) skill. Run them from that folder, with `python3 scripts/` in front.
 
 | When | Do |
 | :--- | :--- |

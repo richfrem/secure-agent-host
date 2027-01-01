@@ -1,6 +1,6 @@
 flowchart TB
   O["Owner at host"]
-  A["Untrusted agent work<br/>/sandbox/work plain text<br/>(planned: own sandbox DB + shared scripts/)"] -->|Host requests copy| I["Host pull + protected receipt<br/>(managing-hermes-data)"]
+  A["Untrusted agent work<br/>/sandbox/work plain text<br/>(planned: own sandbox DB + shared scripts/)"] -->|Host requests copy| I["Host pull + protected receipt<br/>(exporting-and-backing-up-hermes)"]
   I -->|latest-receipt.json WatchPaths| W["Auto-ingest + embed<br/>(knowledge_schedule.py)"]
   W -->|Unknown or conflicting| H["Hold outside search"]
   subgraph P["Personal · local only"]

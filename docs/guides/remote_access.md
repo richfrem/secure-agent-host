@@ -114,7 +114,7 @@ All 7 four-account LaunchDaemons (`agentmodel`, `agentrelay`, `agentguard`, `age
 1. **Check that all 7 daemons and Tailscale Serve are running:**
    ```bash
    cd ~/Projects/hobby-projects/secure-agent-host
-   python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
+   python3 plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
    ```
 2. **Only if LaunchDaemons shows `FAIL` (e.g. after you previously ran `stop`):**
    ```bash
@@ -168,7 +168,7 @@ To bring your data across too, follow [moving to another Mac](persistence_and_mi
    Confirm `(tailnet only)` and `|-- / proxy http://127.0.0.1:9444` (never `Funnel on`).
 6. **Verify end-to-end:**
    ```bash
-   python3 plugins/agent-sandbox/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
+   python3 plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/scripts/start_environment.py --remote-status
    python3 scripts/owner_acceptance_test.py --non-interactive --profile mac-apple-silicon-dev \
      --expected-sha256 "<APPROVED_SHA256>" --test T32 --test T34 --test T35 --test T36 --test T37
    ```

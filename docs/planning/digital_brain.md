@@ -4,7 +4,7 @@
 
 **Updated 2027-01-01.** Decisions are linked rather than repeated here: [0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md) (proposed), [0023](../../architecture/decisions/0023-digital-brain-storage.md) (proposed), [0024](../../architecture/decisions/0024-owner-remote-digital-brain-viewer.md) (proposed), [0025](../../architecture/decisions/0025-sqlite-vector-backend.md), [0026](../../architecture/decisions/0026-local-fastembed-embedding-model.md), and [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md) (proposed).
 
-The [owner guide](../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/SKILL.md) lists the Mac commands. **Known limits:** summaries are not generated or embedded yet, and the 38-question benchmark (`tests/test_recall_benchmark.py`) does not run the real FastEmbed model yet.
+The [owner guide](../../plugins/secure-agent-host/.apm/skills/managing-digital-brain/SKILL.md) lists the Mac commands. **Known limits:** summaries are not generated or embedded yet, and the 38-question benchmark (`tests/test_recall_benchmark.py`) does not run the real FastEmbed model yet.
 
 | Capability | Status |
 | --- | --- |
@@ -25,19 +25,19 @@ The [owner guide](../../plugins/hermes-assistant/.apm/skills/managing-hermes-kno
 | **Remaining:** Request checker daily limits ([0028](../../architecture/decisions/0028-local-model-request-limits.md) proposed) | Implemented in `scripts/` (unit-tested; higher local-only limits require `--local-model` + verified `127.0.0.1` HTTP; installed on the live daemons on 2027-01-01; the decision still waits for the owner's yes) |
 | **Remaining:** One shared sandbox connection helper, and hidden-character checks when pushing/pulling Hermes skills | Planned (not started) |
 | **Remaining:** Permanent deletion (`forget`) and independent exclusion checkpoint | Deferred by owner (real notes accepted before `forget` exists; [0027](../../architecture/decisions/0027-save-and-embed-in-one-step.md)) |
-| **Remaining:** Possibly merging the three plugins into one | Open owner decision (not started) |
+| One plugin in place of three ([0029](../../architecture/decisions/0029-one-plugin.md)) | Done in the repository on 2027-01-01. The import job must be reinstalled from the new path before it is resumed |
 | **Remaining:** Owner decisions on whether to remove `dedupe` and whether to remove `view.html` | Open owner decision (not started) |
 | Full host VM regression | Blocked · owner setup (`trial_vm.py trial`) and dedicated rehearsal model required |
 
 ## Testing
 
-Automated unit and integration tests cover the shared engine in `tests/test_knowledge_engine.py`, the application boundary in `tests/test_application_boundary.py`, and the `managing-hermes-knowledge` skill suite under `plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/`. See the [test log](../results/rehearsal/test-log.jsonl) for recorded run outcomes rather than repeating pass counts here.
+Automated unit and integration tests cover the shared engine in `tests/test_knowledge_engine.py`, the application boundary in `tests/test_application_boundary.py`, and the `managing-digital-brain` skill suite under `plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/`. See the [test log](../results/rehearsal/test-log.jsonl) for recorded run outcomes rather than repeating pass counts here.
 
 | Test area | Scope | Open limits |
 | --- | --- | --- |
 | [Shared engine tests](../../tests/test_knowledge_engine.py) | Shared `scripts/knowledge_*.py` save/embed, idempotent retries, conflicts, partition/origin rules, ONNX failure handling, 4-mode search, and plain-text rebuild. | Runs under both system `python3` and `brain-venv/bin/python`. |
-| [Storage, CLI, schedule, viewer and render tests](../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/) | `test_brain.py`, `test_knowledge.py`, `test_knowledge_schedule.py`, `test_brain_web.py`, `test_render.py`, `test_vectors.py`, `test_recall.py`. | Uses isolated temporary directories and test copies; never touches live `~/DigitalBrain`. |
-| [38-question recall benchmark](../../plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests/test_recall_benchmark.py) | Frozen retrieval benchmark across literal, lexical, alias, and Hermes baseline paths. | Does **not** run the real FastEmbed model yet; real-model side-by-side measurement across all four modes remains pending. |
+| [Storage, CLI, schedule, viewer and render tests](../../plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/) | `test_brain.py`, `test_knowledge.py`, `test_knowledge_schedule.py`, `test_brain_web.py`, `test_render.py`, `test_vectors.py`, `test_recall.py`. | Uses isolated temporary directories and test copies; never touches live `~/DigitalBrain`. |
+| [38-question recall benchmark](../../plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests/test_recall_benchmark.py) | Frozen retrieval benchmark across literal, lexical, alias, and Hermes baseline paths. | Does **not** run the real FastEmbed model yet; real-model side-by-side measurement across all four modes remains pending. |
 | Throwaway Hermes container check | Runs the exact `scripts/knowledge_*.py` files with `--network=none` and read-only model mount against test data. | Run by hand on 2027-01-01, not part of the automated suites: Python 3.14.9, `fastembed` 0.10.1, `onnxruntime` 1.32.0. The pinned image lacks only `fastembed`. A throwaway test image is not the live Hermes image; live Hermes chat save/search is not built yet. |
 | Full host VM regression | Full `regression.py` suite against the trial VM and dedicated rehearsal model. | Blocked until owner runs `trial_vm.py trial` with the rehearsal model. |
 | Owner acceptance | Independent owner walkthrough of capture, import, search, review, and recovery. | Open. No automated test grants deployment approval. |
@@ -48,9 +48,9 @@ From the repository root, run the root shared-engine tests and skill tests under
 
 ```sh
 python3 -m unittest tests/test_knowledge_engine.py tests/test_application_boundary.py -v
-python3 -m unittest discover -s plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/tests -v
-python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py --quick
-python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py
+python3 -m unittest discover -s plugins/secure-agent-host/.apm/skills/managing-digital-brain/tests -v
+python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/regression.py --quick
+python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/regression.py
 ```
 
 ### Owner acceptance checklist
@@ -79,7 +79,7 @@ See the [architecture](../../architecture/digital_brain.md), [logical view](../.
 
 I want to say an idea once and find it months later, even if I forget my words or which bot did the research. Show me the original, what was tried, what changed, which sources disagree, what I decided and what I could try next. I want to keep that history if I change agents.
 
-**Put the owner workflow in [hermes-assistant](../../plugins/hermes-assistant/README.md).** Use the skill called `managing-hermes-knowledge` next to `managing-hermes-data`. The first helps the owner use exported work. The second keeps doing transfers and recovery. Keep the library outside both the repository and the export folder, under the owner's control in Zone 1: Restricted.
+**Put the owner workflow in the [secure-agent-host plugin](../../plugins/secure-agent-host/README.md).** Use the skill called `managing-digital-brain` next to `exporting-and-backing-up-hermes`. The first helps the owner use exported work. The second keeps doing transfers and recovery. Keep the library outside both the repository and the export folder, under the owner's control in Zone 1: Restricted.
 
 ## Personal and Research
 
@@ -117,8 +117,8 @@ For future scheduling, warn on the owner side after two missed 15-minute exports
 | Location | Responsibility |
 | --- | --- |
 | [Owner workspace add-on](../../agent/hermes_owner_workspace_plugin/workspace_tools.py) inside Zone 3: Sandbox | Keep existing commands. Later add stable research IDs, links to ideas and bounded capture files. Never grant approval here. |
-| [managing-hermes-data](../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md) | Keep host-initiated export, conflict handling, Hermes backups and restore. Report refusals and incomplete exports. |
-| managing-hermes-knowledge in the same plugin | Handle capture, import, review, search, links, decisions and recovery. Corrections and digests remain planned. Own the Hermes format conversion, examples, manual tools and their tests. Run only on the owner side. |
+| [exporting-and-backing-up-hermes](../../plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md) | Keep host-initiated export, conflict handling, Hermes backups and restore. Report refusals and incomplete exports. |
+| managing-digital-brain in the same plugin | Handle capture, import, review, search, links, decisions and recovery. Corrections and digests remain planned. Own the Hermes format conversion, examples, manual tools and their tests. Run only on the owner side. |
 | Separate agent-memory plugin | Reuse summary, wiki and search capabilities through documented data formats where suitable. Keep reusable improvements there. |
 | Separate agent-ontology plugin | Model selected claims, review evidence, query dependencies and produce private views if needed. |
 | Project scripts/ and tests/ | Own any installed runtime, shared code or independent security control. Keep sandbox provisioning and regression in their existing skills. |
@@ -128,9 +128,9 @@ Follow [0021](../../architecture/decisions/0021-where-scripts-live.md). Skills m
 ## Existing limits and decisions
 
 - Hermes keeps its own conversations, tasks, jobs and native memory. The separate owner library uses the SQLite design in [0023](../../architecture/decisions/0023-digital-brain-storage.md). Owner acceptance of [0019](../../architecture/decisions/0019-persistent-assistant-and-owner-workspace.md) and 0023 remains open. Neither local implementation nor passing tests authorize a return channel or deployment.
-- The [workspace guide](../guides/persistence_and_migration.md) describes capture and export. The [exporter](../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts/hermes_workspace_sync.py) limits a file to 2 MiB, the stream to 64 MiB and entries to 5,000. A growing ideas.jsonl can be refused. One file per idea inside the VM would eventually hit the count limit too.
+- The [workspace guide](../guides/persistence_and_migration.md) describes capture and export. The [exporter](../../plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts/hermes_workspace_sync.py) limits a file to 2 MiB, the stream to 64 MiB and entries to 5,000. A growing ideas.jsonl can be refused. One file per idea inside the VM would eventually hit the count limit too.
 - Current research notes contain search results. A snippet alone cannot establish what the linked page says. The current briefing lists recent work. Keep that list available when synthesis fails.
-- The [copy-in tool](../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/scripts/copy_in.py) packs committed Git content. Never commit private notes to use it. Do not add a vault mount, a listening search service or a new route from the VM.
+- The [copy-in tool](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py) packs committed Git content. Never commit private notes to use it. Do not add a vault mount, a listening search service or a new route from the VM.
 
 ## Storage and embedding choices
 

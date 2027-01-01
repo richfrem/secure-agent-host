@@ -7,19 +7,19 @@ Secure Agent Host is the design and build plan for running a capable self-hosted
 - [ARCHITECTURE.md](ARCHITECTURE.md): the whole design on one page. Read it first. Keep it short, and update it when the overview diagram changes.
 - [architecture/](architecture/README.md): why, what and how. Its README gives the reading order and which file wins when two disagree.
 - [docs/](docs/README.md): `guides/` (set up, start, use, back up), `testing/` (how to test), `results/` (what happened, written by scripts) and `planning/` (status and plan). Put a new document in the folder that fits, and NEVER start another top-level folder for documents. ALWAYS read [status.md](docs/planning/status.md) before starting work. Move the line when work starts or finishes, and NEVER repeat test results there.
-- [plugins/](plugins/README.md): APM plugins with skills for setting up and running the host. Some are still stubs, and each plugin's README gives the status; NEVER describe a stub as working, and NEVER install them inside the agent's VM.
+- [plugins/](plugins/secure-agent-host/README.md): one APM plugin, `secure-agent-host`, with the skills for setting up and running the host ([0029](architecture/decisions/0029-one-plugin.md)). Some are still drafts, and its README gives the status; NEVER describe a draft or stub as working, and NEVER install it inside the agent's VM.
 - The superseded design, research and old reviews were removed on 2026-12-25. They aren't part of this repo. NEVER bring them back into a tracked file, because they hold household details.
 - Companion folder, outside this repo: `~/Projects/new-macbook-setup`. It holds everything about the owner's own Macs: models, memory, plans for each one, and the local model runbook. NEVER put those details here. Its `README.md` summarises hardening and remote access from here; ALWAYS keep the two in step.
 - Companion folder, outside this repo: `~/Projects/hobby-projects/device-security-scan`. It owns the home router checklists and the smart-device inventory. NEVER copy its results, weaknesses, router or device brands, network layout, device names, addresses or household details into this repo, because it is on GitHub.
-- `agent/Containerfile`: the agent's exact release (pinned by version and SHA-256 fingerprint), watched by Dependabot. NEVER use a floating tag such as `latest`, and NEVER merge an update without the steps in the skill's [looking-after.md](plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/looking-after.md#updating-the-agent).
+- `agent/Containerfile`: the agent's exact release (pinned by version and SHA-256 fingerprint), watched by Dependabot. NEVER use a floating tag such as `latest`, and NEVER merge an update without the steps in the skill's [looking-after.md](plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/looking-after.md#updating-the-agent).
 - `agent/hermes_*_plugin/`: Hermes's two add-ons, which run inside the sandbox. `provision_agenthost_sandbox.py` copies them in. Their test is in `tests/`.
-- `scripts/` and `tests/`: the installed runtime, security controls, stop script, shared code and commit checks, with their tests and the diagram checks ([0021](architecture/decisions/0021-where-scripts-live.md)). The installed runtime NEVER depends on a skill. A skill's own scripts and tests stay in that skill's folder: set-up is in `building-agent-sandboxes`; the `check_*.py` checks, test runner and practice VM are in `testing-agent-sandboxes`; start-up is in `running-agent-sandboxes`; Hermes's export, backup and timers are in `managing-hermes-data`; the copy-in and copy-out scripts are in `transferring-agent-work`. Read [rehearsal_guide.md](docs/testing/rehearsal_guide.md) for what has been tried.
+- `scripts/` and `tests/`: the installed runtime, security controls, stop script, shared code and commit checks, with their tests and the diagram checks ([0021](architecture/decisions/0021-where-scripts-live.md)). The installed runtime NEVER depends on a skill. A skill's own scripts and tests stay in that skill's folder: set-up is in `building-agent-sandboxes`; the `check_*.py` checks, test runner and practice VM are in `testing-agent-sandboxes`; start-up is in `running-agent-sandboxes`; Hermes's export, backup and timers are in `exporting-and-backing-up-hermes`; the copy-in and copy-out scripts are in `delegating-code-to-agents`; the owner's library is in `managing-digital-brain`; skills that run inside Hermes are written with `authoring-hermes-skills`; the Mac audit is in `hardening-mac-hosts`. Read [rehearsal_guide.md](docs/testing/rehearsal_guide.md) for what has been tried.
 
 ## Core Commands
 **Testing.** Check what is due first. It shows each test's last pass, why to repeat it, and the last full regression:
 
 ```bash
-python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list
+python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py --list
 ```
 
 | When | Run | Who |
@@ -27,11 +27,11 @@ python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose
 | While editing a script | `regression.py --quick`: unit tests, about 20 seconds | Assistant |
 | After any change to a script, test, rule or setting, and ALWAYS before a commit or merge that includes one | `regression.py`: the full regression, about 6 minutes. The trial VM must be running | Assistant |
 | After updating OpenShell, Nginx, oauth2-proxy, Tailscale, Python or macOS | The full regression, then the owner's tests for that part | Both |
-| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
+| When `--list` recommends a test marked `you`, or after a change in Entra or Tailscale | `python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/choose_tests.py`: tick boxes, then one test at a time | Owner, in Terminal |
 | Only documents changed | `regression.py --quick`, because some tests compare the guides with the scripts | Assistant |
 
 ```bash
-python3 plugins/agent-sandbox/.apm/skills/testing-agent-sandboxes/scripts/regression.py
+python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/regression.py
 ```
 
 - NEVER call a change working, or merge it, while something shows Failed. Say which tests were not run.

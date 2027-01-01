@@ -26,7 +26,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AGENTS = ROOT / "plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/assets/agents.json"
+AGENTS = ROOT / "plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/assets/agents.json"
 IMAGES = re.findall(r"^FROM\s+(\S+)", (ROOT / "agent/Containerfile").read_text(), re.MULTILINE)
 
 

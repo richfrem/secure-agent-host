@@ -90,7 +90,7 @@ import guard_nginx_config as gnc  # noqa: E402
 import install_four_account_daemons as fad  # noqa: E402
 import verify_inference_runtime as vir  # noqa: E402
 
-HERMES_DATA = ROOT / "plugins/hermes-assistant/.apm/skills/managing-hermes-data/scripts"
+HERMES_DATA = ROOT / "plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/scripts"
 DEFAULT_OUT = ROOT / "temp" / "owner-acceptance"
 DEFAULT_SSH_CFG = ROOT / "temp" / "llama-server-trial" / "ssh-config-dev"
 DEFAULT_MODEL = Path.home() / "models" / "audit" / "qwen4-original" / "UD-Q4_K_M" / "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
@@ -734,7 +734,7 @@ def run_remote_browser_checks(selected: set[str], session_id: str, profile: str)
 
 # Loaded only when asked for, so the host still starts and stops if that skill is missing or broken.
 def hermes_data() -> tuple[Any, Any]:
-    """Load the owner's data tools from the managing-hermes-data skill.
+    """Load the owner's data tools from the exporting-and-backing-up-hermes skill.
 
     Returns:
         The hermes_backup and workspace_schedule modules.
