@@ -5,6 +5,8 @@
 **Replaces parts of:** [0019](0019-persistent-assistant-and-owner-workspace.md): "No other database" in the sandbox. The rest of 0019 stands.  
 **Adds to:** [0023](0023-digital-brain-storage.md), [0025](0025-sqlite-vector-backend.md) and [0026](0026-local-fastembed-embedding-model.md)
 
+Names in the text are from before [0029](0029-one-plugin.md): `managing-hermes-knowledge` is now `managing-digital-brain`, in the `secure-agent-host` plugin.
+
 ## Why
 
 An idea or a research report saved in Hermes is only text until the Mac fetches it. Until then it can't be found by meaning, and Hermes can never search by meaning. The owner wants saving to be one step, with nothing to run afterwards.
