@@ -13,11 +13,12 @@ Usage Examples:
     db.close()
 
 Key Input Dependencies:
-    - Shared module scripts/knowledge_store.py
+    - Shared module scripts/knowledge_store.py in the secure-agent-host project, above this file or named by SECURE_AGENT_HOST
     - A library root chosen by the owner, outside the repository and the export folder
     - Export bytes in Hermes ideas.jsonl form, with a local import receipt
 
 Key Functions:
+    project_scripts() - Find the project's shared scripts folder.
     _reexec_argv() - Return the validated process argument vector for venv re-execution.
     maybe_reexec_venv() - Re-exec into the local brain-venv Python when fastembed is absent.
     open_db() - Open Personal or Research partition of the owner library.
@@ -44,7 +45,30 @@ import sys
 import uuid
 from pathlib import Path
 
-REPO_SCRIPTS = Path(__file__).resolve().parents[6] / "scripts"
+
+# APM installs copies of this skill at another depth, so this looks upwards. It never uses the current folder.
+def project_scripts(here: Path = Path(__file__).resolve()) -> Path:
+    """Find the project's shared scripts folder.
+
+    Args:
+        here: This file.
+
+    Returns:
+        The folder that holds knowledge_store.py.
+
+    Raises:
+        SystemExit: With code 3, when the project isn't there.
+    """
+    named = os.environ.get("SECURE_AGENT_HOST", "")
+    places = [*here.parents, *([Path(named).expanduser().resolve()] if named else [])]
+    found = next((p for p in places if (p / "architecture/baseline.json").is_file() and (p / "scripts/knowledge_store.py").is_file()), None)
+    if not found:
+        print("Nothing was done: this needs the secure-agent-host project. Set SECURE_AGENT_HOST to its folder.", file=sys.stderr)
+        raise SystemExit(3)
+    return found / "scripts"
+
+
+REPO_SCRIPTS = project_scripts()
 if str(REPO_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(REPO_SCRIPTS))
 

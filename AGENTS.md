@@ -48,6 +48,14 @@ python3 plugins/secure-agent-host/.apm/skills/testing-agent-sandboxes/scripts/re
 - Every run is added to `docs/results/rehearsal/test-log.jsonl`, full regressions included. Commit it with the change. NEVER edit it by hand.
 - The page with every check is `temp/regression/report.html`.
 
+**Skills in this project.** `apm.yml` installs the plugin's skills for assistants working here, into `.claude/skills/` and `.agents/skills/`. Git ignores those copies. Run this after a fresh clone, a pull or a skill change, then start a new session:
+
+```bash
+apm install
+```
+
+- NEVER edit an installed copy: change the skill in `plugins/`. Run tests, timers and the viewer from `plugins/`, never from a copy.
+
 **Checks before each commit.** Gitleaks looks for keys, and `scripts/check_private_words.py` looks for household details. `scripts/refuse_direct_push.py` refuses a push straight to `main`; ALWAYS use a branch and a pull request. Turn them on once in each copy of the project:
 
 ```bash
