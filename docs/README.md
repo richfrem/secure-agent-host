@@ -10,6 +10,7 @@ How to build, use and test this project, and how the work is going. The design, 
 | **Start, stop** or sign everyone out | [Daily operations](guides/remote_access.md#daily-operations-start-phone-access-stop-revoke) |
 | **Stop it in an emergency** | [Emergency stop](guides/operational_workflows.md#emergency-stop) |
 | **Use** the assistant, back up, restore or move Macs | [Persistence and migration](guides/persistence_and_migration.md) |
+| Find the right **skill** for a job | [The `secure-agent-host` plugin](../plugins/secure-agent-host/README.md) |
 | Know what the agent **may do** | [Policy matrix](guides/operational_policy_matrix.md) |
 | Connect a **local model** | [Local model](guides/local_model.md) |
 | **Test** the live system | [Testing guidebook](testing/independent_testing_guidebook.md) |

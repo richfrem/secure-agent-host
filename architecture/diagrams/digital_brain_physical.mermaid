@@ -1,7 +1,7 @@
 flowchart TB
   A["Zone 3: Sandbox<br/>Hermes /sandbox/work<br/>(planned: shared scripts/ + own DB,<br/>no host path)"] -->|Requested bytes| G["Zone 2: Management<br/>OpenShell"]
   subgraph Z["Zone 1: Restricted"]
-    E["Host pull + latest-receipt.json<br/>managing-hermes-data"]
+    E["Host pull + latest-receipt.json<br/>exporting-and-backing-up-hermes"]
     K["Auto-ingest WatchPaths<br/>knowledge_schedule.py"]
     SH["Shared engine in scripts/<br/>SQLite + FastEmbed + 4 search modes"]
     O["Owner terminal<br/>knowledge.py · select one partition"]

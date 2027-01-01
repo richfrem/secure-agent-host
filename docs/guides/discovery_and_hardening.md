@@ -18,7 +18,7 @@ Read-only. Change nothing in this step.
 
 ### Mac checks
 
-The quick way is the `hardening-mac-hosts` skill's [check_mac.sh](../../plugins/host-security/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh). It is read-only, runs most of the checks below plus a few more, and lists what to check by hand. Keep it in step with this list.
+The quick way is the `hardening-mac-hosts` skill's [check_mac.sh](../../plugins/secure-agent-host/.apm/skills/hardening-mac-hosts/scripts/check_mac.sh). It is read-only, runs most of the checks below plus a few more, and lists what to check by hand. Keep it in step with this list.
 
 ```bash
 fdesetup status; csrutil status; spctl --status

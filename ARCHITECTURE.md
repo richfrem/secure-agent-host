@@ -46,6 +46,20 @@ The local model runs on the computer, outside the VM. A model is only a large fi
 
 **Two ways to use the model:** through the agent, or by direct chat from a small VM of its own. Both go through the supervisor and the request checker ([0011](architecture/decisions/0011-two-ways-to-the-model.md)).
 
+## Skills that set it up and run it
+
+They are in one plugin, [`secure-agent-host`](plugins/secure-agent-host/README.md), and run on the computer, never in the agent's VM. The installed controls never depend on a skill ([0021](architecture/decisions/0021-where-scripts-live.md), [0029](architecture/decisions/0029-one-plugin.md)).
+
+| Part of the design | Skill |
+| :--- | :--- |
+| The computer itself | `hardening-mac-hosts` |
+| The sandbox and its controls | `building-agent-sandboxes`, `testing-agent-sandboxes`, `running-agent-sandboxes` |
+| My way in | `running-agent-sandboxes` |
+| Code sent to the agent and back | `delegating-code-to-agents` |
+| Notes and backups | `exporting-and-backing-up-hermes` |
+| My library of ideas and research, in zone 1 | `managing-digital-brain` |
+| Skills that run inside the agent | `authoring-hermes-skills` |
+
 ## Names that are easy to mix up
 
 | Name | What it is |

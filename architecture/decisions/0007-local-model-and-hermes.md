@@ -15,7 +15,7 @@ The plan began with Claude Code and a paid cloud key, and left a local model for
 
 1. **The local model is the first path.** A paid cloud model becomes an optional add-on.
 2. **Hermes Agent is the first agent.** It starts in the terminal. Its web page, chat links and add-ons stay off until each is chosen and tested.
-3. **The agent stays replaceable.** The setup skill has a [guide to choosing or switching](../../plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md), with a script that reads current facts.
+3. **The agent stays replaceable.** The setup skill has a [guide to choosing or switching](../../plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/references/choosing-an-agent.md), with a script that reads current facts.
 4. **Hermes waits for the real envelope.** The practice VM runs an OpenShell version with known critical flaws, so it must not hold a real agent. The practice run ends with a small harmless script instead.
 
 5. **Its release is pinned, and updates are proposed, not automatic.** `agent/Containerfile` holds the exact version and fingerprint. Dependabot opens a pull request for a newer one. Copying Hermes' code into this repository, or linking to it as a submodule, was rejected: it is large, and we don't change it.

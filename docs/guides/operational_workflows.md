@@ -6,9 +6,9 @@ Day-to-day use once stage 2 is built. Commands follow upstream `openshelld` (sch
 
 ## Do a task
 
-The copy scripts are in the [`transferring-agent-work`](../../plugins/agent-sandbox/.apm/skills/transferring-agent-work/SKILL.md) skill. Run them from that folder.
+The copy scripts are in the [`delegating-code-to-agents`](../../plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/SKILL.md) skill. Run these from the project's folder.
 
-1. **Copy in**: `python3 scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
+1. **Copy in**: `python3 plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_in.py PROJECT FOLDER`, with a new folder outside the project. To send only one folder of a project, give that folder as `PROJECT`. Uploading isn't built yet
 2. **Start**: `scripts/start.sh NAME`, which runs the start check first, then `openshell sandbox connect NAME`
 3. **Work**: give the agent its task. In stage 2, refuse every request for a new site. Later, review each one:
    ```sh
@@ -17,7 +17,7 @@ The copy scripts are in the [`transferring-agent-work`](../../plugins/agent-sand
    openshell rule reject NAME --chunk-id ID --reason "Why"
    ```
    Never use `approve-all`.
-4. **Copy out**: `python3 scripts/copy_out.py FOLDER`, then read `review.txt`. If a file has hidden characters that could disguise code, it stops and prints how to approve that file. Approve it only after looking. Downloading isn't built yet
+4. **Copy out**: `python3 plugins/secure-agent-host/.apm/skills/delegating-code-to-agents/scripts/copy_out.py FOLDER`, then read `review.txt`. If a file has hidden characters that could disguise code, it stops and prints how to approve that file. Approve it only after looking. Downloading isn't built yet
 5. **Try it**: `scripts/try-out.sh PROJECT` builds and runs it in a clean sandbox
 6. **Accept**: apply the changes to the real project myself. Check new dependencies and CI changes before running or pushing anything
 7. **Finish**: `openshell sandbox stop NAME`
@@ -28,8 +28,8 @@ Full rules: [workspace flow](../../architecture/information_systems_architecture
 
 | Look at | Command |
 | :--- | :--- |
-| Validate gateway config | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
-| Verify build provenance | `python3 plugins/agent-sandbox/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
+| Validate gateway config | `python3 plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py check --config FILE && openshelld --config FILE config preflight` |
+| Verify build provenance | `python3 plugins/secure-agent-host/.apm/skills/building-agent-sandboxes/scripts/openshelld_profile.py verify-provenance --manifest FILE --binary openshelld` |
 | Is OpenShell healthy? | `openshell status` |
 | Recent activity | `openshell logs NAME --since 5m --source sandbox` |
 | Full record | The detailed event log (OCSF) files |
@@ -58,7 +58,7 @@ If it may have reached the Mac, follow [host hardening section 7](../../architec
 
 ## Routine
 
-The `workspace_schedule.py` and `hermes_backup.py` scripts are in the [`managing-hermes-data`](../../plugins/hermes-assistant/.apm/skills/managing-hermes-data/SKILL.md) skill. Run them from that folder, with `python3 scripts/` in front.
+The `workspace_schedule.py` and `hermes_backup.py` scripts are in the [`exporting-and-backing-up-hermes`](../../plugins/secure-agent-host/.apm/skills/exporting-and-backing-up-hermes/SKILL.md) skill. Run them from that folder, with `python3 scripts/` in front.
 
 | When | Do |
 | :--- | :--- |

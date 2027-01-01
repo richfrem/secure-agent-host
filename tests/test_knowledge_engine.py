@@ -13,7 +13,7 @@ Usage Examples:
 
 Key Input Dependencies:
     - scripts/knowledge_store.py, scripts/knowledge_vectors.py, scripts/knowledge_search.py
-    - plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts/brain.py (Mac partition check)
+    - plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts/brain.py (Mac partition check)
     - Python standard library only
 
 Key Functions:
@@ -61,7 +61,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/scripts"))
+sys.path.insert(0, str(ROOT / "plugins/secure-agent-host/.apm/skills/managing-digital-brain/scripts"))
 
 import brain  # noqa: E402
 import knowledge_search  # noqa: E402

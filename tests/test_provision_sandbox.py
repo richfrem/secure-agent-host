@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import provision_agenthost_sandbox as provision  # noqa: E402
 
-MAC_PACKAGES = ROOT / "plugins/hermes-assistant/.apm/skills/managing-hermes-knowledge/requirements.txt"
+MAC_PACKAGES = ROOT / "plugins/secure-agent-host/.apm/skills/managing-digital-brain/requirements.txt"
 
 
 # The image and the sandbox are two places: packages and model in the first, search files in the second.
