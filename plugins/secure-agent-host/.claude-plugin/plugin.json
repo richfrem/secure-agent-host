@@ -5,7 +5,8 @@
   "author": {
     "name": "richfrem"
   },
-  "license": "MIT",
+  "repository": "https://github.com/richfrem/secure-agent-host",
+  "license": "Apache-2.0",
   "keywords": [
     "secure-agent-host",
     "agent-sandbox",

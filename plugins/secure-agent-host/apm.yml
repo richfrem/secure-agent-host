@@ -2,4 +2,6 @@ name: secure-agent-host
 version: 0.2.0
 description: "Hardens a Mac, runs an untrusted AI agent in a sandbox on it, and keeps the owner's copies of the agent's work, backups and Digital Brain"
 author: richfrem
-license: MIT
+license: Apache-2.0
+repository: https://github.com/richfrem/secure-agent-host
+includes: auto  # every skill in .apm/skills
