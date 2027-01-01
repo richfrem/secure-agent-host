@@ -127,6 +127,9 @@ agent:
     - desktop_ui
     - catalog
     - project
+skills:
+  external_dirs:
+    - plugins/owner_workspace/skills
 tools:
   tool_search:
     enabled: "off"
@@ -515,6 +518,8 @@ def sandbox_files(relay_pass: str, web_pass: str, webapp_token: str, public_url:
     files += [(f"{home}/plugins/{name}/{path.name}", path.read_text(encoding="utf-8"), "644")
               for name, folder in PLUGINS.items() for path in sorted(folder.iterdir()) if path.suffix in (".py", ".yaml")]
     files += [(f"{home}/plugins/owner_workspace/shared/{path.name}", path.read_text(encoding="utf-8"), "644") for path in SHARED]
+    files += [(f"{home}/plugins/owner_workspace/{path.relative_to(PLUGINS['owner_workspace'])}", path.read_text(encoding="utf-8"), "644")
+              for path in sorted(PLUGINS["owner_workspace"].glob("skills/*/SKILL.md"))]
     files += [(f"{home}/scripts/{name}.py", JOB_PY.replace("{timezone}", timezone).replace("{job}", job), "600") for name, job in JOBS.items()]
     return files + ([(f"{home}/webapp-session.key", f"{webapp_token}\n", "600")] if webapp_token else [])
 

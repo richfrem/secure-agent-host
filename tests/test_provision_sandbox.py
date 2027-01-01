@@ -73,6 +73,9 @@ class Provision(unittest.TestCase):
         for name in ("knowledge_store.py", "knowledge_vectors.py", "knowledge_search.py"):
             self.assertEqual(files[f"/sandbox/hermes-data/plugins/owner_workspace/shared/{name}"], (ROOT / "scripts" / name).read_text())
         self.assertIn("/sandbox/hermes-data/plugins/owner_workspace/library.py", files)
+        for name in ("search", "show"):
+            self.assertIn(f"/sandbox/hermes-data/plugins/owner_workspace/skills/{name}/SKILL.md", files)
+        self.assertIn("  external_dirs:\n    - plugins/owner_workspace/skills\n", files["/sandbox/hermes-data/config.yaml"])
 
 
 if __name__ == "__main__":

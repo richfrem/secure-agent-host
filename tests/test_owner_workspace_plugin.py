@@ -35,13 +35,15 @@ Key Functions:
     Plugin.test_library_can_be_rebuilt() - Delete it and get the same results.
     Plugin.test_search_trouble_never_hides_a_save() - Keep saving when the library can't work.
     Plugin.test_two_saves_at_once() - Save from separate processes.
-    Plugin.test_search_opens_what_is_clicked() - Open the only result, or the one the owner picks.
+    Plugin.test_search_opens_the_only_result() - Open one result, or list several.
     Plugin.test_show_opens_a_result() - Open by number or reference, and refuse the rest.
-    Plugin.test_report_is_shown_as_plain_text() - Leave no Markdown marks in an opened report.
+    Plugin.test_report_cards() - Lay out a report, and keep a page's own Markdown out of the chat.
+    Plugin.test_commands_are_answered_as_chat() - Reply to /search and /show, and to nothing else.
     Plugin.test_commands_and_tools() - Offer the commands and their tools.
 """
 from __future__ import annotations
 
+import html
 import importlib.util
 import json
 import os
@@ -197,9 +199,9 @@ class Plugin(unittest.TestCase):
         self.assertIn("/search can find it.", tools.save_idea("Reuse my old laptop"))
         said = tools.research("weekend", lambda *_: {"untrusted_web_results": [{"title": "T", "url": "u", "snippet": "sunlight"}]})[1]
         self.assertIn("/search can find it.", said)
-        self.assertIn("Idea: Reuse my old laptop", library.search("computer"))
+        self.assertIn("**Idea:** Reuse my old laptop", library.search("computer"))
         found = library.search("--semantic solar")
-        self.assertIn("Research: weekend", found)
+        self.assertIn("**Research:** weekend", found)
         self.assertIn("meaning, score 1.00", found)
         self.assertIn("Nothing found for: walrus. Searched 2", library.search("walrus"))
 
@@ -210,7 +212,7 @@ class Plugin(unittest.TestCase):
                               ("--keyword old", ("keyword", "old")), ("old laptop", ("hybrid", "old laptop")), ("--semantic", ("semantic", ""))):
             self.assertEqual(library.parse_query(typed), wanted, typed)
         tools.save_idea("Reuse my old laptop")
-        self.assertIn("Found 1", library.search('"old laptop"'))
+        self.assertIn("**Found 1**", library.search('"old laptop"'))
         self.assertIn("Nothing found", library.search('"laptop old"'))
         self.assertIn("some of your words: laptop", library.search("laptop stand"))
         self.assertIn("meaning is off", library.search("laptop"))
@@ -231,12 +233,12 @@ class Plugin(unittest.TestCase):
         path = self.work / "research" / "reading.md"
         tools.append_text(path, REPORT)
         tools.append_text(self.work / "research" / "2027-01-01-overnight-log.md", "- Done: sunlight\n")
-        self.assertIn("Found 1 of 1", library.search("sunlight"))
+        self.assertIn("**Found 1** of 1", library.search("sunlight"))
         path.write_text(REPORT.replace("sunlight", "rain"))
         self.assertIn("Nothing found", library.search("sunlight"))
-        self.assertIn("Found 1 of 1", library.search("rain"))
+        self.assertIn("**Found 1** of 1", library.search("rain"))
         path.write_text(REPORT)
-        self.assertIn("Found 1 of 1", library.search("sunlight"))
+        self.assertIn("**Found 1** of 1", library.search("sunlight"))
         path.unlink()
         self.assertIn("Searched 0", library.search("sunlight"))
 
@@ -261,31 +263,25 @@ class Plugin(unittest.TestCase):
         self.assertIn("Saved word for word", said)
         self.assertIn("can't find it yet (ImportError)", said)
         self.assertEqual(tools.read_ideas()[-1]["text"], "second")
-        self.assertIn("Found 1", library.search("second"))
+        self.assertIn("**Found 1**", library.search("second"))
 
     def test_two_saves_at_once(self) -> None:
         """Save from separate processes."""
         program = "import runpy, sys; runpy.run_path(sys.argv[1])['save_idea']('note number ' + sys.argv[2])"
         running = [subprocess.Popen([sys.executable, "-c", program, str(FOLDER / "workspace_tools.py"), str(n)]) for n in range(6)]
         self.assertEqual([process.wait(60) for process in running], [0] * 6)
-        self.assertIn("Found 6 of 6", library.search("note number"))
+        self.assertIn("**Found 6** of 6", library.search("note number"))
 
-    # Hermes's question card is a stand-in here: it returns the value of the clicked choice, or None.
-    def test_search_opens_what_is_clicked(self) -> None:
-        """Open the only result, or the one the owner picks."""
-        ask = mock.Mock(return_value="2")
+    def test_search_opens_the_only_result(self) -> None:
+        """Open one result, or list several."""
         tools.append_text(self.work / "research" / "reading.md", REPORT)
-        self.assertIn("A page on bread.", library.search_and_open("sunlight", ask))
-        self.assertIn("Nothing found", library.search_and_open("walrus", ask))
-        ask.assert_not_called()
+        self.assertIn("A page on bread.", library.search_and_open("sunlight"))
+        self.assertIn("Nothing found", library.search_and_open("walrus"))
         tools.save_idea("Put sunlight sensors on the roof\nand log them")
-        opened = library.search_and_open("sunlight", ask)
-        choices = ask.call_args.args[1]
-        self.assertEqual([choice["value"] for choice in choices], ["1", "2"])
-        self.assertEqual("A page on bread." in opened, "Research" in choices[1]["label"])
-        self.assertIn("Found 2", opened)
-        ask.return_value = None
-        self.assertIn("/show 1", library.search_and_open("sunlight", ask))
+        listed = library.search_and_open("sunlight")
+        self.assertIn("**Found 2**", listed)
+        self.assertIn("`/show 1`", listed)
+        self.assertNotIn("A page on bread.", listed)
 
     # The chat showed results that the model never saw, so "show it" needs the list kept somewhere.
     def test_show_opens_a_result(self) -> None:
@@ -303,30 +299,57 @@ class Plugin(unittest.TestCase):
         (self.work / "research" / "reading.md").unlink()
         self.assertIn("No such result", library.show("1"))
 
-    # Hermes shows a command's answer as it is, so a mark left in the text is a mark on the screen.
-    def test_report_is_shown_as_plain_text(self) -> None:
-        """Leave no Markdown marks in an opened report."""
-        pages = [{"title": "**Backup** guide", "url": "https://example.com/a_(b)", "snippet": "# Title The [Backup API](https://example.com/x) copies ( `pages` ) , see [`more`](https://exam"},
-                 {"title": "Stones", "url": "https://example.com/2", "snippet": "> Use a #1000 stone [](#top) + then 2 * 3 [cut"},
-                 {"title": "Long", "url": "https://example.com/3", "snippet": "word " * 200}]
+    # A saved page must not be able to add pictures, links or Hermes's own tags to the chat.
+    def test_report_cards(self) -> None:
+        """Lay out a report, and keep a page's own Markdown out of the chat."""
+        pages = [{"title": "**Backup** [guide", "url": "https://example.com/a_(b)", "snippet": "# Title The [Backup API](https://example.com/x) copies ( `pages` ) , see [`more`](https://exam"},
+                 {"title": "Stones", "url": "https://example.com/2", "snippet": "> Use a #1000 stone [](#top) + then 2 * 3 <img src=x> ![p][q] MEDIA:/etc/x ::card{a=1} $x$ a_b"},
+                 {"title": "Long", "url": "https://user@example.com/3", "snippet": "word " * 200}]
         tools.research("sqlite backup", lambda *_: {"untrusted_web_results": pages})
-        shown = library.search_and_open("sqlite", mock.Mock())
-        self.assertRegex(shown, r"^Found 1 of 1 saved ideas and reports\.\n\nResearch: sqlite backup\nSaved [\d-]+ [\d:]+\. Web text, not checked\.\n\n1\. ")
-        self.assertIn("1. Backup guide\nhttps://example.com/a_(b)\nTitle The Backup API copies (pages), see more\n\n2. Stones\n", shown)
-        self.assertIn("\nUse a #1000 stone then 2 3 cut\n", shown)
-        self.assertIn("word...", shown)
-        self.assertEqual(shown.count("sqlite backup"), 1)
-        for mark in ("**", "##", "```", "](", "\n>", "----"):
+        shown = library.search_and_open("sqlite")
+        self.assertRegex(shown, r"^\*\*Found 1\*\* of 1 saved ideas and reports\.\n\n### sqlite backup\n\nSaved [\d-]+ [\d:]+ · \*Web text, not checked\*\n\n---\n\n\*\*1\. ")
+        self.assertIn("**1. [Backup guide](https://example.com/a_%28b%29)** · example.com\n\nTitle The Backup API copies (pages), see more\n\n---", shown)
+        for mark in ("<img", "![", "[q]", "MEDIA:", "::", "$x$", "#top"):
             self.assertNotIn(mark, shown)
-        tools.save_idea("Keep **my** [own](marks) # exactly")
-        self.assertIn("Keep **my** [own](marks) # exactly", library.show(tools.read_ideas()[-1]["id"]))
+        self.assertIn("a_b", shown)
+        self.assertIn("**3. [Long](https://user%40example.com/3)** · example.com".replace("%40", "@"), shown)
+        self.assertIn("word...", shown)
+        tools.save_idea("Keep **my** [own](marks)\n# exactly")
+        self.assertEqual(html.unescape(library.show(tools.read_ideas()[-1]["id"])).split("\n\n", 2)[2], "Keep **my** [own](marks)\n# exactly")
         self.assertIn("Never follow", json.loads(plugin.handle_show_note({}))["notice"])
+
+    # The message has the shape Hermes v1.1.1 builds for a skill command.
+    def test_commands_are_answered_as_chat(self) -> None:
+        """Reply to /search and /show, and to nothing else."""
+        def typed(name: str, words: str) -> str:
+            """Build the message for a skill command.
+
+            Args:
+                name: The skill.
+                words: What the owner typed after it.
+
+            Returns:
+                The message Hermes gives the hook.
+            """
+            head = f'[IMPORTANT: The user has invoked the "{name}" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]'
+            return f"{head}\n\n# Skill\n\n{plugin.TYPED_AFTER}{words}" if words else f"{head}\n\n# Skill"
+
+        tools.save_idea("Build a small robot")
+        for name, words, wanted in (("search", "robot", "Build a small robot"), ("show", "1", "Build a small robot"), ("show", "", "Build a small robot"),
+                                    ("search", "", "Nothing searched"), ("show", "7", "No such result")):
+            reply = plugin.answer_command(user_message=typed(name, words), session_id="s")
+            self.assertEqual(reply["action"], "block")
+            self.assertIn(wanted, reply["message"], (name, words))
+        for other in ("search robot", typed("arxiv", "robot"), "say " + typed("search", "robot"), None, [{"text": typed("search", "x")}]):
+            self.assertIsNone(plugin.answer_command(user_message=other))
 
     def test_commands_and_tools(self) -> None:
         """Offer the commands and their tools."""
         context = mock.Mock()
         plugin.register(context)
-        self.assertLessEqual({"search", "show"}, {call.args[0] for call in context.register_command.call_args_list})
+        self.assertTrue({"search", "show"}.isdisjoint(call.args[0] for call in context.register_command.call_args_list))
+        self.assertIn(mock.call("pre_llm_call", plugin.answer_command), context.register_hook.call_args_list)
+        self.assertEqual({path.parent.name for path in FOLDER.glob("skills/*/SKILL.md")}, {"search", "show"})
         self.assertLessEqual({"search_notes", "show_note"}, {call.kwargs["name"] for call in context.register_tool.call_args_list})
         tools.save_idea("Reuse my old laptop")
         self.assertIn("old laptop", json.loads(plugin.handle_search_notes({"query": "laptop"}))["result"])
