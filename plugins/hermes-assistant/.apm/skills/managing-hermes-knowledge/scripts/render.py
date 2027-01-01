@@ -53,10 +53,11 @@ def _script_hash(template: str) -> str:
     Returns:
         Base64-encoded SHA-256 digest string.
     """
-    match = re.search(r"<script>([\s\S]*?)</script>", template)
-    if not match:
-        raise ValueError("template is missing the static inline filter script")
-    digest = hashlib.sha256(match.group(1).encode("utf-8")).digest()
+    _, opening, rest = template.partition("<script>")
+    body, closing, _ = rest.partition("</script>")
+    if not opening or not closing or template.lower().count("<script") != 1:
+        raise ValueError("template must hold exactly one static inline filter script")
+    digest = hashlib.sha256(body.encode("utf-8")).digest()
     return base64.b64encode(digest).decode("ascii")
 
 

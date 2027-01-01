@@ -119,9 +119,9 @@ class ScheduleTest(unittest.TestCase):
     # Verify auto-import, view.html generation, Personal isolation, and idempotent re-runs.
     def test_run_ingest_auto_imports_and_renders_page(self) -> None:
         """Verify ingest, view.html rendering, Personal isolation, and idempotency."""
-        secret_idea = "Secret staged idea marker"
-        secret_report = "Secret staged report marker"
-        self._write_staged_receipt(secret_idea, secret_report)
+        idea_marker = "Secret staged idea marker"
+        report_marker = "Secret staged report marker"
+        self._write_staged_receipt(idea_marker, report_marker)
         code = knowledge_schedule.run_ingest(self.root, self.receipt_path)
         self.assertEqual(code, 0)
         self.assertFalse((self.root / "personal" / "brain.sqlite").exists())
@@ -129,14 +129,14 @@ class ScheduleTest(unittest.TestCase):
             hits = brain.find(db, "")
             self.assertEqual(len(hits), 2)
         view_html = (self.root / "research" / "view.html").read_text(encoding="utf-8")
-        self.assertIn(secret_idea, view_html)
+        self.assertIn(idea_marker, view_html)
         status_text = (self.root / "research" / "ingest-status.json").read_text(encoding="utf-8")
         status = json.loads(status_text)
         self.assertEqual(status["status"], "ok")
         self.assertEqual(status["counts"]["ideas_imported"], 1)
         self.assertEqual(status["counts"]["reports_imported"], 1)
-        self.assertNotIn(secret_idea, status_text)
-        self.assertNotIn(secret_report, status_text)
+        self.assertNotIn(idea_marker, status_text)
+        self.assertNotIn(report_marker, status_text)
         # Second run on unchanged receipt must be idempotent.
         self.assertEqual(knowledge_schedule.run_ingest(self.root, self.receipt_path), 0)
         second_status = json.loads((self.root / "research" / "ingest-status.json").read_text(encoding="utf-8"))
@@ -176,8 +176,8 @@ class ScheduleTest(unittest.TestCase):
             "text": idea_text,
         })
         ideas_bytes = (idea_line + "\n").encode("utf-8")
-        bad_secret = "SECRET_PRIVATE_MALFORMED_BODY"
-        bad_bytes = f"Wrong first heading\n\n{bad_secret}".encode("utf-8")
+        bad_marker = "SECRET_PRIVATE_MALFORMED_BODY"
+        bad_bytes = f"Wrong first heading\n\n{bad_marker}".encode("utf-8")
         good_bytes = b"# Research: Good Report\n\n## Source 1\nValid report body"
         (self.space / "inbox" / "ideas.jsonl").write_bytes(ideas_bytes)
         (self.space / "research" / "bad.md").write_bytes(bad_bytes)
@@ -203,7 +203,7 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(code, 1)
         warning = err_buf.getvalue()
         self.assertIn("Warning: refused research/bad.md:", warning)
-        self.assertNotIn(bad_secret, warning)
+        self.assertNotIn(bad_marker, warning)
         with closing(brain.open_db(self.root, "research")) as db:
             self.assertEqual(len(brain.find(db, "")), 2)
         st = json.loads((self.root / "research" / "ingest-status.json").read_text(encoding="utf-8"))

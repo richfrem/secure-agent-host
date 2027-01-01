@@ -112,8 +112,8 @@ class RenderTest(unittest.TestCase):
             html,
         )
         self.assertIsNotNone(csp_match)
-        scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
-        self.assertEqual(len(scripts), 1)
+        self.assertEqual(html.lower().count("<script"), 1)
+        scripts = [html.partition("<script>")[2].partition("</script>")[0]]
         expected_hash = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode("ascii")
         self.assertEqual(csp_match.group(1), expected_hash)
         for forbidden in ("innerHTML", "eval(", "Function(", "fetch(", "XMLHttpRequest"):
