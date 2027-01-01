@@ -1,4 +1,4 @@
-# Securing Remote Access
+# Remote Access Plan
 
 Lets the owner reach their computer from outside, and nobody else.
 

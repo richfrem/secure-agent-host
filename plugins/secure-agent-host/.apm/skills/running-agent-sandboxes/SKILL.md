@@ -86,7 +86,7 @@ The Guard is the sign-in in front of the agent. Its set-up steps are in `docs/gu
 
 Never start the trial Guard while the services run: both use port 9443. Entra settings are in `~/.config/secure-agent-host/`; never print them.
 
-Planning remote access, testing it, or a **lost phone or laptop**: follow [securing-remote-access.md](references/securing-remote-access.md).
+Planning remote access, testing it, or a **lost phone or laptop**: follow [remote-access-plan.md](references/remote-access-plan.md).
 
 ## Updates
 

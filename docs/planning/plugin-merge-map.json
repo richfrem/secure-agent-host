@@ -3158,7 +3158,7 @@
   },
   {
    "old_path": "plugins/host-security/.apm/skills/securing-remote-access/SKILL.md",
-   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/references/securing-remote-access.md",
+   "new_path": "plugins/secure-agent-host/.apm/skills/running-agent-sandboxes/references/remote-access-plan.md",
    "old_plugin": "host-security",
    "new_plugin": "secure-agent-host",
    "old_skill": "securing-remote-access",

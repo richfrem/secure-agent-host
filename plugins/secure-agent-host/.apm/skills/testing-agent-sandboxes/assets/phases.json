@@ -66,7 +66,7 @@
     "skill": "running-agent-sandboxes",
     "state": "not built",
     "what": "Private network, the Guard and MFA in front of the agent, with no open router ports. It comes last and the envelope works without it, but the project's vision includes it.",
-    "how": "That skill's references/securing-remote-access.md is a plan with no commands. The practice run tests Tailscale, Entra and the Guard as separate parts.",
+    "how": "That skill's references/remote-access-plan.md is a plan with no commands. The practice run tests Tailscale, Entra and the Guard as separate parts.",
     "gate": "The owner gets in from a phone, and everyone else is refused.",
     "needs": [
       "work"
